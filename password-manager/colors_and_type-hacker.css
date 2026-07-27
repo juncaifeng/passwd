@@ -1,0 +1,139 @@
+/* ===== Hacker Terminal Theme for SecureVault ===== */
+/* Pure black #0a0a0a bg, amber + phosphor green, monospace, sharp edges, CRT glow */
+
+:root {
+  /* Core palette - no gradients, flat */
+  --hk-bg: #0a0a0a;
+  --hk-surface: #0f0f0f;
+  --hk-surface-2: #141414;
+  --hk-surface-3: #1a1a1a;
+  --hk-line: #1f1f1f;
+  --hk-line-bright: #2a2a2a;
+
+  /* Text colors - phosphor CRT */
+  --hk-ink: #c8c8c8;           /* default dim white */
+  --hk-ink-dim: #555555;       /* muted/greyed out */
+  --hk-amber: #ffb000;         /* classic CRT amber */
+  --hk-amber-dim: #b37b00;     /* dim amber */
+  --hk-green: #33ff66;         /* phosphor green */
+  --hk-green-dim: #1a8035;     /* dim green */
+  --hk-cyan: #00d4ff;          /* selection/highlight cyan */
+  --hk-red: #ff3333;           /* error/alert red */
+  --hk-magenta: #ff66cc;       /* accent magenta for special items */
+
+  /* Glow / bloom via text-shadow */
+  --hk-glow-amber: 0 0 2px rgba(255,176,0,0.8), 0 0 8px rgba(255,176,0,0.35), 0 0 20px rgba(255,176,0,0.12);
+  --hk-glow-green: 0 0 2px rgba(51,255,102,0.8), 0 0 8px rgba(51,255,102,0.3), 0 0 20px rgba(51,255,102,0.1);
+  --hk-glow-cyan: 0 0 2px rgba(0,212,255,0.8), 0 0 8px rgba(0,212,255,0.25);
+  --hk-glow-red: 0 0 2px rgba(255,51,51,0.8), 0 0 8px rgba(255,51,51,0.3);
+
+  /* Typography - strictly monospace */
+  --hk-font-mono: 'JetBrains Mono', 'Fira Code', 'SF Mono', 'Cascadia Code', 'Consolas', 'Courier New', monospace;
+
+  /* Sharp edges - zero radius */
+  --hk-r: 0;
+
+  /* Spacing - tighter, denser */
+  --hk-s-1: 4px;
+  --hk-s-2: 8px;
+  --hk-s-3: 12px;
+  --hk-s-4: 16px;
+  --hk-s-5: 24px;
+
+  /* Semantic aliases for apply-html-head-contract */
+  --hk-background: var(--hk-bg);
+  --hk-foreground: var(--hk-ink);
+  --hk-card: var(--hk-surface);
+  --hk-card-foreground: var(--hk-ink);
+  --hk-popover: var(--hk-surface);
+  --hk-popover-foreground: var(--hk-ink);
+  --hk-primary: var(--hk-green);
+  --hk-primary-foreground: var(--hk-bg);
+  --hk-secondary: var(--hk-surface-2);
+  --hk-secondary-foreground: var(--hk-ink);
+  --hk-muted: var(--hk-surface-2);
+  --hk-muted-foreground: var(--hk-ink-dim);
+  --hk-accent: var(--hk-amber);
+  --hk-accent-foreground: var(--hk-bg);
+  --hk-destructive: var(--hk-red);
+  --hk-destructive-foreground: #ffffff;
+  --hk-border: var(--hk-line);
+  --hk-input: var(--hk-line-bright);
+  --hk-ring: var(--hk-green);
+  --hk-radius-small: 0;
+  --hk-radius-medium: 0;
+  --hk-radius-large: 0;
+  --hk-radius-full: 0;
+}
+
+/* Global reset to monospace */
+html, body {
+  font-family: var(--hk-font-mono) !important;
+  background: var(--hk-bg);
+  color: var(--hk-ink);
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+}
+
+/* CRT scanline overlay effect */
+.crt-scanlines::before {
+  content: '';
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(0,0,0,0) 0px,
+    rgba(0,0,0,0) 1px,
+    rgba(0,0,0,0.12) 2px,
+    rgba(0,0,0,0) 3px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* Subtle CRT vignette */
+.crt-vignette::after {
+  content: '';
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.55) 100%);
+  pointer-events: none;
+  z-index: 9998;
+}
+
+/* Flicker animation (very subtle) */
+@keyframes crt-flicker {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.985; }
+}
+.crt-flicker { animation: crt-flicker 4s infinite; }
+
+/* Blinking cursor */
+@keyframes blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+.hk-cursor {
+  display: inline-block;
+  width: 8px;
+  height: 15px;
+  background: var(--hk-green);
+  animation: blink 1s step-end infinite;
+  vertical-align: middle;
+  margin-left: 2px;
+  box-shadow: var(--hk-glow-green);
+}
+
+/* Selection color */
+::selection {
+  background: rgba(0,212,255,0.3);
+  color: var(--hk-cyan);
+}
+
+/* Scrollbar - thin, flat, no radius */
+.hk-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+.hk-scroll::-webkit-scrollbar-track { background: var(--hk-bg); }
+.hk-scroll::-webkit-scrollbar-thumb { background: var(--hk-line-bright); border-radius: 0; }
+.hk-scroll::-webkit-scrollbar-thumb:hover { background: var(--hk-amber-dim); }

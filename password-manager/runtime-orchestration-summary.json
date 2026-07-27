@@ -1,0 +1,423 @@
+{
+  "skillProvenance": {
+    "name": "solo-design",
+    "version": "2026.07.22.00.00.00",
+    "version_source": "skill-release-manifest.json",
+    "read_status": "ok"
+  },
+  "project": {
+    "operation": "create",
+    "name": "SecureVault 密码管理器",
+    "deviceType": "desktop",
+    "resolvedLane": "complex_html_page",
+    "selectedIntentWorkflowRead": true,
+    "contextRequirementsLoaded": [
+      {
+        "path": "shared-runtime/runtime-boundaries/lane-runtime-contracts.md",
+        "readStatus": "loaded",
+        "bodyRead": true
+      },
+      {
+        "path": "shared-runtime/agent-dispatch-runtime/lane-dispatch-index.md",
+        "readStatus": "loaded",
+        "bodyRead": true
+      },
+      {
+        "path": "delivery-quality/page-rendering-quality-gate.md",
+        "readStatus": "loaded",
+        "bodyRead": true
+      },
+      {
+        "path": "delivery-quality/design-artifact-validation.md",
+        "readStatus": "loaded",
+        "bodyRead": true
+      },
+      {
+        "path": "delivery-quality/delivery-evidence-contract.md",
+        "readStatus": "loaded",
+        "bodyRead": true
+      },
+      {
+        "path": "visual-experience/visual-experience-guidelines.md",
+        "readStatus": "loaded",
+        "bodyRead": true
+      },
+      {
+        "path": "visual-experience/visual-checkpoint-protocol.md",
+        "readStatus": "loaded",
+        "bodyRead": true
+      }
+    ],
+    "contextReadScope": "complex-build required context",
+    "validationRunDiscipline": {
+      "maxFullValidationRuns": 2,
+      "softWarningsTriggerRepair": false,
+      "blockingRepairMode": "targeted-once",
+      "forbiddenRepairTriggers": [
+        "soft-warning-only",
+        "provenance-warning-only",
+        "style-warning-only"
+      ]
+    },
+    "lowValueCallWatchdog": {
+      "noProgressNextAction": "move-to-readiness",
+      "maxThinkingLoopsWithoutToolCall": 2
+    },
+    "cssPreflightEvidence": {
+      "status": "passed",
+      "exitCode": 0,
+      "generatedAt": "2026-07-27T00:00:00.000Z",
+      "semanticTokenFallback": "present",
+      "themeInlinePresent": true,
+      "tailwindCdnPresent": true
+    },
+    "designRead": "密码管理工具 / 专业用户 / 可信安全 / 信息密度适中 / 避免花哨装饰和emoji图标",
+    "designDials": {
+      "layoutVariance": 2,
+      "motionIntensity": 2,
+      "visualDensity": 3
+    },
+    "styleDefinitionBrief": "现代安全工具，信任蓝主色，Inter+中文字体栈，克制的表面层叠，专业简洁，双端一致",
+    "styleContinuityAnchors": {
+      "typographySystem": "Inter + PingFang SC + Microsoft YaHei sans-serif",
+      "radiusScale": {
+        "sm": "6px",
+        "md": "8px",
+        "lg": "12px"
+      },
+      "surfaceDepthModel": "静态表面使用边框+表面分层，仅浮动层使用阴影",
+      "iconSystem": "Lucide linear icons, 1.5px stroke, no emoji"
+    },
+    "sharedProjectShellContract": {
+      "colorSystem": "single brand blue (pm-brand-600) + neutral slate scale + semantic state colors",
+      "typographySystem": "Inter + PingFang SC + Microsoft YaHei sans-serif",
+      "radiusScale": {
+        "sm": "6px",
+        "md": "8px",
+        "lg": "12px"
+      },
+      "surfaceDepthModel": "border/surface-led for static surfaces; shadow-2/shadow-3 reserved for popovers/modals",
+      "ctaStyle": "primary blue filled button 8px radius, secondary outline/low-surface",
+      "alignmentRhythm": "left-aligned for lists/forms; centered only for unlock card"
+    },
+    "visualQualityCheckpoints": [
+      {
+        "checkpointId": "vq-anchor",
+        "dimension": "visual-anchor",
+        "expected": "桌面端三栏以密码列表为视觉锚点，插件弹窗以当前网站建议为焦点，解锁页以输入框和品牌Logo为中心",
+        "evidenceTarget": "pages/*.html"
+      },
+      {
+        "checkpointId": "vq-hierarchy",
+        "dimension": "information-hierarchy",
+        "expected": "标题/搜索/列表/详情层级清晰，主按钮蓝色突出，次级操作弱化",
+        "evidenceTarget": "pages/*.html"
+      },
+      {
+        "checkpointId": "vq-structure",
+        "dimension": "composition-structure",
+        "expected": "桌面端经典三栏应用壳，插件固定尺寸紧凑单列，解锁页居中单卡片",
+        "evidenceTarget": "pages/*.html"
+      },
+      {
+        "checkpointId": "vq-implementation",
+        "dimension": "implementation-strategy",
+        "expected": "critical-layout CSS + Tailwind utility 混合，Lucide 图标，CSS变量驱动颜色",
+        "evidenceTarget": "pages/*.html"
+      }
+    ],
+    "generationTree": {
+      "root": {
+        "id": "root",
+        "type": "root",
+        "children": [
+          {
+            "id": "page-desktop-unlock",
+            "type": "leaf",
+            "htmlSrc": "pages/desktop-unlock.html",
+            "status": "generated"
+          },
+          {
+            "id": "page-desktop-vault",
+            "type": "leaf",
+            "htmlSrc": "pages/desktop-vault.html",
+            "status": "generated"
+          },
+          {
+            "id": "page-extension-popup",
+            "type": "leaf",
+            "htmlSrc": "pages/extension-popup.html",
+            "status": "generated"
+          }
+        ]
+      }
+    },
+    "expectedDispatches": [
+      {
+        "nodeId": "page-desktop-unlock",
+        "packetType": "ComplexPagePacket",
+        "status": "completed",
+        "changedFiles": [
+          "pages/desktop-unlock.html"
+        ],
+        "toolCallLedger": {
+          "todoWriteCalls": 0,
+          "previewCalls": 0,
+          "validationScriptCalls": 0,
+          "helperScriptWrites": 0
+        }
+      },
+      {
+        "nodeId": "page-desktop-vault",
+        "packetType": "ComplexPagePacket",
+        "status": "completed",
+        "changedFiles": [
+          "pages/desktop-vault.html"
+        ],
+        "toolCallLedger": {
+          "todoWriteCalls": 4,
+          "previewCalls": 0,
+          "validationScriptCalls": 0,
+          "helperScriptWrites": 0
+        }
+      },
+      {
+        "nodeId": "page-extension-popup",
+        "packetType": "ComplexPagePacket",
+        "status": "completed",
+        "changedFiles": [
+          "pages/extension-popup.html"
+        ],
+        "toolCallLedger": {
+          "todoWriteCalls": 4,
+          "previewCalls": 0,
+          "validationScriptCalls": 0,
+          "helperScriptWrites": 0
+        }
+      }
+    ],
+    "validationHistory": [
+      {
+        "reportPath": "validation-report.json",
+        "reportHash": "d0eddb03ef9c735cb61bdcf401d4af62dc52f1ab407218e63507f60368d2ccff",
+        "checkedAt": "2026-07-27T07:01:53.601Z",
+        "success": false,
+        "exitCode": 1,
+        "renderBlockingErrorCount": 4,
+        "repairPlanHints": [
+          "hardcoded-color-in-body",
+          "hardcoded-color-in-body"
+        ],
+        "errorSignatures": [
+          {
+            "errorClass": "app-shell-viewport",
+            "normalized": "[app-shell-viewport] pages/desktop-vault.html: viewportMode is app-shell but data-viewport-mode=\"app-shell\" is missing on the shell container.",
+            "signature": "2ed5b3f0360fc911d80c84c10e44870aa98e51ff47fdc305d55826e5e82b5f0b"
+          },
+          {
+            "errorClass": "app-shell-viewport",
+            "normalized": "[app-shell-viewport] pages/desktop-vault.html: app-shell pages must declare data-scroll-region=\"primary\" on a class list containing overflow-y-auto.",
+            "signature": "73de6722a76a5ab2be93cce6491dbdc9d0c5f7b87f451f0cc9074463a9544c93"
+          },
+          {
+            "errorClass": "app-shell-viewport",
+            "normalized": "[app-shell-viewport] pages/extension-popup.html: viewportMode is app-shell but data-viewport-mode=\"app-shell\" is missing on the shell container.",
+            "signature": "2aab73007aa0a13ad82b46fcac5ee39e64a5b7973aab310fecc2132aecb67ed4"
+          },
+          {
+            "errorClass": "app-shell-viewport",
+            "normalized": "[app-shell-viewport] pages/extension-popup.html: app-shell pages must declare data-scroll-region=\"primary\" on a class list containing overflow-y-auto.",
+            "signature": "dd6658fbc982bd0e1b445be40a89947966d477652bea8480a1ca601820b8d307"
+          }
+        ],
+        "terminalState": null
+      },
+      {
+        "reportPath": "validation-report.json",
+        "reportHash": "4002214053171bf3fc1195898d6801cbdcb9425704f989ed96c4b6717373c7aa",
+        "checkedAt": "2026-07-27T07:04:34.415Z",
+        "success": true,
+        "exitCode": 0,
+        "renderBlockingErrorCount": 0,
+        "repairPlanHints": [
+          "hardcoded-color-in-body",
+          "hardcoded-color-in-body"
+        ],
+        "errorSignatures": [],
+        "terminalState": null
+      }
+    ],
+    "validationRepairLedger": [
+      {
+        "failedReportPath": "validation-report.json",
+        "failedReportHash": "d0eddb03ef9c735cb61bdcf401d4af62dc52f1ab407218e63507f60368d2ccff",
+        "repairWorkflowReadPath": "intent-workflows/intent-project-mutation/main-agent-repair-workflow.md",
+        "repairStartedAt": "2026-07-27T07:02:11.695Z",
+        "repairEntryStatus": "revalidated-success",
+        "ownerTriage": [
+          {
+            "owner": "sub-agent",
+            "errorClass": "hardcoded-color-in-body",
+            "affectedFiles": [
+              "desktop-vault.html"
+            ],
+            "repairScope": "targeted-token-replace",
+            "strategy": "targeted_token_replace_once"
+          },
+          {
+            "owner": "sub-agent",
+            "errorClass": "hardcoded-color-in-body",
+            "affectedFiles": [
+              "extension-popup.html"
+            ],
+            "repairScope": "targeted-token-replace",
+            "strategy": "targeted_token_replace_once"
+          }
+        ],
+        "repairPlanHints": [
+          {
+            "errorClass": "hardcoded-color-in-body",
+            "owner": "sub-agent",
+            "repairScope": "targeted-token-replace",
+            "strategy": "targeted_token_replace_once",
+            "affectedFiles": [
+              "desktop-vault.html"
+            ],
+            "repairReportPath": null,
+            "repairAlreadyAttempted": false,
+            "allowSourceRead": "no-full-html-read",
+            "maxValidationRuns": 2
+          },
+          {
+            "errorClass": "hardcoded-color-in-body",
+            "owner": "sub-agent",
+            "repairScope": "targeted-token-replace",
+            "strategy": "targeted_token_replace_once",
+            "affectedFiles": [
+              "extension-popup.html"
+            ],
+            "repairReportPath": null,
+            "repairAlreadyAttempted": false,
+            "allowSourceRead": "no-full-html-read",
+            "maxValidationRuns": 2
+          }
+        ],
+        "repairActions": [],
+        "revalidationReportPath": "validation-report.json",
+        "revalidationReportHash": "4002214053171bf3fc1195898d6801cbdcb9425704f989ed96c4b6717373c7aa",
+        "revalidationSuccess": true,
+        "blockedReason": null,
+        "revalidationRecordedAt": "2026-07-27T07:04:50.228Z"
+      }
+    ],
+    "repairEntryEvidence": [
+      {
+        "failedReportPath": "validation-report.json",
+        "failedReportHash": "d0eddb03ef9c735cb61bdcf401d4af62dc52f1ab407218e63507f60368d2ccff",
+        "repairWorkflowReadPath": "intent-workflows/intent-project-mutation/main-agent-repair-workflow.md",
+        "repairStartedAt": "2026-07-27T07:02:11.695Z",
+        "ledgerIndex": 0,
+        "ownerTriageCount": 2,
+        "repairActionCount": 0,
+        "revalidationReportPath": "validation-report.json",
+        "revalidationReportHash": "4002214053171bf3fc1195898d6801cbdcb9425704f989ed96c4b6717373c7aa",
+        "revalidationSuccess": true
+      }
+    ]
+  },
+  "designSource": {
+    "operatingMode": "free-explore",
+    "cssFilePath": "colors_and_type.css",
+    "brandPrefix": "pm",
+    "styleConstraints": {
+      "radiusMax": 12,
+      "staticShadowAlphaMax": 0.05
+    },
+    "shapeSystem": "restrained: 4/6/8/12px radius, no pill except tags/avatars"
+  },
+  "pages": [
+    {
+      "nodeId": "page-desktop-unlock",
+      "title": "桌面端 - 解锁界面",
+      "htmlSrc": "pages/desktop-unlock.html",
+      "deviceType": "desktop",
+      "viewportMode": "document-scroll",
+      "pageType": "task-driven",
+      "visualNorthStar": "安全可信的解锁体验，居中卡片，蓝色主调，简洁专业",
+      "continuityAnchors": [
+        "品牌蓝色",
+        "圆角体系",
+        "Lucide图标"
+      ],
+      "componentPlan": [],
+      "imagePlan": {
+        "status": "no-assets-needed"
+      },
+      "chartsRequired": false,
+      "domIdsRequired": [
+        "unlock-submit"
+      ]
+    },
+    {
+      "nodeId": "page-desktop-vault",
+      "title": "桌面端 - 密码库主界面",
+      "htmlSrc": "pages/desktop-vault.html",
+      "deviceType": "desktop",
+      "viewportMode": "app-shell",
+      "pageType": "information-dense",
+      "visualNorthStar": "专业高效的三栏密码管理界面，信息密度适中，选中态清晰，真实密码条目数据",
+      "continuityAnchors": [
+        "品牌蓝色",
+        "圆角体系",
+        "Lucide图标",
+        "pm-scroll滚动条"
+      ],
+      "componentPlan": [],
+      "imagePlan": {
+        "status": "no-assets-needed"
+      },
+      "chartsRequired": false,
+      "domIdsRequired": [
+        "nav-lock"
+      ]
+    },
+    {
+      "nodeId": "page-extension-popup",
+      "title": "浏览器插件 - 快捷弹窗",
+      "htmlSrc": "pages/extension-popup.html",
+      "deviceType": "freeSize",
+      "viewportMode": "app-shell",
+      "pageType": "task-driven",
+      "visualNorthStar": "紧凑高效的浏览器插件弹窗，当前网站自动建议突出，核心操作一触即达",
+      "continuityAnchors": [
+        "品牌蓝色",
+        "圆角体系",
+        "Lucide图标",
+        "与桌面端一致"
+      ],
+      "componentPlan": [],
+      "imagePlan": {
+        "status": "no-assets-needed"
+      },
+      "chartsRequired": false,
+      "domIdsRequired": []
+    }
+  ],
+  "assets": [],
+  "wiringPlan": [
+    {
+      "domId": "unlock-submit",
+      "sourcePageId": "page-desktop-unlock",
+      "targetPageId": "page-desktop-vault",
+      "label": "解锁进入密码库"
+    }
+  ],
+  "hiddenInteractionPlan": [
+    {
+      "domId": "nav-lock",
+      "sourcePageId": "page-desktop-vault",
+      "targetPageId": "page-desktop-unlock",
+      "label": "锁定"
+    }
+  ]
+}

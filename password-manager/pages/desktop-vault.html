@@ -1,0 +1,1307 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecureVault - 密码库</title>
+    <style id="theme-vars">
+/* ===== Password Manager Design Tokens (1Password-inspired) ===== */
+:root {
+  /* Brand Primary - Trust Blue */
+  --pm-brand-50: #eff6ff;
+  --pm-brand-100: #dbeafe;
+  --pm-brand-200: #bfdbfe;
+  --pm-brand-300: #93c5fd;
+  --pm-brand-400: #60a5fa;
+  --pm-brand-500: #3b82f6;
+  --pm-brand-600: #2563eb;
+  --pm-brand-700: #1d4ed8;
+  --pm-brand-800: #1e40af;
+  --pm-brand-900: #1e3a8a;
+
+  /* Neutral Scale - Cool Slate */
+  --pm-neutral-0: #ffffff;
+  --pm-neutral-50: #f8fafc;
+  --pm-neutral-100: #f1f5f9;
+  --pm-neutral-200: #e2e8f0;
+  --pm-neutral-300: #cbd5e1;
+  --pm-neutral-400: #94a3b8;
+  --pm-neutral-500: #64748b;
+  --pm-neutral-600: #475569;
+  --pm-neutral-700: #334155;
+  --pm-neutral-800: #1e293b;
+  --pm-neutral-900: #0f172a;
+  --pm-neutral-950: #020617;
+
+  /* Semantic Surface - Light Mode */
+  --pm-background: var(--pm-neutral-50);
+  --pm-surface: var(--pm-neutral-0);
+  --pm-surface-2: var(--pm-neutral-100);
+  --pm-surface-3: var(--pm-neutral-200);
+
+  /* Text */
+  --pm-ink: var(--pm-neutral-900);
+  --pm-ink-2: var(--pm-neutral-600);
+  --pm-ink-3: var(--pm-neutral-400);
+
+  /* Borders & Lines */
+  --pm-line: var(--pm-neutral-200);
+  --pm-border: 1px solid var(--pm-line);
+
+  /* Brand */
+  --pm-primary: var(--pm-brand-600);
+  --pm-primary-hover: var(--pm-brand-700);
+  --pm-primary-ink: #ffffff;
+  --pm-primary-soft: var(--pm-brand-50);
+
+  /* State Colors */
+  --pm-state-success: #10b981;
+  --pm-state-success-bg: #ecfdf5;
+  --pm-state-warning: #f59e0b;
+  --pm-state-warning-bg: #fffbeb;
+  --pm-state-error: #ef4444;
+  --pm-state-error-bg: #fef2f2;
+  --pm-state-info: var(--pm-brand-500);
+  --pm-state-info-bg: var(--pm-brand-50);
+
+  /* Spacing (8pt grid) */
+  --pm-s-1: 4px;
+  --pm-s-2: 8px;
+  --pm-s-3: 12px;
+  --pm-s-4: 16px;
+  --pm-s-5: 24px;
+  --pm-s-6: 32px;
+  --pm-s-7: 48px;
+  --pm-s-8: 64px;
+
+  /* Radius - restrained scale */
+  --pm-r-xs: 4px;
+  --pm-r-sm: 6px;
+  --pm-r-md: 8px;
+  --pm-r-lg: 12px;
+  --pm-r-pill: 999px;
+
+  /* Shadows */
+  --pm-shadow-1: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 1px rgba(15, 23, 42, 0.03);
+  --pm-shadow-2: 0 4px 12px -2px rgba(15, 23, 42, 0.12);
+  --pm-shadow-3: 0 20px 40px -12px rgba(15, 23, 42, 0.2);
+
+  /* Semantic Aliases for head-contract script */
+  --pm-background: var(--pm-neutral-50);
+  --pm-foreground: var(--pm-neutral-900);
+  --pm-card: var(--pm-neutral-0);
+  --pm-card-foreground: var(--pm-neutral-900);
+  --pm-popover: var(--pm-neutral-0);
+  --pm-popover-foreground: var(--pm-neutral-900);
+  --pm-primary-foreground: #ffffff;
+  --pm-secondary: var(--pm-neutral-100);
+  --pm-secondary-foreground: var(--pm-neutral-900);
+  --pm-muted: var(--pm-neutral-100);
+  --pm-muted-foreground: var(--pm-neutral-500);
+  --pm-accent: var(--pm-neutral-100);
+  --pm-accent-foreground: var(--pm-neutral-900);
+  --pm-destructive: var(--pm-state-error);
+  --pm-destructive-foreground: #ffffff;
+  --pm-border: var(--pm-neutral-200);
+  --pm-input: var(--pm-neutral-200);
+  --pm-ring: var(--pm-brand-600);
+  --pm-radius-small: 6px;
+  --pm-radius-medium: 8px;
+  --pm-radius-large: 12px;
+  --pm-radius-full: 9999px;
+}
+
+/* Dark Mode */
+.dark {
+  --pm-background: var(--pm-neutral-950);
+  --pm-surface: var(--pm-neutral-900);
+  --pm-surface-2: var(--pm-neutral-800);
+  --pm-surface-3: var(--pm-neutral-700);
+
+  --pm-ink: var(--pm-neutral-50);
+  --pm-ink-2: var(--pm-neutral-400);
+  --pm-ink-3: var(--pm-neutral-600);
+
+  --pm-line: var(--pm-neutral-800);
+
+  --pm-primary: var(--pm-brand-500);
+  --pm-primary-hover: var(--pm-brand-400);
+  --pm-primary-ink: #ffffff;
+  --pm-primary-soft: rgba(59, 130, 246, 0.1);
+
+  --pm-state-success-bg: rgba(16, 185, 129, 0.1);
+  --pm-state-warning-bg: rgba(245, 158, 11, 0.1);
+  --pm-state-error-bg: rgba(239, 68, 68, 0.1);
+  --pm-state-info-bg: rgba(59, 130, 246, 0.1);
+
+  --pm-background: var(--pm-neutral-950);
+  --pm-foreground: var(--pm-neutral-50);
+  --pm-card: var(--pm-neutral-900);
+  --pm-card-foreground: var(--pm-neutral-50);
+  --pm-popover: var(--pm-neutral-900);
+  --pm-popover-foreground: var(--pm-neutral-50);
+  --pm-secondary: var(--pm-neutral-800);
+  --pm-secondary-foreground: var(--pm-neutral-50);
+  --pm-muted: var(--pm-neutral-800);
+  --pm-muted-foreground: var(--pm-neutral-400);
+  --pm-accent: var(--pm-neutral-800);
+  --pm-accent-foreground: var(--pm-neutral-50);
+  --pm-border: var(--pm-neutral-800);
+  --pm-input: var(--pm-neutral-800);
+  --pm-ring: var(--pm-brand-500);
+
+  --pm-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --pm-shadow-2: 0 4px 12px -2px rgba(0, 0, 0, 0.4);
+  --pm-shadow-3: 0 20px 40px -12px rgba(0, 0, 0, 0.5);
+}
+
+/* ===== Typography System ===== */
+:root {
+  --pm-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --pm-font-mono: 'SF Mono', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+}
+
+html {
+  font-family: var(--pm-font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ===== Utility Classes ===== */
+.pm-surface { background: var(--pm-surface); }
+.pm-surface-2 { background: var(--pm-surface-2); }
+.pm-bg { background: var(--pm-background); }
+.pm-border { border: var(--pm-border); }
+.pm-radius-md { border-radius: var(--pm-r-md); }
+.pm-radius-lg { border-radius: var(--pm-r-lg); }
+.pm-shadow-1 { box-shadow: var(--pm-shadow-1); }
+.pm-shadow-2 { box-shadow: var(--pm-shadow-2); }
+
+/* Typography utilities */
+.pm-text-ink { color: var(--pm-ink); }
+.pm-text-ink-2 { color: var(--pm-ink-2); }
+.pm-text-ink-3 { color: var(--pm-ink-3); }
+.pm-text-primary { color: var(--pm-primary); }
+.pm-text-mono { font-family: var(--pm-font-mono); }
+
+/* Custom scrollbar for app feel */
+.pm-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+.pm-scroll::-webkit-scrollbar-track { background: transparent; }
+.pm-scroll::-webkit-scrollbar-thumb { background: var(--pm-neutral-300); border-radius: 4px; }
+.dark .pm-scroll::-webkit-scrollbar-thumb { background: var(--pm-neutral-700); }
+.pm-scroll::-webkit-scrollbar-thumb:hover { background: var(--pm-neutral-400); }
+
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.1/dist/index.global.js"></script>
+    <script src="https://unpkg.com/lucide@1.8.0/dist/umd/lucide.min.js"></script>
+    <style type="text/tailwindcss">
+  @theme inline {
+    --color-background: var(--pm-background);
+    --color-foreground: var(--pm-foreground);
+    --color-card: var(--pm-card);
+    --color-card-foreground: var(--pm-card-foreground);
+    --color-popover: var(--pm-popover);
+    --color-popover-foreground: var(--pm-popover-foreground);
+    --color-primary: var(--pm-primary);
+    --color-primary-foreground: var(--pm-primary-foreground);
+    --color-secondary: var(--pm-secondary);
+    --color-secondary-foreground: var(--pm-secondary-foreground);
+    --color-muted: var(--pm-muted);
+    --color-muted-foreground: var(--pm-muted-foreground);
+    --color-accent: var(--pm-accent);
+    --color-accent-foreground: var(--pm-accent-foreground);
+    --color-destructive: var(--pm-destructive);
+    --color-destructive-foreground: var(--pm-destructive-foreground);
+    --color-border: var(--pm-border);
+    --color-input: var(--pm-input);
+    --color-ring: var(--pm-ring);
+    --radius-sm: var(--pm-radius-small);
+    --radius-md: var(--pm-radius-medium);
+    --radius-lg: var(--pm-radius-large);
+  }
+  @layer base {
+    body { background: var(--pm-background); color: var(--pm-foreground); }
+    td, th { @apply break-words; word-break: break-all; word-break: auto-phrase; }
+    th { @apply whitespace-nowrap; }
+  }
+    </style>
+    <style id="semantic-token-fallback">
+      .bg-background { background-color: var(--pm-background); }
+      .text-background { color: var(--pm-background); }
+      .border-background { border-color: var(--pm-background); }
+      .ring-background { --tw-ring-color: var(--pm-background); }
+      .bg-foreground { background-color: var(--pm-foreground); }
+      .text-foreground { color: var(--pm-foreground); }
+      .border-foreground { border-color: var(--pm-foreground); }
+      .ring-foreground { --tw-ring-color: var(--pm-foreground); }
+      .bg-card { background-color: var(--pm-card); }
+      .text-card { color: var(--pm-card); }
+      .border-card { border-color: var(--pm-card); }
+      .ring-card { --tw-ring-color: var(--pm-card); }
+      .bg-card-foreground { background-color: var(--pm-card-foreground); }
+      .text-card-foreground { color: var(--pm-card-foreground); }
+      .border-card-foreground { border-color: var(--pm-card-foreground); }
+      .ring-card-foreground { --tw-ring-color: var(--pm-card-foreground); }
+      .bg-popover { background-color: var(--pm-popover); }
+      .text-popover { color: var(--pm-popover); }
+      .border-popover { border-color: var(--pm-popover); }
+      .ring-popover { --tw-ring-color: var(--pm-popover); }
+      .bg-popover-foreground { background-color: var(--pm-popover-foreground); }
+      .text-popover-foreground { color: var(--pm-popover-foreground); }
+      .border-popover-foreground { border-color: var(--pm-popover-foreground); }
+      .ring-popover-foreground { --tw-ring-color: var(--pm-popover-foreground); }
+      .bg-primary { background-color: var(--pm-primary); }
+      .text-primary { color: var(--pm-primary); }
+      .border-primary { border-color: var(--pm-primary); }
+      .ring-primary { --tw-ring-color: var(--pm-primary); }
+      .bg-primary-foreground { background-color: var(--pm-primary-foreground); }
+      .text-primary-foreground { color: var(--pm-primary-foreground); }
+      .border-primary-foreground { border-color: var(--pm-primary-foreground); }
+      .ring-primary-foreground { --tw-ring-color: var(--pm-primary-foreground); }
+      .bg-secondary { background-color: var(--pm-secondary); }
+      .text-secondary { color: var(--pm-secondary); }
+      .border-secondary { border-color: var(--pm-secondary); }
+      .ring-secondary { --tw-ring-color: var(--pm-secondary); }
+      .bg-secondary-foreground { background-color: var(--pm-secondary-foreground); }
+      .text-secondary-foreground { color: var(--pm-secondary-foreground); }
+      .border-secondary-foreground { border-color: var(--pm-secondary-foreground); }
+      .ring-secondary-foreground { --tw-ring-color: var(--pm-secondary-foreground); }
+      .bg-muted { background-color: var(--pm-muted); }
+      .text-muted { color: var(--pm-muted); }
+      .border-muted { border-color: var(--pm-muted); }
+      .ring-muted { --tw-ring-color: var(--pm-muted); }
+      .bg-muted-foreground { background-color: var(--pm-muted-foreground); }
+      .text-muted-foreground { color: var(--pm-muted-foreground); }
+      .border-muted-foreground { border-color: var(--pm-muted-foreground); }
+      .ring-muted-foreground { --tw-ring-color: var(--pm-muted-foreground); }
+      .bg-accent { background-color: var(--pm-accent); }
+      .text-accent { color: var(--pm-accent); }
+      .border-accent { border-color: var(--pm-accent); }
+      .ring-accent { --tw-ring-color: var(--pm-accent); }
+      .bg-accent-foreground { background-color: var(--pm-accent-foreground); }
+      .text-accent-foreground { color: var(--pm-accent-foreground); }
+      .border-accent-foreground { border-color: var(--pm-accent-foreground); }
+      .ring-accent-foreground { --tw-ring-color: var(--pm-accent-foreground); }
+      .bg-destructive { background-color: var(--pm-destructive); }
+      .text-destructive { color: var(--pm-destructive); }
+      .border-destructive { border-color: var(--pm-destructive); }
+      .ring-destructive { --tw-ring-color: var(--pm-destructive); }
+      .bg-destructive-foreground { background-color: var(--pm-destructive-foreground); }
+      .text-destructive-foreground { color: var(--pm-destructive-foreground); }
+      .border-destructive-foreground { border-color: var(--pm-destructive-foreground); }
+      .ring-destructive-foreground { --tw-ring-color: var(--pm-destructive-foreground); }
+      .bg-border { background-color: var(--pm-border); }
+      .text-border { color: var(--pm-border); }
+      .border-border { border-color: var(--pm-border); }
+      .ring-border { --tw-ring-color: var(--pm-border); }
+      .bg-input { background-color: var(--pm-input); }
+      .text-input { color: var(--pm-input); }
+      .border-input { border-color: var(--pm-input); }
+      .ring-input { --tw-ring-color: var(--pm-input); }
+      .bg-ring { background-color: var(--pm-ring); }
+      .text-ring { color: var(--pm-ring); }
+      .border-ring { border-color: var(--pm-ring); }
+      .ring-ring { --tw-ring-color: var(--pm-ring); }
+    </style>
+    <style>
+      .no-scrollbar::-webkit-scrollbar { display: none; }
+      .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      [data-icon] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        -webkit-mask-size: contain;
+        mask-size: contain;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-position: center;
+        background-color: currentColor;
+      }
+    </style>
+</head>
+<body>
+    <div class="app-shell" data-viewport-mode="app-shell">
+      <!-- ===== Title Bar ===== -->
+      <div class="title-bar">
+        <div class="title-bar-left">
+          <div class="traffic-lights">
+            <button class="traffic-light tl-close" aria-label="关闭"></button>
+            <button class="traffic-light tl-min" aria-label="最小化"></button>
+            <button class="traffic-light tl-max" aria-label="最大化"></button>
+          </div>
+        </div>
+        <div class="title-bar-center">SecureVault</div>
+        <div class="title-bar-right">
+          <button class="title-btn" data-dom-id="nav-lock" id="nav-lock" title="锁定密码库" aria-label="锁定">
+            <i data-lucide="lock"></i>
+          </button>
+          <button class="title-btn" title="最小化" aria-label="最小化">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+          <button class="title-btn" title="最大化" aria-label="最大化">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
+          </button>
+          <button class="title-btn" title="关闭" aria-label="关闭">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- ===== Workspace (three columns) ===== -->
+      <div class="workspace">
+
+        <!-- ===== Sidebar ===== -->
+        <aside class="sidebar">
+          <div class="sidebar-header">
+            <div class="sidebar-logo">
+              <i data-lucide="shield-check"></i>
+            </div>
+            <span class="sidebar-title">SecureVault</span>
+          </div>
+          <div class="sidebar-search">
+            <div class="search-box">
+              <i data-lucide="search"></i>
+              <input type="text" placeholder="搜索...">
+            </div>
+          </div>
+          <nav class="sidebar-nav pm-scroll">
+            <div class="nav-section-label">密码库</div>
+            <button class="nav-item selected">
+              <i data-lucide="home"></i>
+              <span>所有项目</span>
+              <span class="nav-badge">127</span>
+            </button>
+            <button class="nav-item">
+              <i data-lucide="star"></i>
+              <span>收藏夹</span>
+              <span class="nav-badge">8</span>
+            </button>
+
+            <div class="nav-section-label">类别</div>
+            <button class="nav-item">
+              <i data-lucide="log-in"></i>
+              <span>登录</span>
+              <span class="nav-badge">108</span>
+            </button>
+            <button class="nav-item">
+              <i data-lucide="credit-card"></i>
+              <span>信用卡</span>
+              <span class="nav-badge">6</span>
+            </button>
+            <button class="nav-item">
+              <i data-lucide="user"></i>
+              <span>身份</span>
+              <span class="nav-badge">4</span>
+            </button>
+            <button class="nav-item">
+              <i data-lucide="file-text"></i>
+              <span>安全笔记</span>
+              <span class="nav-badge">9</span>
+            </button>
+
+            <div class="nav-section-label">工具</div>
+            <button class="nav-item">
+              <i data-lucide="key"></i>
+              <span>密码生成器</span>
+            </button>
+            <button class="nav-item">
+              <i data-lucide="trash-2"></i>
+              <span>垃圾箱</span>
+              <span class="nav-badge">3</span>
+            </button>
+          </nav>
+          <div class="sidebar-footer">
+            <div class="user-avatar">Z</div>
+            <div class="user-info">
+              <div class="user-name">张明</div>
+              <div class="user-email">zhangming@company.com</div>
+            </div>
+            <button class="icon-btn" title="设置" aria-label="设置">
+              <i data-lucide="settings"></i>
+            </button>
+          </div>
+        </aside>
+
+        <!-- ===== List Pane ===== -->
+        <section class="list-pane">
+          <div class="list-header">
+            <div class="search-box">
+              <i data-lucide="search"></i>
+              <input type="text" placeholder="搜索密码库...">
+            </div>
+          </div>
+          <div class="list-category-bar">
+            <div>
+              <span class="list-category-title">所有项目</span>
+              <span class="list-category-count">127 个条目</span>
+            </div>
+            <button class="list-add-btn" title="新建项目" aria-label="新建项目">
+              <i data-lucide="plus"></i>
+            </button>
+          </div>
+          <div class="list-items pm-scroll overflow-y-auto" data-scroll-region="primary">
+            <!-- GitHub - selected -->
+            <button class="list-item selected" data-entry="github">
+              <div class="favicon" style="background: #24292e;">G</div>
+              <div class="list-item-content">
+                <div class="list-item-top">
+                  <span class="list-item-name">GitHub</span>
+                </div>
+                <div class="list-item-sub">zhangming.dev@gmail.com</div>
+              </div>
+              <div class="list-item-meta">
+                <button class="star-btn filled" aria-label="取消收藏">
+                  <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="0"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                </button>
+                <span class="list-item-time">2小时前</span>
+              </div>
+            </button>
+
+            <!-- Google -->
+            <button class="list-item" data-entry="google">
+              <div class="favicon" style="background: #4285f4;">G</div>
+              <div class="list-item-content">
+                <div class="list-item-top">
+                  <span class="list-item-name">Google 账户</span>
+                </div>
+                <div class="list-item-sub">zhangming.dev@gmail.com</div>
+              </div>
+              <div class="list-item-meta">
+                <button class="star-btn" aria-label="收藏">
+                  <i data-lucide="star"></i>
+                </button>
+                <span class="list-item-time">昨天</span>
+              </div>
+            </button>
+
+            <!-- 微信开发者平台 -->
+            <button class="list-item" data-entry="wechat">
+              <div class="favicon" style="background: #07c160;">微</div>
+              <div class="list-item-content">
+                <div class="list-item-top">
+                  <span class="list-item-name">微信开发者平台</span>
+                </div>
+                <div class="list-item-sub">dev@company.com</div>
+              </div>
+              <div class="list-item-meta">
+                <button class="star-btn" aria-label="收藏">
+                  <i data-lucide="star"></i>
+                </button>
+                <span class="list-item-time">3天前</span>
+              </div>
+            </button>
+
+            <!-- 阿里云 -->
+            <button class="list-item" data-entry="aliyun">
+              <div class="favicon" style="background: #ff6a00;">阿</div>
+              <div class="list-item-content">
+                <div class="list-item-top">
+                  <span class="list-item-name">阿里云</span>
+                </div>
+                <div class="list-item-sub">admin@company.com</div>
+              </div>
+              <div class="list-item-meta">
+                <button class="star-btn filled" aria-label="取消收藏">
+                  <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="0"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                </button>
+                <span class="list-item-time">5天前</span>
+              </div>
+            </button>
+
+            <!-- Apple ID -->
+            <button class="list-item" data-entry="apple">
+              <div class="favicon" style="background: #1d1d1f;">A</div>
+              <div class="list-item-content">
+                <div class="list-item-top">
+                  <span class="list-item-name">Apple ID</span>
+                </div>
+                <div class="list-item-sub">zhangming@icloud.com</div>
+              </div>
+              <div class="list-item-meta">
+                <button class="star-btn" aria-label="收藏">
+                  <i data-lucide="star"></i>
+                </button>
+                <span class="list-item-time">1周前</span>
+              </div>
+            </button>
+
+            <!-- 招商银行 -->
+            <button class="list-item" data-entry="cmb">
+              <div class="favicon" style="background: #d81e06;">招</div>
+              <div class="list-item-content">
+                <div class="list-item-top">
+                  <span class="list-item-name">招商银行</span>
+                </div>
+                <div class="list-item-sub">储蓄卡 **** 8826</div>
+              </div>
+              <div class="list-item-meta">
+                <button class="star-btn" aria-label="收藏">
+                  <i data-lucide="star"></i>
+                </button>
+                <span class="list-item-time">2周前</span>
+              </div>
+            </button>
+
+            <!-- 京东 -->
+            <button class="list-item" data-entry="jd">
+              <div class="favicon" style="background: #e1251b;">京</div>
+              <div class="list-item-content">
+                <div class="list-item-top">
+                  <span class="list-item-name">京东</span>
+                </div>
+                <div class="list-item-sub">138****6688</div>
+              </div>
+              <div class="list-item-meta">
+                <button class="star-btn" aria-label="收藏">
+                  <i data-lucide="star"></i>
+                </button>
+                <span class="list-item-time">3周前</span>
+              </div>
+            </button>
+
+            <!-- Figma -->
+            <button class="list-item" data-entry="figma">
+              <div class="favicon" style="background: #a259ff;">F</div>
+              <div class="list-item-content">
+                <div class="list-item-top">
+                  <span class="list-item-name">Figma</span>
+                </div>
+                <div class="list-item-sub">design@company.com</div>
+              </div>
+              <div class="list-item-meta">
+                <button class="star-btn filled" aria-label="取消收藏">
+                  <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="0"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                </button>
+                <span class="list-item-time">1个月前</span>
+              </div>
+            </button>
+
+            <!-- 公司邮箱 -->
+            <button class="list-item" data-entry="mail">
+              <div class="favicon" style="background: #2563eb;">邮</div>
+              <div class="list-item-content">
+                <div class="list-item-top">
+                  <span class="list-item-name">公司邮箱</span>
+                </div>
+                <div class="list-item-sub">zhangming@company.com</div>
+              </div>
+              <div class="list-item-meta">
+                <button class="star-btn" aria-label="收藏">
+                  <i data-lucide="star"></i>
+                </button>
+                <span class="list-item-time">1个月前</span>
+              </div>
+            </button>
+
+            <!-- AWS Console -->
+            <button class="list-item" data-entry="aws">
+              <div class="favicon" style="background: #ff9900;">A</div>
+              <div class="list-item-content">
+                <div class="list-item-top">
+                  <span class="list-item-name">AWS Console</span>
+                </div>
+                <div class="list-item-sub">ops@company.com</div>
+              </div>
+              <div class="list-item-meta">
+                <button class="star-btn" aria-label="收藏">
+                  <i data-lucide="star"></i>
+                </button>
+                <span class="list-item-time">2个月前</span>
+              </div>
+            </button>
+          </div>
+        </section>
+
+        <!-- ===== Detail Pane ===== -->
+        <section class="detail-pane">
+          <div class="detail-scroll pm-scroll">
+            <!-- Detail Header -->
+            <div class="detail-header">
+              <div class="detail-favicon-lg" style="background: #24292e;">G</div>
+              <div class="detail-header-info">
+                <h1 class="detail-title">GitHub</h1>
+                <div class="detail-url-row">
+                  <a href="https://github.com" class="detail-url" target="_blank" rel="noopener">github.com</a>
+                  <button class="field-btn" title="复制网址" aria-label="复制网址">
+                    <i data-lucide="copy"></i>
+                  </button>
+                  <button class="field-btn" title="打开网站" aria-label="打开网站">
+                    <i data-lucide="external-link"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="detail-actions-top">
+                <button class="action-btn">
+                  <i data-lucide="edit-3"></i>
+                  编辑
+                </button>
+              </div>
+            </div>
+
+            <!-- Login Fields -->
+            <div class="detail-section">
+              <div class="detail-section-title">登录信息</div>
+              <div class="field-group">
+                <div class="field-row">
+                  <div class="field-label">用户名</div>
+                  <div class="field-value">zhangming.dev@gmail.com</div>
+                  <div class="field-actions">
+                    <button class="field-btn" title="复制用户名" aria-label="复制用户名">
+                      <i data-lucide="copy"></i>
+                    </button>
+                  </div>
+                </div>
+                <div class="field-row">
+                  <div class="field-label">密码</div>
+                  <div class="field-value mono password-hidden" id="password-field">&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;</div>
+                  <div class="field-actions">
+                    <button class="field-btn" id="toggle-pw" title="显示密码" aria-label="显示密码">
+                      <i data-lucide="eye"></i>
+                    </button>
+                    <button class="field-btn" title="复制密码" aria-label="复制密码">
+                      <i data-lucide="copy"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tags -->
+            <div class="detail-section">
+              <div class="detail-section-title">标签</div>
+              <div class="tags-row">
+                <span class="tag">开发</span>
+                <span class="tag">工作</span>
+                <span class="tag">常用</span>
+              </div>
+            </div>
+
+            <!-- Notes -->
+            <div class="detail-section">
+              <div class="detail-section-title">备注</div>
+              <div class="notes-box">
+                已启用两步验证（TOTP）。个人与工作仓库共用账户，注意区分 commit email。SSH Key 于 2025 年 6 月更新，备份在安全笔记中。
+              </div>
+            </div>
+
+            <!-- Meta -->
+            <div class="detail-section">
+              <div class="detail-section-title">其他信息</div>
+              <div class="meta-grid">
+                <div>
+                  <div class="meta-item-label">创建时间</div>
+                  <div class="meta-item-value">2023年3月15日 14:22</div>
+                </div>
+                <div>
+                  <div class="meta-item-label">最后修改</div>
+                  <div class="meta-item-value">2026年7月27日 10:15</div>
+                </div>
+                <div>
+                  <div class="meta-item-label">密码强度</div>
+                  <div class="meta-item-value" style="color: var(--pm-state-success); font-weight: 600;">非常强</div>
+                </div>
+                <div>
+                  <div class="meta-item-label">自动填充</div>
+                  <div class="meta-item-value">已启用</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+    <script>lucide.createIcons();</script>
+
+    <style id="critical-layout">
+      /* ===== CRITICAL LAYOUT - No Tailwind dependency ===== */
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body { height: 100%; overflow: hidden; }
+      body {
+        font-family: var(--pm-font-sans);
+        background: var(--pm-background);
+        color: var(--pm-ink);
+        font-size: 13px;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      /* App shell - full viewport */
+      .app-shell {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        width: 100vw;
+        overflow: hidden;
+      }
+
+      /* ===== Title Bar ===== */
+      .title-bar {
+        height: 38px;
+        min-height: 38px;
+        background: var(--pm-surface);
+        border-bottom: 1px solid var(--pm-line);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 12px;
+        user-select: none;
+        -webkit-app-region: drag;
+      }
+      .title-bar-left, .title-bar-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        -webkit-app-region: no-drag;
+      }
+      .title-bar-center {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--pm-ink-2);
+        letter-spacing: 0.02em;
+      }
+      .traffic-lights {
+        display: flex;
+        gap: 8px;
+      }
+      .traffic-light {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        border: none;
+        cursor: pointer;
+        padding: 0;
+      }
+      .tl-close { background: #ff5f57; }
+      .tl-min { background: #febc2e; }
+      .tl-max { background: #28c840; }
+      .title-btn {
+        width: 28px;
+        height: 28px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: none;
+        background: transparent;
+        color: var(--pm-ink-2);
+        border-radius: var(--pm-r-sm);
+        cursor: pointer;
+        transition: background 120ms ease;
+      }
+      .title-btn:hover {
+        background: var(--pm-surface-2);
+        color: var(--pm-ink);
+      }
+      .title-btn svg { width: 16px; height: 16px; }
+
+      /* ===== Main Workspace (three columns) ===== */
+      .workspace {
+        flex: 1;
+        display: flex;
+        overflow: hidden;
+        min-height: 0;
+      }
+
+      /* ===== Sidebar ===== */
+      .sidebar {
+        width: 220px;
+        min-width: 220px;
+        background: var(--pm-surface);
+        border-right: 1px solid var(--pm-line);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .sidebar-header {
+        padding: 16px 16px 12px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .sidebar-logo {
+        width: 28px;
+        height: 28px;
+        background: var(--pm-primary);
+        border-radius: var(--pm-r-md);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        flex-shrink: 0;
+      }
+      .sidebar-logo svg { width: 16px; height: 16px; }
+      .sidebar-title {
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--pm-ink);
+        letter-spacing: -0.01em;
+      }
+      .sidebar-search {
+        padding: 0 12px 12px;
+      }
+      .sidebar-nav {
+        flex: 1;
+        overflow-y: auto;
+        padding: 0 8px 8px;
+      }
+      .nav-section-label {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--pm-ink-3);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        padding: 12px 8px 6px;
+      }
+      .nav-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 7px 10px;
+        border-radius: var(--pm-r-sm);
+        cursor: pointer;
+        border: none;
+        background: transparent;
+        width: 100%;
+        text-align: left;
+        color: var(--pm-ink-2);
+        font-size: 13px;
+        font-family: inherit;
+        transition: background 120ms ease, color 120ms ease;
+      }
+      .nav-item:hover {
+        background: var(--pm-surface-2);
+        color: var(--pm-ink);
+      }
+      .nav-item.selected {
+        background: var(--pm-primary-soft);
+        color: var(--pm-primary);
+        font-weight: 500;
+      }
+      .nav-item svg { width: 16px; height: 16px; flex-shrink: 0; }
+      .nav-badge {
+        margin-left: auto;
+        font-size: 11px;
+        color: var(--pm-ink-3);
+        background: var(--pm-surface-2);
+        padding: 1px 7px;
+        border-radius: var(--pm-r-pill);
+        font-weight: 500;
+      }
+      .nav-item.selected .nav-badge {
+        background: var(--pm-primary);
+        color: white;
+      }
+      .sidebar-footer {
+        padding: 10px 12px;
+        border-top: 1px solid var(--pm-line);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .user-avatar {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--pm-brand-400), var(--pm-brand-600));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 12px;
+        font-weight: 600;
+        flex-shrink: 0;
+      }
+      .user-info { flex: 1; min-width: 0; }
+      .user-name { font-size: 12px; font-weight: 600; color: var(--pm-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .user-email { font-size: 11px; color: var(--pm-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .icon-btn {
+        width: 28px;
+        height: 28px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: none;
+        background: transparent;
+        color: var(--pm-ink-3);
+        border-radius: var(--pm-r-sm);
+        cursor: pointer;
+        transition: background 120ms ease, color 120ms ease;
+        flex-shrink: 0;
+      }
+      .icon-btn:hover { background: var(--pm-surface-2); color: var(--pm-ink); }
+      .icon-btn svg { width: 16px; height: 16px; }
+
+      /* ===== Search Input (shared) ===== */
+      .search-box {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--pm-surface-2);
+        border: 1px solid transparent;
+        border-radius: var(--pm-r-md);
+        padding: 7px 10px;
+        transition: border-color 120ms ease, background 120ms ease;
+      }
+      .search-box:focus-within {
+        border-color: var(--pm-primary);
+        background: var(--pm-surface);
+        box-shadow: 0 0 0 3px var(--pm-brand-100);
+      }
+      .search-box svg { width: 14px; height: 14px; color: var(--pm-ink-3); flex-shrink: 0; }
+      .search-box input {
+        flex: 1;
+        border: none;
+        background: transparent;
+        outline: none;
+        font-size: 13px;
+        color: var(--pm-ink);
+        font-family: inherit;
+      }
+      .search-box input::placeholder { color: var(--pm-ink-3); }
+
+      /* ===== List Pane ===== */
+      .list-pane {
+        width: 320px;
+        min-width: 320px;
+        background: var(--pm-background);
+        border-right: 1px solid var(--pm-line);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .list-header {
+        padding: 12px 16px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        border-bottom: 1px solid var(--pm-line);
+        background: var(--pm-surface);
+      }
+      .list-header .search-box { flex: 1; }
+      .list-category-bar {
+        padding: 10px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--pm-line);
+        background: var(--pm-surface);
+      }
+      .list-category-title {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--pm-ink);
+      }
+      .list-category-count {
+        font-size: 12px;
+        color: var(--pm-ink-3);
+        margin-left: 6px;
+        font-weight: 400;
+      }
+      .list-add-btn {
+        width: 28px;
+        height: 28px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: none;
+        background: var(--pm-primary);
+        color: white;
+        border-radius: var(--pm-r-sm);
+        cursor: pointer;
+        transition: background 120ms ease;
+      }
+      .list-add-btn:hover { background: var(--pm-primary-hover); }
+      .list-add-btn svg { width: 16px; height: 16px; }
+      .list-items {
+        flex: 1;
+        overflow-y: auto;
+        padding: 4px 8px;
+      }
+      .list-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 10px;
+        border-radius: var(--pm-r-sm);
+        cursor: pointer;
+        border: none;
+        background: transparent;
+        width: 100%;
+        text-align: left;
+        font-family: inherit;
+        transition: background 100ms ease;
+        margin-bottom: 2px;
+      }
+      .list-item:hover { background: var(--pm-surface); }
+      .list-item.selected {
+        background: var(--pm-primary-soft);
+      }
+      .favicon {
+        width: 32px;
+        height: 32px;
+        border-radius: var(--pm-r-md);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 14px;
+        font-weight: 700;
+        flex-shrink: 0;
+        letter-spacing: -0.02em;
+      }
+      .list-item-content {
+        flex: 1;
+        min-width: 0;
+      }
+      .list-item-top {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .list-item-name {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--pm-ink);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .list-item.selected .list-item-name { color: var(--pm-primary); }
+      .list-item-sub {
+        font-size: 12px;
+        color: var(--pm-ink-3);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        margin-top: 1px;
+      }
+      .list-item-meta {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 4px;
+        flex-shrink: 0;
+      }
+      .list-item-time {
+        font-size: 11px;
+        color: var(--pm-ink-3);
+        white-space: nowrap;
+      }
+      .star-btn {
+        width: 22px;
+        height: 22px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: none;
+        background: transparent;
+        color: var(--pm-neutral-300);
+        border-radius: var(--pm-r-xs);
+        cursor: pointer;
+        padding: 0;
+        transition: color 120ms ease;
+      }
+      .star-btn:hover { color: var(--pm-state-warning); }
+      .star-btn.filled { color: var(--pm-state-warning); }
+      .star-btn svg { width: 14px; height: 14px; }
+
+      /* ===== Detail Pane ===== */
+      .detail-pane {
+        flex: 1;
+        min-width: 0;
+        background: var(--pm-surface);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .detail-scroll {
+        flex: 1;
+        overflow-y: auto;
+        padding: 32px 48px 48px;
+      }
+      .detail-header {
+        display: flex;
+        align-items: flex-start;
+        gap: 16px;
+        margin-bottom: 28px;
+      }
+      .detail-favicon-lg {
+        width: 56px;
+        height: 56px;
+        border-radius: var(--pm-r-lg);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 24px;
+        font-weight: 700;
+        flex-shrink: 0;
+        letter-spacing: -0.02em;
+      }
+      .detail-header-info { flex: 1; min-width: 0; }
+      .detail-title {
+        font-size: 22px;
+        font-weight: 700;
+        color: var(--pm-ink);
+        letter-spacing: -0.02em;
+        line-height: 1.3;
+      }
+      .detail-url-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 6px;
+      }
+      .detail-url {
+        font-size: 13px;
+        color: var(--pm-primary);
+        text-decoration: none;
+      }
+      .detail-url:hover { text-decoration: underline; }
+      .detail-actions-top {
+        display: flex;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+      .action-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 14px;
+        border: 1px solid var(--pm-line);
+        background: var(--pm-surface);
+        color: var(--pm-ink);
+        border-radius: var(--pm-r-md);
+        font-size: 13px;
+        font-weight: 500;
+        font-family: inherit;
+        cursor: pointer;
+        transition: background 120ms ease, border-color 120ms ease;
+      }
+      .action-btn:hover { background: var(--pm-surface-2); border-color: var(--pm-neutral-300); }
+      .action-btn svg { width: 14px; height: 14px; }
+      .action-btn.primary {
+        background: var(--pm-primary);
+        color: white;
+        border-color: var(--pm-primary);
+      }
+      .action-btn.primary:hover { background: var(--pm-primary-hover); border-color: var(--pm-primary-hover); }
+
+      .detail-section {
+        margin-bottom: 24px;
+      }
+      .detail-section-title {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--pm-ink-3);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        margin-bottom: 10px;
+      }
+      .field-group {
+        background: var(--pm-background);
+        border: 1px solid var(--pm-line);
+        border-radius: var(--pm-r-md);
+        overflow: hidden;
+      }
+      .field-row {
+        display: flex;
+        align-items: center;
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--pm-line);
+      }
+      .field-row:last-child { border-bottom: none; }
+      .field-label {
+        width: 80px;
+        flex-shrink: 0;
+        font-size: 12px;
+        color: var(--pm-ink-3);
+        font-weight: 500;
+      }
+      .field-value {
+        flex: 1;
+        font-size: 13px;
+        color: var(--pm-ink);
+        min-width: 0;
+        word-break: break-all;
+      }
+      .field-value.mono {
+        font-family: var(--pm-font-mono);
+        font-size: 13px;
+        letter-spacing: 0.03em;
+      }
+      .field-value.password-hidden {
+        letter-spacing: 2px;
+        font-family: var(--pm-font-sans);
+      }
+      .field-actions {
+        display: flex;
+        gap: 4px;
+        flex-shrink: 0;
+        margin-left: 8px;
+      }
+      .field-btn {
+        width: 30px;
+        height: 30px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: none;
+        background: transparent;
+        color: var(--pm-ink-3);
+        border-radius: var(--pm-r-sm);
+        cursor: pointer;
+        transition: background 120ms ease, color 120ms ease;
+        padding: 0;
+      }
+      .field-btn:hover { background: var(--pm-surface-2); color: var(--pm-ink); }
+      .field-btn svg { width: 15px; height: 15px; }
+
+      .tags-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px 10px;
+        background: var(--pm-primary-soft);
+        color: var(--pm-primary);
+        border-radius: var(--pm-r-pill);
+        font-size: 12px;
+        font-weight: 500;
+      }
+      .notes-box {
+        background: var(--pm-background);
+        border: 1px solid var(--pm-line);
+        border-radius: var(--pm-r-md);
+        padding: 12px 14px;
+        font-size: 13px;
+        color: var(--pm-ink-2);
+        line-height: 1.6;
+        min-height: 60px;
+      }
+      .meta-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px 24px;
+      }
+      .meta-item-label {
+        font-size: 11px;
+        color: var(--pm-ink-3);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin-bottom: 2px;
+      }
+      .meta-item-value {
+        font-size: 12px;
+        color: var(--pm-ink-2);
+      }
+    </style>
+</body>
+</html>

@@ -1,0 +1,33 @@
+{
+  "root": {
+    "id": "root",
+    "type": "root",
+    "status": "generated",
+    "children": [
+      {
+        "id": "page-desktop-unlock",
+        "type": "leaf",
+        "htmlSrc": "pages/desktop-unlock.html",
+        "status": "pending",
+        "generationPath": [],
+        "privateRegions": ["main"]
+      },
+      {
+        "id": "page-desktop-vault",
+        "type": "leaf",
+        "htmlSrc": "pages/desktop-vault.html",
+        "status": "pending",
+        "generationPath": [],
+        "privateRegions": ["main"]
+      },
+      {
+        "id": "page-extension-popup",
+        "type": "leaf",
+        "htmlSrc": "pages/extension-popup.html",
+        "status": "pending",
+        "generationPath": [],
+        "privateRegions": ["main"]
+      }
+    ]
+  }
+}

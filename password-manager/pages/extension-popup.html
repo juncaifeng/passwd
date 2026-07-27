@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecureVault - 浏览器插件</title>
+    <style id="theme-vars">
+/* ===== Password Manager Design Tokens (1Password-inspired) ===== */
+:root {
+  /* Brand Primary - Trust Blue */
+  --pm-brand-50: #eff6ff;
+  --pm-brand-100: #dbeafe;
+  --pm-brand-200: #bfdbfe;
+  --pm-brand-300: #93c5fd;
+  --pm-brand-400: #60a5fa;
+  --pm-brand-500: #3b82f6;
+  --pm-brand-600: #2563eb;
+  --pm-brand-700: #1d4ed8;
+  --pm-brand-800: #1e40af;
+  --pm-brand-900: #1e3a8a;
+
+  /* Neutral Scale - Cool Slate */
+  --pm-neutral-0: #ffffff;
+  --pm-neutral-50: #f8fafc;
+  --pm-neutral-100: #f1f5f9;
+  --pm-neutral-200: #e2e8f0;
+  --pm-neutral-300: #cbd5e1;
+  --pm-neutral-400: #94a3b8;
+  --pm-neutral-500: #64748b;
+  --pm-neutral-600: #475569;
+  --pm-neutral-700: #334155;
+  --pm-neutral-800: #1e293b;
+  --pm-neutral-900: #0f172a;
+  --pm-neutral-950: #020617;
+
+  /* Semantic Surface - Light Mode */
+  --pm-background: var(--pm-neutral-50);
+  --pm-surface: var(--pm-neutral-0);
+  --pm-surface-2: var(--pm-neutral-100);
+  --pm-surface-3: var(--pm-neutral-200);
+
+  /* Text */
+  --pm-ink: var(--pm-neutral-900);
+  --pm-ink-2: var(--pm-neutral-600);
+  --pm-ink-3: var(--pm-neutral-400);
+
+  /* Borders & Lines */
+  --pm-line: var(--pm-neutral-200);
+  --pm-border: 1px solid var(--pm-line);
+
+  /* Brand */
+  --pm-primary: var(--pm-brand-600);
+  --pm-primary-hover: var(--pm-brand-700);
+  --pm-primary-ink: #ffffff;
+  --pm-primary-soft: var(--pm-brand-50);
+
+  /* State Colors */
+  --pm-state-success: #10b981;
+  --pm-state-success-bg: #ecfdf5;
+  --pm-state-warning: #f59e0b;
+  --pm-state-warning-bg: #fffbeb;
+  --pm-state-error: #ef4444;
+  --pm-state-error-bg: #fef2f2;
+  --pm-state-info: var(--pm-brand-500);
+  --pm-state-info-bg: var(--pm-brand-50);
+
+  /* Spacing (8pt grid) */
+  --pm-s-1: 4px;
+  --pm-s-2: 8px;
+  --pm-s-3: 12px;
+  --pm-s-4: 16px;
+  --pm-s-5: 24px;
+  --pm-s-6: 32px;
+  --pm-s-7: 48px;
+  --pm-s-8: 64px;
+
+  /* Radius - restrained scale */
+  --pm-r-xs: 4px;
+  --pm-r-sm: 6px;
+  --pm-r-md: 8px;
+  --pm-r-lg: 12px;
+  --pm-r-pill: 999px;
+
+  /* Shadows */
+  --pm-shadow-1: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 1px rgba(15, 23, 42, 0.03);
+  --pm-shadow-2: 0 4px 12px -2px rgba(15, 23, 42, 0.12);
+  --pm-shadow-3: 0 20px 40px -12px rgba(15, 23, 42, 0.2);
+
+  /* Semantic Aliases for head-contract script */
+  --pm-background: var(--pm-neutral-50);
+  --pm-foreground: var(--pm-neutral-900);
+  --pm-card: var(--pm-neutral-0);
+  --pm-card-foreground: var(--pm-neutral-900);
+  --pm-popover: var(--pm-neutral-0);
+  --pm-popover-foreground: var(--pm-neutral-900);
+  --pm-primary-foreground: #ffffff;
+  --pm-secondary: var(--pm-neutral-100);
+  --pm-secondary-foreground: var(--pm-neutral-900);
+  --pm-muted: var(--pm-neutral-100);
+  --pm-muted-foreground: var(--pm-neutral-500);
+  --pm-accent: var(--pm-neutral-100);
+  --pm-accent-foreground: var(--pm-neutral-900);
+  --pm-destructive: var(--pm-state-error);
+  --pm-destructive-foreground: #ffffff;
+  --pm-border: var(--pm-neutral-200);
+  --pm-input: var(--pm-neutral-200);
+  --pm-ring: var(--pm-brand-600);
+  --pm-radius-small: 6px;
+  --pm-radius-medium: 8px;
+  --pm-radius-large: 12px;
+  --pm-radius-full: 9999px;
+}
+
+/* Dark Mode */
+.dark {
+  --pm-background: var(--pm-neutral-950);
+  --pm-surface: var(--pm-neutral-900);
+  --pm-surface-2: var(--pm-neutral-800);
+  --pm-surface-3: var(--pm-neutral-700);
+
+  --pm-ink: var(--pm-neutral-50);
+  --pm-ink-2: var(--pm-neutral-400);
+  --pm-ink-3: var(--pm-neutral-600);
+
+  --pm-line: var(--pm-neutral-800);
+
+  --pm-primary: var(--pm-brand-500);
+  --pm-primary-hover: var(--pm-brand-400);
+  --pm-primary-ink: #ffffff;
+  --pm-primary-soft: rgba(59, 130, 246, 0.1);
+
+  --pm-state-success-bg: rgba(16, 185, 129, 0.1);
+  --pm-state-warning-bg: rgba(245, 158, 11, 0.1);
+  --pm-state-error-bg: rgba(239, 68, 68, 0.1);
+  --pm-state-info-bg: rgba(59, 130, 246, 0.1);
+
+  --pm-background: var(--pm-neutral-950);
+  --pm-foreground: var(--pm-neutral-50);
+  --pm-card: var(--pm-neutral-900);
+  --pm-card-foreground: var(--pm-neutral-50);
+  --pm-popover: var(--pm-neutral-900);
+  --pm-popover-foreground: var(--pm-neutral-50);
+  --pm-secondary: var(--pm-neutral-800);
+  --pm-secondary-foreground: var(--pm-neutral-50);
+  --pm-muted: var(--pm-neutral-800);
+  --pm-muted-foreground: var(--pm-neutral-400);
+  --pm-accent: var(--pm-neutral-800);
+  --pm-accent-foreground: var(--pm-neutral-50);
+  --pm-border: var(--pm-neutral-800);
+  --pm-input: var(--pm-neutral-800);
+  --pm-ring: var(--pm-brand-500);
+
+  --pm-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --pm-shadow-2: 0 4px 12px -2px rgba(0, 0, 0, 0.4);
+  --pm-shadow-3: 0 20px 40px -12px rgba(0, 0, 0, 0.5);
+}
+
+/* ===== Typography System ===== */
+:root {
+  --pm-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --pm-font-mono: 'SF Mono', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+}
+
+html {
+  font-family: var(--pm-font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ===== Utility Classes ===== */
+.pm-surface { background: var(--pm-surface); }
+.pm-surface-2 { background: var(--pm-surface-2); }
+.pm-bg { background: var(--pm-background); }
+.pm-border { border: var(--pm-border); }
+.pm-radius-md { border-radius: var(--pm-r-md); }
+.pm-radius-lg { border-radius: var(--pm-r-lg); }
+.pm-shadow-1 { box-shadow: var(--pm-shadow-1); }
+.pm-shadow-2 { box-shadow: var(--pm-shadow-2); }
+
+/* Typography utilities */
+.pm-text-ink { color: var(--pm-ink); }
+.pm-text-ink-2 { color: var(--pm-ink-2); }
+.pm-text-ink-3 { color: var(--pm-ink-3); }
+.pm-text-primary { color: var(--pm-primary); }
+.pm-text-mono { font-family: var(--pm-font-mono); }
+
+/* Custom scrollbar for app feel */
+.pm-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+.pm-scroll::-webkit-scrollbar-track { background: transparent; }
+.pm-scroll::-webkit-scrollbar-thumb { background: var(--pm-neutral-300); border-radius: 4px; }
+.dark .pm-scroll::-webkit-scrollbar-thumb { background: var(--pm-neutral-700); }
+.pm-scroll::-webkit-scrollbar-thumb:hover { background: var(--pm-neutral-400); }
+
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.1/dist/index.global.js"></script>
+    <script src="https://unpkg.com/lucide@1.8.0/dist/umd/lucide.min.js"></script>
+    <style type="text/tailwindcss">
+  @theme inline {
+    --color-background: var(--pm-background);
+    --color-foreground: var(--pm-foreground);
+    --color-card: var(--pm-card);
+    --color-card-foreground: var(--pm-card-foreground);
+    --color-popover: var(--pm-popover);
+    --color-popover-foreground: var(--pm-popover-foreground);
+    --color-primary: var(--pm-primary);
+    --color-primary-foreground: var(--pm-primary-foreground);
+    --color-secondary: var(--pm-secondary);
+    --color-secondary-foreground: var(--pm-secondary-foreground);
+    --color-muted: var(--pm-muted);
+    --color-muted-foreground: var(--pm-muted-foreground);
+    --color-accent: var(--pm-accent);
+    --color-accent-foreground: var(--pm-accent-foreground);
+    --color-destructive: var(--pm-destructive);
+    --color-destructive-foreground: var(--pm-destructive-foreground);
+    --color-border: var(--pm-border);
+    --color-input: var(--pm-input);
+    --color-ring: var(--pm-ring);
+    --radius-sm: var(--pm-radius-small);
+    --radius-md: var(--pm-radius-medium);
+    --radius-lg: var(--pm-radius-large);
+  }
+  @layer base {
+    body { background: var(--pm-background); color: var(--pm-foreground); }
+    td, th { @apply break-words; word-break: break-all; word-break: auto-phrase; }
+    th { @apply whitespace-nowrap; }
+  }
+    </style>
+    <style id="semantic-token-fallback">
+      .bg-background { background-color: var(--pm-background); }
+      .text-background { color: var(--pm-background); }
+      .border-background { border-color: var(--pm-background); }
+      .ring-background { --tw-ring-color: var(--pm-background); }
+      .bg-foreground { background-color: var(--pm-foreground); }
+      .text-foreground { color: var(--pm-foreground); }
+      .border-foreground { border-color: var(--pm-foreground); }
+      .ring-foreground { --tw-ring-color: var(--pm-foreground); }
+      .bg-card { background-color: var(--pm-card); }
+      .text-card { color: var(--pm-card); }
+      .border-card { border-color: var(--pm-card); }
+      .ring-card { --tw-ring-color: var(--pm-card); }
+      .bg-card-foreground { background-color: var(--pm-card-foreground); }
+      .text-card-foreground { color: var(--pm-card-foreground); }
+      .border-card-foreground { border-color: var(--pm-card-foreground); }
+      .ring-card-foreground { --tw-ring-color: var(--pm-card-foreground); }
+      .bg-popover { background-color: var(--pm-popover); }
+      .text-popover { color: var(--pm-popover); }
+      .border-popover { border-color: var(--pm-popover); }
+      .ring-popover { --tw-ring-color: var(--pm-popover); }
+      .bg-popover-foreground { background-color: var(--pm-popover-foreground); }
+      .text-popover-foreground { color: var(--pm-popover-foreground); }
+      .border-popover-foreground { border-color: var(--pm-popover-foreground); }
+      .ring-popover-foreground { --tw-ring-color: var(--pm-popover-foreground); }
+      .bg-primary { background-color: var(--pm-primary); }
+      .text-primary { color: var(--pm-primary); }
+      .border-primary { border-color: var(--pm-primary); }
+      .ring-primary { --tw-ring-color: var(--pm-primary); }
+      .bg-primary-foreground { background-color: var(--pm-primary-foreground); }
+      .text-primary-foreground { color: var(--pm-primary-foreground); }
+      .border-primary-foreground { border-color: var(--pm-primary-foreground); }
+      .ring-primary-foreground { --tw-ring-color: var(--pm-primary-foreground); }
+      .bg-secondary { background-color: var(--pm-secondary); }
+      .text-secondary { color: var(--pm-secondary); }
+      .border-secondary { border-color: var(--pm-secondary); }
+      .ring-secondary { --tw-ring-color: var(--pm-secondary); }
+      .bg-secondary-foreground { background-color: var(--pm-secondary-foreground); }
+      .text-secondary-foreground { color: var(--pm-secondary-foreground); }
+      .border-secondary-foreground { border-color: var(--pm-secondary-foreground); }
+      .ring-secondary-foreground { --tw-ring-color: var(--pm-secondary-foreground); }
+      .bg-muted { background-color: var(--pm-muted); }
+      .text-muted { color: var(--pm-muted); }
+      .border-muted { border-color: var(--pm-muted); }
+      .ring-muted { --tw-ring-color: var(--pm-muted); }
+      .bg-muted-foreground { background-color: var(--pm-muted-foreground); }
+      .text-muted-foreground { color: var(--pm-muted-foreground); }
+      .border-muted-foreground { border-color: var(--pm-muted-foreground); }
+      .ring-muted-foreground { --tw-ring-color: var(--pm-muted-foreground); }
+      .bg-accent { background-color: var(--pm-accent); }
+      .text-accent { color: var(--pm-accent); }
+      .border-accent { border-color: var(--pm-accent); }
+      .ring-accent { --tw-ring-color: var(--pm-accent); }
+      .bg-accent-foreground { background-color: var(--pm-accent-foreground); }
+      .text-accent-foreground { color: var(--pm-accent-foreground); }
+      .border-accent-foreground { border-color: var(--pm-accent-foreground); }
+      .ring-accent-foreground { --tw-ring-color: var(--pm-accent-foreground); }
+      .bg-destructive { background-color: var(--pm-destructive); }
+      .text-destructive { color: var(--pm-destructive); }
+      .border-destructive { border-color: var(--pm-destructive); }
+      .ring-destructive { --tw-ring-color: var(--pm-destructive); }
+      .bg-destructive-foreground { background-color: var(--pm-destructive-foreground); }
+      .text-destructive-foreground { color: var(--pm-destructive-foreground); }
+      .border-destructive-foreground { border-color: var(--pm-destructive-foreground); }
+      .ring-destructive-foreground { --tw-ring-color: var(--pm-destructive-foreground); }
+      .bg-border { background-color: var(--pm-border); }
+      .text-border { color: var(--pm-border); }
+      .border-border { border-color: var(--pm-border); }
+      .ring-border { --tw-ring-color: var(--pm-border); }
+      .bg-input { background-color: var(--pm-input); }
+      .text-input { color: var(--pm-input); }
+      .border-input { border-color: var(--pm-input); }
+      .ring-input { --tw-ring-color: var(--pm-input); }
+      .bg-ring { background-color: var(--pm-ring); }
+      .text-ring { color: var(--pm-ring); }
+      .border-ring { border-color: var(--pm-ring); }
+      .ring-ring { --tw-ring-color: var(--pm-ring); }
+    </style>
+    <style>
+      .no-scrollbar::-webkit-scrollbar { display: none; }
+      .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      [data-icon] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        -webkit-mask-size: contain;
+        mask-size: contain;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-position: center;
+        background-color: currentColor;
+      }
+    </style>
+</head>
+<body>
+    <div class="extension-popup" data-viewport-mode="app-shell">
+      <!-- Header -->
+      <header class="popup-header">
+        <div class="brand">
+          <i data-lucide="shield" class="brand-icon"></i>
+          <span>SecureVault</span>
+        </div>
+        <div class="header-actions">
+          <button class="icon-btn" title="搜索" aria-label="搜索">
+            <i data-lucide="search"></i>
+          </button>
+          <button class="icon-btn" title="设置" aria-label="设置">
+            <i data-lucide="settings"></i>
+          </button>
+          <button class="icon-btn" title="锁定" aria-label="锁定">
+            <i data-lucide="lock"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Search -->
+      <div class="search-area">
+        <div class="search-box">
+          <i data-lucide="search" class="search-icon"></i>
+          <input type="text" placeholder="搜索密码、卡号或安全笔记" autofocus>
+          <span class="shortcut">Ctrl+L</span>
+        </div>
+      </div>
+
+      <!-- Scrollable content -->
+      <main class="popup-content pm-scroll overflow-y-auto" data-scroll-region="primary">
+        <!-- Suggestion for current site -->
+        <div class="suggestion-card">
+          <div class="favicon" style="background:#24292e;">G</div>
+          <div class="info">
+            <div class="site-label">为此网站建议</div>
+            <div class="site-name">GitHub</div>
+            <div class="site-url">github.com</div>
+          </div>
+          <button class="btn-primary">
+            <i data-lucide="log-in"></i>
+            <span>自动填充</span>
+          </button>
+        </div>
+
+        <!-- Quick actions -->
+        <div class="quick-actions">
+          <button class="quick-action-btn">
+            <div class="qa-icon"><i data-lucide="star"></i></div>
+            <span class="qa-label">收藏</span>
+          </button>
+          <button class="quick-action-btn">
+            <div class="qa-icon"><i data-lucide="layout-list"></i></div>
+            <span class="qa-label">所有项目</span>
+          </button>
+          <button class="quick-action-btn">
+            <div class="qa-icon"><i data-lucide="key"></i></div>
+            <span class="qa-label">密码生成器</span>
+          </button>
+        </div>
+
+        <div class="section-heading">最近使用</div>
+
+        <!-- Recent list -->
+        <div class="recent-list">
+          <div class="list-item">
+            <div class="item-favicon" style="background:#4285f4;">G</div>
+            <div class="item-info">
+              <div class="item-name">Google</div>
+              <div class="item-sub">alex.chen@gmail.com</div>
+            </div>
+            <i data-lucide="chevron-right" class="item-arrow"></i>
+          </div>
+          <div class="list-item">
+            <div class="item-favicon" style="background:#ff6a00;">云</div>
+            <div class="item-info">
+              <div class="item-name">阿里云</div>
+              <div class="item-sub">alex.chen@company.com</div>
+            </div>
+            <i data-lucide="chevron-right" class="item-arrow"></i>
+          </div>
+          <div class="list-item">
+            <div class="item-favicon" style="background:#07c160;">微</div>
+            <div class="item-info">
+              <div class="item-name">微信</div>
+              <div class="item-sub">wxid_alexchen88</div>
+            </div>
+            <i data-lucide="chevron-right" class="item-arrow"></i>
+          </div>
+          <div class="list-item">
+            <div class="item-favicon" style="background:#a259ff;">F</div>
+            <div class="item-info">
+              <div class="item-name">Figma</div>
+              <div class="item-sub">alex.design@studio.io</div>
+            </div>
+            <i data-lucide="chevron-right" class="item-arrow"></i>
+          </div>
+          <div class="list-item">
+            <div class="item-favicon" style="background:#000;">A</div>
+            <div class="item-info">
+              <div class="item-name">Apple ID</div>
+              <div class="item-sub">alex.chen@icloud.com</div>
+            </div>
+            <i data-lucide="chevron-right" class="item-arrow"></i>
+          </div>
+          <div class="list-item">
+            <div class="item-favicon" style="background:#0070ba;">P</div>
+            <div class="item-info">
+              <div class="item-name">PayPal</div>
+              <div class="item-sub">alex.chen@gmail.com</div>
+            </div>
+            <i data-lucide="chevron-right" class="item-arrow"></i>
+          </div>
+        </div>
+
+        <!-- New item -->
+        <button class="new-item-btn">
+          <i data-lucide="plus"></i>
+          <span>添加新项目</span>
+        </button>
+
+        <div style="height: var(--pm-s-2);"></div>
+      </main>
+
+      <!-- Footer -->
+      <footer class="popup-footer">
+        <a href="#" class="footer-link">
+          <i data-lucide="external-link"></i>
+          <span>打开 SecureVault 桌面应用</span>
+        </a>
+      </footer>
+    </div>
+    <script>lucide.createIcons();</script>
+
+    <style id="critical-layout">
+      /* ===== Extension Popup Fixed Layout ===== */
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 380px;
+        height: 560px;
+        overflow: hidden;
+      }
+      body {
+        background: var(--pm-surface);
+        font-family: var(--pm-font-sans);
+        color: var(--pm-ink);
+        -webkit-font-smoothing: antialiased;
+      }
+      .extension-popup {
+        width: 380px;
+        height: 560px;
+        display: flex;
+        flex-direction: column;
+        background: var(--pm-surface);
+        overflow: hidden;
+      }
+      /* Header */
+      .popup-header {
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: var(--pm-s-3) var(--pm-s-4);
+        border-bottom: var(--pm-border);
+        background: var(--pm-surface);
+      }
+      .popup-header .brand {
+        display: flex;
+        align-items: center;
+        gap: var(--pm-s-2);
+        font-weight: 600;
+        font-size: 15px;
+        color: var(--pm-ink);
+      }
+      .popup-header .brand .brand-icon {
+        width: 24px;
+        height: 24px;
+        color: var(--pm-primary);
+      }
+      .popup-header .header-actions {
+        display: flex;
+        align-items: center;
+        gap: var(--pm-s-1);
+      }
+      /* Icon button */
+      .icon-btn {
+        width: 32px;
+        height: 32px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: none;
+        background: transparent;
+        color: var(--pm-ink-2);
+        border-radius: var(--pm-r-pill);
+        cursor: pointer;
+        transition: background 0.15s ease, color 0.15s ease;
+      }
+      .icon-btn:hover {
+        background: var(--pm-surface-2);
+        color: var(--pm-ink);
+      }
+      .icon-btn svg, .icon-btn i {
+        width: 18px;
+        height: 18px;
+      }
+      /* Search area */
+      .search-area {
+        flex-shrink: 0;
+        padding: var(--pm-s-3) var(--pm-s-4) var(--pm-s-2);
+      }
+      .search-box {
+        display: flex;
+        align-items: center;
+        gap: var(--pm-s-2);
+        width: 100%;
+        height: 36px;
+        padding: 0 var(--pm-s-3);
+        background: var(--pm-surface-2);
+        border: 1px solid transparent;
+        border-radius: var(--pm-r-md);
+        box-sizing: border-box;
+        transition: border-color 0.15s ease, background 0.15s ease;
+      }
+      .search-box:focus-within {
+        border-color: var(--pm-primary);
+        background: var(--pm-surface);
+      }
+      .search-box .search-icon {
+        width: 16px;
+        height: 16px;
+        color: var(--pm-ink-3);
+        flex-shrink: 0;
+      }
+      .search-box input {
+        flex: 1;
+        border: none;
+        background: transparent;
+        outline: none;
+        font-size: 13px;
+        color: var(--pm-ink);
+        font-family: inherit;
+      }
+      .search-box input::placeholder {
+        color: var(--pm-ink-3);
+      }
+      .search-box .shortcut {
+        font-size: 11px;
+        color: var(--pm-ink-3);
+        background: var(--pm-surface);
+        padding: 2px 6px;
+        border-radius: var(--pm-r-xs);
+        border: var(--pm-border);
+        flex-shrink: 0;
+      }
+      /* Scrollable content */
+      .popup-content {
+        flex: 1;
+        overflow-y: auto;
+        padding: 0 var(--pm-s-4) var(--pm-s-2);
+      }
+      .popup-content.pm-scroll {
+        /* scrollbar handled by .pm-scroll utility */
+      }
+      /* Suggestion card */
+      .suggestion-card {
+        background: var(--pm-primary-soft);
+        border-radius: var(--pm-r-md);
+        padding: var(--pm-s-3);
+        margin-bottom: var(--pm-s-3);
+        display: flex;
+        align-items: center;
+        gap: var(--pm-s-3);
+      }
+      .suggestion-card .favicon {
+        width: 36px;
+        height: 36px;
+        border-radius: var(--pm-r-sm);
+        background: var(--pm-neutral-900);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        font-weight: 700;
+        font-size: 16px;
+        flex-shrink: 0;
+      }
+      .suggestion-card .info {
+        flex: 1;
+        min-width: 0;
+      }
+      .suggestion-card .site-label {
+        font-size: 11px;
+        color: var(--pm-primary);
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        margin-bottom: 2px;
+      }
+      .suggestion-card .site-name {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--pm-ink);
+        margin-bottom: 1px;
+      }
+      .suggestion-card .site-url {
+        font-size: 12px;
+        color: var(--pm-ink-2);
+      }
+      /* Primary button */
+      .btn-primary {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--pm-s-1);
+        padding: 7px var(--pm-s-3);
+        background: var(--pm-primary);
+        color: var(--pm-primary-ink);
+        border: none;
+        border-radius: var(--pm-r-md);
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: background 0.15s ease;
+        font-family: inherit;
+      }
+      .btn-primary:hover {
+        background: var(--pm-primary-hover);
+      }
+      .btn-primary svg {
+        width: 14px;
+        height: 14px;
+      }
+      /* Section heading */
+      .section-heading {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--pm-ink-3);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin: var(--pm-s-3) 0 var(--pm-s-2);
+        padding: 0 var(--pm-s-1);
+      }
+      /* Quick actions */
+      .quick-actions {
+        display: flex;
+        gap: var(--pm-s-2);
+        margin-bottom: var(--pm-s-2);
+      }
+      .quick-action-btn {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--pm-s-1);
+        padding: var(--pm-s-2) var(--pm-s-1);
+        background: var(--pm-surface);
+        border: var(--pm-border);
+        border-radius: var(--pm-r-md);
+        cursor: pointer;
+        transition: background 0.15s ease, border-color 0.15s ease;
+        font-family: inherit;
+      }
+      .quick-action-btn:hover {
+        background: var(--pm-surface-2);
+        border-color: var(--pm-neutral-300);
+      }
+      .quick-action-btn .qa-icon {
+        width: 28px;
+        height: 28px;
+        border-radius: var(--pm-r-sm);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--pm-primary);
+        background: var(--pm-primary-soft);
+      }
+      .quick-action-btn .qa-icon svg {
+        width: 16px;
+        height: 16px;
+      }
+      .quick-action-btn .qa-label {
+        font-size: 12px;
+        color: var(--pm-ink);
+        font-weight: 500;
+      }
+      /* Recent list */
+      .recent-list {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .list-item {
+        display: flex;
+        align-items: center;
+        gap: var(--pm-s-3);
+        padding: var(--pm-s-2) var(--pm-s-2);
+        border-radius: var(--pm-r-sm);
+        cursor: pointer;
+        transition: background 0.12s ease;
+      }
+      .list-item:hover {
+        background: var(--pm-surface-2);
+      }
+      .list-item .item-favicon {
+        width: 28px;
+        height: 28px;
+        border-radius: var(--pm-r-xs);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        font-weight: 700;
+        font-size: 13px;
+        flex-shrink: 0;
+      }
+      .list-item .item-info {
+        flex: 1;
+        min-width: 0;
+      }
+      .list-item .item-name {
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--pm-ink);
+        line-height: 1.3;
+      }
+      .list-item .item-sub {
+        font-size: 12px;
+        color: var(--pm-ink-2);
+        line-height: 1.3;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .list-item .item-arrow {
+        width: 16px;
+        height: 16px;
+        color: var(--pm-ink-3);
+        flex-shrink: 0;
+      }
+      /* Footer */
+      .popup-footer {
+        flex-shrink: 0;
+        padding: var(--pm-s-2) var(--pm-s-4) var(--pm-s-3);
+        border-top: var(--pm-border);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .footer-link {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--pm-s-1);
+        font-size: 12px;
+        color: var(--pm-primary);
+        text-decoration: none;
+        font-weight: 500;
+        padding: var(--pm-s-1) var(--pm-s-2);
+        border-radius: var(--pm-r-sm);
+        transition: background 0.15s ease;
+      }
+      .footer-link:hover {
+        background: var(--pm-primary-soft);
+      }
+      .footer-link svg {
+        width: 14px;
+        height: 14px;
+      }
+      /* Divider line in content */
+      .content-divider {
+        height: 1px;
+        background: var(--pm-line);
+        margin: var(--pm-s-2) 0;
+      }
+      /* New item button */
+      .new-item-btn {
+        display: flex;
+        align-items: center;
+        gap: var(--pm-s-2);
+        width: 100%;
+        padding: var(--pm-s-2);
+        background: transparent;
+        border: 1px dashed var(--pm-neutral-300);
+        border-radius: var(--pm-r-sm);
+        color: var(--pm-primary);
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background 0.15s ease, border-color 0.15s ease;
+        font-family: inherit;
+        margin-top: var(--pm-s-2);
+      }
+      .new-item-btn:hover {
+        background: var(--pm-primary-soft);
+        border-color: var(--pm-primary);
+      }
+      .new-item-btn svg {
+        width: 16px;
+        height: 16px;
+      }
+    </style>
+</body>
+</html>

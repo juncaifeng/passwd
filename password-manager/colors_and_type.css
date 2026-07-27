@@ -1,0 +1,185 @@
+/* ===== Password Manager Design Tokens (1Password-inspired) ===== */
+:root {
+  /* Brand Primary - Trust Blue */
+  --pm-brand-50: #eff6ff;
+  --pm-brand-100: #dbeafe;
+  --pm-brand-200: #bfdbfe;
+  --pm-brand-300: #93c5fd;
+  --pm-brand-400: #60a5fa;
+  --pm-brand-500: #3b82f6;
+  --pm-brand-600: #2563eb;
+  --pm-brand-700: #1d4ed8;
+  --pm-brand-800: #1e40af;
+  --pm-brand-900: #1e3a8a;
+
+  /* Neutral Scale - Cool Slate */
+  --pm-neutral-0: #ffffff;
+  --pm-neutral-50: #f8fafc;
+  --pm-neutral-100: #f1f5f9;
+  --pm-neutral-200: #e2e8f0;
+  --pm-neutral-300: #cbd5e1;
+  --pm-neutral-400: #94a3b8;
+  --pm-neutral-500: #64748b;
+  --pm-neutral-600: #475569;
+  --pm-neutral-700: #334155;
+  --pm-neutral-800: #1e293b;
+  --pm-neutral-900: #0f172a;
+  --pm-neutral-950: #020617;
+
+  /* Semantic Surface - Light Mode */
+  --pm-background: var(--pm-neutral-50);
+  --pm-surface: var(--pm-neutral-0);
+  --pm-surface-2: var(--pm-neutral-100);
+  --pm-surface-3: var(--pm-neutral-200);
+
+  /* Text */
+  --pm-ink: var(--pm-neutral-900);
+  --pm-ink-2: var(--pm-neutral-600);
+  --pm-ink-3: var(--pm-neutral-400);
+
+  /* Borders & Lines */
+  --pm-line: var(--pm-neutral-200);
+  --pm-border: 1px solid var(--pm-line);
+
+  /* Brand */
+  --pm-primary: var(--pm-brand-600);
+  --pm-primary-hover: var(--pm-brand-700);
+  --pm-primary-ink: #ffffff;
+  --pm-primary-soft: var(--pm-brand-50);
+
+  /* State Colors */
+  --pm-state-success: #10b981;
+  --pm-state-success-bg: #ecfdf5;
+  --pm-state-warning: #f59e0b;
+  --pm-state-warning-bg: #fffbeb;
+  --pm-state-error: #ef4444;
+  --pm-state-error-bg: #fef2f2;
+  --pm-state-info: var(--pm-brand-500);
+  --pm-state-info-bg: var(--pm-brand-50);
+
+  /* Spacing (8pt grid) */
+  --pm-s-1: 4px;
+  --pm-s-2: 8px;
+  --pm-s-3: 12px;
+  --pm-s-4: 16px;
+  --pm-s-5: 24px;
+  --pm-s-6: 32px;
+  --pm-s-7: 48px;
+  --pm-s-8: 64px;
+
+  /* Radius - restrained scale */
+  --pm-r-xs: 4px;
+  --pm-r-sm: 6px;
+  --pm-r-md: 8px;
+  --pm-r-lg: 12px;
+  --pm-r-pill: 999px;
+
+  /* Shadows */
+  --pm-shadow-1: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 1px rgba(15, 23, 42, 0.03);
+  --pm-shadow-2: 0 4px 12px -2px rgba(15, 23, 42, 0.12);
+  --pm-shadow-3: 0 20px 40px -12px rgba(15, 23, 42, 0.2);
+
+  /* Semantic Aliases for head-contract script */
+  --pm-background: var(--pm-neutral-50);
+  --pm-foreground: var(--pm-neutral-900);
+  --pm-card: var(--pm-neutral-0);
+  --pm-card-foreground: var(--pm-neutral-900);
+  --pm-popover: var(--pm-neutral-0);
+  --pm-popover-foreground: var(--pm-neutral-900);
+  --pm-primary-foreground: #ffffff;
+  --pm-secondary: var(--pm-neutral-100);
+  --pm-secondary-foreground: var(--pm-neutral-900);
+  --pm-muted: var(--pm-neutral-100);
+  --pm-muted-foreground: var(--pm-neutral-500);
+  --pm-accent: var(--pm-neutral-100);
+  --pm-accent-foreground: var(--pm-neutral-900);
+  --pm-destructive: var(--pm-state-error);
+  --pm-destructive-foreground: #ffffff;
+  --pm-border: var(--pm-neutral-200);
+  --pm-input: var(--pm-neutral-200);
+  --pm-ring: var(--pm-brand-600);
+  --pm-radius-small: 6px;
+  --pm-radius-medium: 8px;
+  --pm-radius-large: 12px;
+  --pm-radius-full: 9999px;
+}
+
+/* Dark Mode */
+.dark {
+  --pm-background: var(--pm-neutral-950);
+  --pm-surface: var(--pm-neutral-900);
+  --pm-surface-2: var(--pm-neutral-800);
+  --pm-surface-3: var(--pm-neutral-700);
+
+  --pm-ink: var(--pm-neutral-50);
+  --pm-ink-2: var(--pm-neutral-400);
+  --pm-ink-3: var(--pm-neutral-600);
+
+  --pm-line: var(--pm-neutral-800);
+
+  --pm-primary: var(--pm-brand-500);
+  --pm-primary-hover: var(--pm-brand-400);
+  --pm-primary-ink: #ffffff;
+  --pm-primary-soft: rgba(59, 130, 246, 0.1);
+
+  --pm-state-success-bg: rgba(16, 185, 129, 0.1);
+  --pm-state-warning-bg: rgba(245, 158, 11, 0.1);
+  --pm-state-error-bg: rgba(239, 68, 68, 0.1);
+  --pm-state-info-bg: rgba(59, 130, 246, 0.1);
+
+  --pm-background: var(--pm-neutral-950);
+  --pm-foreground: var(--pm-neutral-50);
+  --pm-card: var(--pm-neutral-900);
+  --pm-card-foreground: var(--pm-neutral-50);
+  --pm-popover: var(--pm-neutral-900);
+  --pm-popover-foreground: var(--pm-neutral-50);
+  --pm-secondary: var(--pm-neutral-800);
+  --pm-secondary-foreground: var(--pm-neutral-50);
+  --pm-muted: var(--pm-neutral-800);
+  --pm-muted-foreground: var(--pm-neutral-400);
+  --pm-accent: var(--pm-neutral-800);
+  --pm-accent-foreground: var(--pm-neutral-50);
+  --pm-border: var(--pm-neutral-800);
+  --pm-input: var(--pm-neutral-800);
+  --pm-ring: var(--pm-brand-500);
+
+  --pm-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --pm-shadow-2: 0 4px 12px -2px rgba(0, 0, 0, 0.4);
+  --pm-shadow-3: 0 20px 40px -12px rgba(0, 0, 0, 0.5);
+}
+
+/* ===== Typography System ===== */
+:root {
+  --pm-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --pm-font-mono: 'SF Mono', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+}
+
+html {
+  font-family: var(--pm-font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ===== Utility Classes ===== */
+.pm-surface { background: var(--pm-surface); }
+.pm-surface-2 { background: var(--pm-surface-2); }
+.pm-bg { background: var(--pm-background); }
+.pm-border { border: var(--pm-border); }
+.pm-radius-md { border-radius: var(--pm-r-md); }
+.pm-radius-lg { border-radius: var(--pm-r-lg); }
+.pm-shadow-1 { box-shadow: var(--pm-shadow-1); }
+.pm-shadow-2 { box-shadow: var(--pm-shadow-2); }
+
+/* Typography utilities */
+.pm-text-ink { color: var(--pm-ink); }
+.pm-text-ink-2 { color: var(--pm-ink-2); }
+.pm-text-ink-3 { color: var(--pm-ink-3); }
+.pm-text-primary { color: var(--pm-primary); }
+.pm-text-mono { font-family: var(--pm-font-mono); }
+
+/* Custom scrollbar for app feel */
+.pm-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+.pm-scroll::-webkit-scrollbar-track { background: transparent; }
+.pm-scroll::-webkit-scrollbar-thumb { background: var(--pm-neutral-300); border-radius: 4px; }
+.dark .pm-scroll::-webkit-scrollbar-thumb { background: var(--pm-neutral-700); }
+.pm-scroll::-webkit-scrollbar-thumb:hover { background: var(--pm-neutral-400); }
