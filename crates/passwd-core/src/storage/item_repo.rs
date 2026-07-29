@@ -169,6 +169,42 @@ pub fn list_items(conn: &Connection) -> Result<Vec<ItemSummary>, Error> {
     Ok(result)
 }
 
+/// 列出所有条目的完整明文（含敏感字段解密，含已软删除的）
+///
+/// 用途：重建 op_log 时需要扫描全量 items，为每条记录生成一条 upsert op。
+/// 已软删除的记录（deleted_at IS NOT NULL）会被跳过，因为它们在同步语义上
+/// 应该对应一条 delete op，但为了避免重建时误"复活"已删除数据，这里只处理
+/// 未删除的条目；已删除条目的 delete op 由正常删除流程记录。
+pub fn list_all_items_full(conn: &Connection, master_key: &[u8; 32]) -> Result<Vec<Item>, Error> {
+    let mut stmt = conn.prepare(
+        "SELECT id, title, url, username, password, notes, totp_secret, custom_fields, category_id, icon, favorite, created_at, updated_at
+         FROM items WHERE deleted_at IS NULL ORDER BY updated_at ASC"
+    )?;
+    let rows = stmt.query_map([], |row| {
+        Ok(EncryptedItemRow {
+            id: row.get(0)?,
+            title: row.get(1)?,
+            url: row.get(2)?,
+            username: row.get(3)?,
+            password: row.get(4)?,
+            notes: row.get(5)?,
+            totp_secret: row.get(6)?,
+            custom_fields: row.get(7)?,
+            category_id: row.get(8)?,
+            icon: row.get(9)?,
+            favorite: row.get::<_, i32>(10)? != 0,
+            created_at: row.get(11)?,
+            updated_at: row.get(12)?,
+        })
+    })?;
+    let mut result = Vec::new();
+    for row in rows {
+        let enc = row?;
+        result.push(decrypt_item(enc, master_key)?);
+    }
+    Ok(result)
+}
+
 pub fn update_item(conn: &Connection, item: &Item, master_key: &[u8; 32]) -> Result<(), Error> {
     let enc_password = item.password.as_ref()
         .map(|p| cipher::encrypt(master_key, p.as_bytes()))

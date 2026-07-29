@@ -17,7 +17,7 @@
 // 文件内容为加密后的 JSON（使用 master_key 加密）
 // 这样云端只能看到加密数据
 
-use rusqlite::Connection;
+use rusqlite::{Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
 use crate::storage::item_repo;
@@ -218,6 +218,48 @@ impl<'a> SyncEngine<'a> {
         Ok(cloud)
     }
 
+    /// 重建 op_log：扫描 items 表，为每条记录补一条 upsert op
+    ///
+    /// 适用场景：旧版数据库在引入同步功能之前创建，items 表有数据但 op_log 为空，
+    /// 导致首次同步时"待同步:0条"、上传 0 条。
+    ///
+    /// 策略：
+    /// - 读取所有未删除的 items（按 updated_at 升序）
+    /// - 对每条 item，若 op_log 中尚无该 target_id 的 op，则补一条 upsert op
+    ///   （以 item.updated_at 作为 timestamp，保证冲突解决时与 items 表一致）
+    /// - 已有 op 的 target_id 跳过，避免重复
+    ///
+    /// 返回：本次重建新增的 op 数量
+    pub fn rebuild_op_log_from_items(&self) -> Result<usize, SyncError> {
+        let items = item_repo::list_all_items_full(self.conn, self.master_key)?;
+        let mut added = 0usize;
+        for item in items {
+            // 检查该 target_id 是否已有 op（避免重复）
+            let existing: Option<String> = self.conn.query_row(
+                "SELECT op_id FROM op_log WHERE target_type = 'item' AND target_id = ?1 LIMIT 1",
+                rusqlite::params![item.id],
+                |row| row.get(0),
+            ).optional()?;
+            if existing.is_some() {
+                continue;
+            }
+            // 补一条 upsert op
+            let op = SyncOp {
+                op_id: uuid::Uuid::now_v7().to_string(),
+                op_type: OpType::Upsert,
+                target_type: TargetType::Item,
+                target_id: item.id.clone(),
+                timestamp: item.updated_at,
+                device_id: self.device_id.clone(),
+                payload: None,
+                payload_hash: None,
+            };
+            op_log::append_op(self.conn, &op, self.master_key, Some(&item))?;
+            added += 1;
+        }
+        Ok(added)
+    }
+
     /// 读取本地所有 op（按 timestamp 升序）
     fn get_all_ops(&self) -> Result<Vec<SyncOp>, SyncError> {
         let mut stmt = self.conn.prepare(
@@ -300,6 +342,8 @@ impl<'a> SyncEngine<'a> {
     /// 完整的云同步流程：下载 → 应用远端 → 合并本地 → 上传 → 标记
     ///
     /// 流程：
+    /// 0. 自动重建 op_log：若 items 表有数据但 op_log 为空（旧库首次同步），
+    ///    为每条 item 补一条 upsert op，使其可被上传
     /// 1. 从云端下载 op_log.json（若不存在视为首次同步）
     /// 2. 应用远端 ops 到本地（apply_remote_ops）
     /// 3. 读取本地未同步 ops，与远端合并去重，构建新的 CloudOpLog
@@ -313,6 +357,18 @@ impl<'a> SyncEngine<'a> {
     ) -> Result<SyncStats, SyncError> {
         let mut stats = SyncStats::default();
         let provider = storage.provider();
+
+        // 0. 自动重建 op_log（旧库兼容：items 有数据但 op_log 为空）
+        //    静默执行，失败仅记录日志不影响同步主流程
+        match self.rebuild_op_log_from_items() {
+            Ok(added) if added > 0 => {
+                tracing::info!("rebuild_op_log: added {} missing ops", added);
+            }
+            Ok(_) => {}
+            Err(e) => {
+                tracing::warn!("rebuild_op_log failed (non-fatal): {}", e);
+            }
+        }
 
         // 1. 下载远端 op_log
         let remote_log: CloudOpLog = match storage.download(cloud::OP_LOG_PATH) {
@@ -718,5 +774,59 @@ mod tests {
         assert_eq!(s2.uploaded, 0);
         assert_eq!(s2.downloaded, 1); // 仍会下载，但 skipped=1
         assert_eq!(s2.skipped, 1);
+    }
+
+    /// 验证 rebuild_op_log_from_items：items 有数据但 op_log 为空时补齐
+    #[test]
+    fn test_rebuild_op_log_from_items() {
+        let db = test_db();
+        let key = test_key();
+
+        // 直接 insert_item（不经过 record_upsert），模拟旧库
+        let item1 = sample_item("item-1", 1000);
+        let item2 = sample_item("item-2", 2000);
+        item_repo::insert_item(db.conn(), &item1, &key).unwrap();
+        item_repo::insert_item(db.conn(), &item2, &key).unwrap();
+
+        let engine = SyncEngine::new(db.conn(), &key).unwrap();
+
+        // rebuild 前：op_log 为空
+        let unsynced_before = engine.get_unsynced_ops().unwrap();
+        assert!(unsynced_before.is_empty());
+
+        // rebuild：应补 2 条 op
+        let added = engine.rebuild_op_log_from_items().unwrap();
+        assert_eq!(added, 2);
+
+        // rebuild 后：有 2 条未同步 op
+        let unsynced_after = engine.get_unsynced_ops().unwrap();
+        assert_eq!(unsynced_after.len(), 2);
+
+        // 再次 rebuild：应 0 条（幂等，已有 op 的 target_id 跳过）
+        let added2 = engine.rebuild_op_log_from_items().unwrap();
+        assert_eq!(added2, 0);
+    }
+
+    /// 验证 sync_with_cloud 对旧库（items 有数据但 op_log 为空）的自动重建
+    #[test]
+    fn test_sync_with_cloud_auto_rebuild() {
+        let db = test_db();
+        let key = test_key();
+        let engine = SyncEngine::new(db.conn(), &key).unwrap();
+        let cloud = InMemoryCloud::new("memory");
+
+        // 直接 insert_item（模拟旧库，无 op_log）
+        let item = sample_item("item-1", 1000);
+        item_repo::insert_item(db.conn(), &item, &key).unwrap();
+
+        // 同步前：op_log 为空
+        assert!(engine.get_unsynced_ops().unwrap().is_empty());
+
+        // 执行同步：应自动 rebuild 后上传 1 条
+        let stats = engine.sync_with_cloud(&cloud).unwrap();
+        assert_eq!(stats.uploaded, 1);
+
+        // 云端应有文件
+        assert!(cloud.download(cloud::OP_LOG_PATH).is_ok());
     }
 }

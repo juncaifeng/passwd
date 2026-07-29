@@ -179,6 +179,18 @@ impl Vault {
         Ok(engine.get_unsynced_ops()?.len())
     }
 
+    /// 重建 op_log：为 items 表中尚未有 op 记录的条目补齐 upsert op
+    ///
+    /// 适用场景：旧版数据库在引入同步功能前创建，items 有数据但 op_log 为空，
+    /// 导致首次同步"待同步:0条"。调用本方法后，所有 items 都会有对应的 op_log
+    /// 记录，下次同步即可全量上传到云端。
+    ///
+    /// 返回：本次重建新增的 op 数量
+    pub fn rebuild_op_log(&self) -> Result<usize, VaultError> {
+        let engine = self.sync_engine()?;
+        Ok(engine.rebuild_op_log_from_items()?)
+    }
+
     /// 获取同步状态（最后同步时间、最后同步 op 序号）
     pub fn get_sync_state(&self, provider: &str) -> Result<Option<SyncStateInfo>, VaultError> {
         let engine = self.sync_engine()?;
