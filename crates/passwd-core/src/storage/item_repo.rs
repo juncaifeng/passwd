@@ -72,6 +72,51 @@ pub fn get_item_decrypted(conn: &Connection, id: &str, master_key: &[u8; 32]) ->
     }
 }
 
+/// 批量解密多条记录（用于 native messaging 返回匹配列表含明文密码）
+pub fn decrypt_items_by_ids(
+    conn: &Connection,
+    ids: &[String],
+    master_key: &[u8; 32],
+) -> Result<Vec<Item>, Error> {
+    if ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    let placeholders = ids.iter().map(|_| "?").collect::<Vec<_>>().join(",");
+    let sql = format!(
+        "SELECT id, title, url, username, password, notes, totp_secret, custom_fields, category_id, icon, favorite, created_at, updated_at
+         FROM items WHERE deleted_at IS NULL AND id IN ({})",
+        placeholders
+    );
+    let mut stmt = conn.prepare(&sql)?;
+    let params: Vec<&dyn rusqlite::ToSql> = ids
+        .iter()
+        .map(|id| id as &dyn rusqlite::ToSql)
+        .collect();
+    let rows = stmt.query_map(params.as_slice(), |row| {
+        Ok(EncryptedItemRow {
+            id: row.get(0)?,
+            title: row.get(1)?,
+            url: row.get(2)?,
+            username: row.get(3)?,
+            password: row.get(4)?,
+            notes: row.get(5)?,
+            totp_secret: row.get(6)?,
+            custom_fields: row.get(7)?,
+            category_id: row.get(8)?,
+            icon: row.get(9)?,
+            favorite: row.get::<_, i32>(10)? != 0,
+            created_at: row.get(11)?,
+            updated_at: row.get(12)?,
+        })
+    })?;
+    let mut result = Vec::new();
+    for row in rows {
+        let r = row?;
+        result.push(decrypt_item(r, master_key)?);
+    }
+    Ok(result)
+}
+
 pub fn get_item_encrypted(conn: &Connection, id: &str) -> Result<Option<EncryptedItemRow>, Error> {
     let mut stmt = conn.prepare(
         "SELECT id, title, url, username, password, notes, totp_secret, custom_fields, category_id, icon, favorite, created_at, updated_at
@@ -102,7 +147,7 @@ pub fn get_item_encrypted(conn: &Connection, id: &str) -> Result<Option<Encrypte
 /// 列出所有条目 (不含敏感字段, 用于列表展示)
 pub fn list_items(conn: &Connection) -> Result<Vec<ItemSummary>, Error> {
     let mut stmt = conn.prepare(
-        "SELECT id, title, url, username, icon, favorite, updated_at
+        "SELECT id, title, url, username, icon, favorite, updated_at, category_id
          FROM items WHERE deleted_at IS NULL ORDER BY updated_at DESC"
     )?;
     let items = stmt.query_map([], |row| {
@@ -114,6 +159,7 @@ pub fn list_items(conn: &Connection) -> Result<Vec<ItemSummary>, Error> {
             icon: row.get(4)?,
             favorite: row.get::<_, i32>(5)? != 0,
             updated_at: row.get(6)?,
+            category_id: row.get(7)?,
         })
     })?;
     let mut result = Vec::new();
@@ -156,10 +202,71 @@ pub fn delete_item(conn: &Connection, id: &str) -> Result<(), Error> {
     Ok(())
 }
 
+/// 物理删除条目（用于同步时清理已删除条目）
+pub fn hard_delete_item(conn: &Connection, id: &str) -> Result<(), Error> {
+    conn.execute("DELETE FROM items WHERE id=?1", params![id])?;
+    Ok(())
+}
+
+/// Upsert：插入或更新（用于同步 replay）
+/// 如果条目已存在，仅当新 updated_at > 已有 updated_at 时才更新
+pub fn upsert_item(
+    conn: &Connection,
+    item: &Item,
+    master_key: &[u8; 32],
+) -> Result<UpsertResult, Error> {
+    // 检查现有记录的 updated_at
+    let existing_updated: Option<i64> = conn
+        .query_row(
+            "SELECT updated_at FROM items WHERE id = ?1",
+            params![item.id],
+            |row| row.get(0),
+        )
+        .ok();
+
+    match existing_updated {
+        Some(existing_ts) if existing_ts >= item.updated_at => {
+            // 已有记录更新，跳过
+            return Ok(UpsertResult::Skipped);
+        }
+        Some(_) => {
+            // 更新（已有但旧）
+            update_item(conn, item, master_key)?;
+            // 如果是被软删除的记录，恢复
+            conn.execute(
+                "UPDATE items SET deleted_at = NULL WHERE id = ?1",
+                params![item.id],
+            )?;
+            return Ok(UpsertResult::Updated);
+        }
+        None => {
+            // 插入新记录
+            insert_item(conn, item, master_key)?;
+            return Ok(UpsertResult::Inserted);
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UpsertResult {
+    Inserted,
+    Updated,
+    Skipped,
+}
+
+/// 按 updated_at 软删除（用于同步 delete op）
+pub fn delete_item_at(conn: &Connection, id: &str, deleted_at: i64) -> Result<(), Error> {
+    conn.execute(
+        "UPDATE items SET deleted_at = ?2 WHERE id = ?1 AND (deleted_at IS NULL OR deleted_at < ?2)",
+        params![id, deleted_at],
+    )?;
+    Ok(())
+}
+
 pub fn search_items(conn: &Connection, query: &str) -> Result<Vec<ItemSummary>, Error> {
     let pattern = format!("%{}%", query);
     let mut stmt = conn.prepare(
-        "SELECT id, title, url, username, icon, favorite, updated_at
+        "SELECT id, title, url, username, icon, favorite, updated_at, category_id
          FROM items WHERE deleted_at IS NULL AND (title LIKE ?1 OR url LIKE ?1 OR username LIKE ?1)
          ORDER BY updated_at DESC"
     )?;
@@ -172,6 +279,7 @@ pub fn search_items(conn: &Connection, query: &str) -> Result<Vec<ItemSummary>, 
             icon: row.get(4)?,
             favorite: row.get::<_, i32>(5)? != 0,
             updated_at: row.get(6)?,
+            category_id: row.get(7)?,
         })
     })?;
     let mut result = Vec::new();
@@ -179,6 +287,51 @@ pub fn search_items(conn: &Connection, query: &str) -> Result<Vec<ItemSummary>, 
         result.push(item?);
     }
     Ok(result)
+}
+
+/// 按 URL 模糊查询（用于浏览器插件自动填充）。
+/// 提取 url 的 host 部分，再匹配 items.url 字段。
+pub fn search_by_url(conn: &Connection, url: &str) -> Result<Vec<ItemSummary>, Error> {
+    let host = extract_host(url);
+    if host.is_empty() {
+        return Ok(Vec::new());
+    }
+    let pattern = format!("%{}%", host);
+    let mut stmt = conn.prepare(
+        "SELECT id, title, url, username, icon, favorite, updated_at, category_id
+         FROM items WHERE deleted_at IS NULL AND url LIKE ?1
+         ORDER BY favorite DESC, updated_at DESC
+         LIMIT 20"
+    )?;
+    let items = stmt.query_map(params![pattern], |row| {
+        Ok(ItemSummary {
+            id: row.get(0)?,
+            title: row.get(1)?,
+            url: row.get(2)?,
+            username: row.get(3)?,
+            icon: row.get(4)?,
+            favorite: row.get::<_, i32>(5)? != 0,
+            updated_at: row.get(6)?,
+            category_id: row.get(7)?,
+        })
+    })?;
+    let mut result = Vec::new();
+    for item in items {
+        result.push(item?);
+    }
+    Ok(result)
+}
+
+fn extract_host(url: &str) -> String {
+    // 简化版 host 提取，避免引入 url crate
+    let s = url
+        .split("://")
+        .nth(1)
+        .unwrap_or(url);
+    let host_part = s.split('/').next().unwrap_or(s);
+    let host = host_part.split(':').next().unwrap_or(host_part);
+    // 去掉 www. 前缀以增加匹配率
+    host.strip_prefix("www.").unwrap_or(host).to_lowercase()
 }
 
 /// 列表展示用的摘要 (不含敏感字段)
@@ -191,6 +344,8 @@ pub struct ItemSummary {
     pub icon: Option<String>,
     pub favorite: bool,
     pub updated_at: i64,
+    /// 条目类型分类（"login" / "api_token" 等，None 视为 "login"）
+    pub category_id: Option<String>,
 }
 
 fn decrypt_item(row: EncryptedItemRow, master_key: &[u8; 32]) -> Result<Item, Error> {

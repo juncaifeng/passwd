@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>验证码 - SecureVault</title>
+    <style id="theme-vars">
+/* ===== SecureVault Password Manager — Native Desktop Tokens ===== */
+/* 设计方向：原生桌面软件质感，参考 macOS / Windows 原生应用 */
+/* 紧凑间距、系统字体、分割线而非阴影、标准控件高度 */
+
+:root {
+  /* Brand Primary - Security Blue (slightly desaturated for native feel) */
+  --pm-brand-50: #eff4ff;
+  --pm-brand-100: #dbe6fe;
+  --pm-brand-200: #bfd2fe;
+  --pm-brand-300: #93b3fd;
+  --pm-brand-400: #5f8afb;
+  --pm-brand-500: #3b6cf6;
+  --pm-brand-600: #2550e4;
+  --pm-brand-700: #1d3fbf;
+  --pm-brand-800: #1e3599;
+  --pm-brand-900: #1c2e7a;
+
+  /* macOS-style selected sidebar item blue */
+  --pm-selection-mac: #007aff;
+  --pm-selection-win: #cce8ff;
+  --pm-selection-win-ink: #0b3b68;
+
+  /* Neutral Scale - Cool Gray (macOS/Win native feel) */
+  --pm-neutral-0: #ffffff;
+  --pm-neutral-50: #f6f7f9;
+  --pm-neutral-100: #eceef1;
+  --pm-neutral-200: #dcdfe4;
+  --pm-neutral-300: #bdc2cc;
+  --pm-neutral-400: #8f96a3;
+  --pm-neutral-500: #646b79;
+  --pm-neutral-600: #474d5b;
+  --pm-neutral-700: #323642;
+  --pm-neutral-800: #1f222b;
+  --pm-neutral-900: #12141a;
+  --pm-neutral-950: #08090d;
+
+  /* Sidebar background (macOS vibrant-ish, Windows subtle gray) */
+  --pm-sidebar-bg: #eef0f4;
+  --pm-titlebar-bg: #e6e8ec;
+  --pm-titlebar-bg-inactive: #f0f1f3;
+
+  /* Semantic Surface - Light Mode (native app) */
+  --pm-background: var(--pm-neutral-100);
+  --pm-surface: var(--pm-neutral-0);
+  --pm-surface-2: var(--pm-neutral-50);
+  --pm-surface-3: var(--pm-neutral-100);
+
+  /* Text */
+  --pm-ink: var(--pm-neutral-900);
+  --pm-ink-2: var(--pm-neutral-600);
+  --pm-ink-3: var(--pm-neutral-400);
+
+  /* Borders & Lines (hairlines for native feel) */
+  --pm-line: var(--pm-neutral-200);
+  --pm-line-strong: var(--pm-neutral-300);
+  --pm-border: 1px solid var(--pm-line);
+
+  /* Brand */
+  --pm-primary: var(--pm-brand-600);
+  --pm-primary-hover: var(--pm-brand-700);
+  --pm-primary-active: var(--pm-brand-800);
+  --pm-primary-ink: #ffffff;
+  --pm-primary-soft: var(--pm-brand-50);
+
+  /* State Colors */
+  --pm-state-success: #2f9e64;
+  --pm-state-success-bg: #e9f7f0;
+  --pm-state-warning: #c57a12;
+  --pm-state-warning-bg: #fdf5e4;
+  --pm-state-error: #d93434;
+  --pm-state-error-bg: #fcebeb;
+  --pm-state-info: var(--pm-brand-600);
+  --pm-state-info-bg: var(--pm-brand-50);
+
+  /* Category colors for favicon placeholders */
+  --pm-cat-dev: #24292f;
+  --pm-cat-google: #4285f4;
+  --pm-cat-social: #07c160;
+  --pm-cat-cloud: #ff6a00;
+  --pm-cat-apple: #1d1d1f;
+  --pm-cat-bank: #c8102e;
+  --pm-cat-shop: #e1251b;
+  --pm-cat-design: #a259ff;
+  --pm-cat-mail: #0067b8;
+  --pm-cat-aws: #ff9900;
+  --pm-cat-sync-webdav: #2684ff;
+  --pm-cat-sync-git: #f05032;
+
+  /* Spacing (compact native desktop scale, 4pt base) */
+  --pm-s-0: 2px;
+  --pm-s-1: 4px;
+  --pm-s-2: 6px;
+  --pm-s-3: 8px;
+  --pm-s-4: 12px;
+  --pm-s-5: 16px;
+  --pm-s-6: 20px;
+  --pm-s-7: 24px;
+  --pm-s-8: 32px;
+
+  /* Radius - native app scale (smaller, more restrained) */
+  --pm-r-xs: 3px;
+  --pm-r-sm: 4px;
+  --pm-r-md: 6px;
+  --pm-r-lg: 8px;
+  --pm-r-xl: 10px;
+  --pm-r-pill: 999px;
+
+  /* Native control heights */
+  --pm-control-height: 28px;
+  --pm-control-height-sm: 24px;
+  --pm-control-height-lg: 32px;
+  --pm-list-item-height: 36px;
+  --pm-list-item-height-sm: 28px;
+  --pm-titlebar-height: 38px;
+  --pm-sidebar-width: 200px;
+  --pm-listpane-width: 300px;
+
+  /* Shadows - very subtle for native feel (mostly no shadows, use borders) */
+  --pm-shadow-1: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --pm-shadow-2: 0 2px 8px rgba(15, 23, 42, 0.10);
+  --pm-shadow-3: 0 8px 24px rgba(15, 23, 42, 0.18);
+  --pm-shadow-window: 0 0 0 1px rgba(0,0,0,0.08), 0 12px 40px rgba(0,0,0,0.20);
+
+  /* Semantic Aliases for head-contract script */
+  --pm-background: var(--pm-neutral-100);
+  --pm-foreground: var(--pm-neutral-900);
+  --pm-card: var(--pm-neutral-0);
+  --pm-card-foreground: var(--pm-neutral-900);
+  --pm-popover: var(--pm-neutral-0);
+  --pm-popover-foreground: var(--pm-neutral-900);
+  --pm-primary-foreground: #ffffff;
+  --pm-secondary: var(--pm-neutral-100);
+  --pm-secondary-foreground: var(--pm-neutral-900);
+  --pm-muted: var(--pm-neutral-100);
+  --pm-muted-foreground: var(--pm-neutral-500);
+  --pm-accent: var(--pm-neutral-100);
+  --pm-accent-foreground: var(--pm-neutral-900);
+  --pm-destructive: var(--pm-state-error);
+  --pm-destructive-foreground: #ffffff;
+  --pm-border: var(--pm-neutral-200);
+  --pm-input: var(--pm-neutral-200);
+  --pm-ring: var(--pm-brand-600);
+  --pm-radius-small: 4px;
+  --pm-radius-medium: 6px;
+  --pm-radius-large: 8px;
+  --pm-radius-full: 9999px;
+}
+
+/* Dark Mode */
+.dark {
+  --pm-background: var(--pm-neutral-950);
+  --pm-surface: var(--pm-neutral-800);
+  --pm-surface-2: var(--pm-neutral-800);
+  --pm-surface-3: var(--pm-neutral-700);
+
+  --pm-sidebar-bg: #1a1d25;
+  --pm-titlebar-bg: #16181e;
+  --pm-titlebar-bg-inactive: #14161b;
+
+  --pm-ink: var(--pm-neutral-50);
+  --pm-ink-2: var(--pm-neutral-400);
+  --pm-ink-3: var(--pm-neutral-600);
+
+  --pm-line: var(--pm-neutral-700);
+  --pm-line-strong: var(--pm-neutral-600);
+
+  --pm-primary: var(--pm-brand-500);
+  --pm-primary-hover: var(--pm-brand-400);
+  --pm-primary-active: var(--pm-brand-600);
+  --pm-primary-ink: #ffffff;
+  --pm-primary-soft: rgba(59, 108, 246, 0.15);
+
+  --pm-selection-mac: #0a84ff;
+  --pm-selection-win: #1a3a5c;
+  --pm-selection-win-ink: #bbdcff;
+
+  --pm-state-success-bg: rgba(47, 158, 100, 0.15);
+  --pm-state-warning-bg: rgba(197, 122, 18, 0.15);
+  --pm-state-error-bg: rgba(217, 52, 52, 0.15);
+  --pm-state-info-bg: rgba(59, 108, 246, 0.15);
+
+  --pm-background: var(--pm-neutral-950);
+  --pm-foreground: var(--pm-neutral-50);
+  --pm-card: var(--pm-neutral-800);
+  --pm-card-foreground: var(--pm-neutral-50);
+  --pm-popover: var(--pm-neutral-800);
+  --pm-popover-foreground: var(--pm-neutral-50);
+  --pm-secondary: var(--pm-neutral-700);
+  --pm-secondary-foreground: var(--pm-neutral-50);
+  --pm-muted: var(--pm-neutral-800);
+  --pm-muted-foreground: var(--pm-neutral-400);
+  --pm-accent: var(--pm-neutral-700);
+  --pm-accent-foreground: var(--pm-neutral-50);
+  --pm-border: var(--pm-neutral-700);
+  --pm-input: var(--pm-neutral-700);
+  --pm-ring: var(--pm-brand-500);
+
+  --pm-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --pm-shadow-2: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --pm-shadow-3: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --pm-shadow-window: 0 0 0 0.5px rgba(255,255,255,0.08), 0 12px 40px rgba(0,0,0,0.5);
+}
+
+/* ===== Typography System — Native System Font Stack ===== */
+:root {
+  --pm-font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', 'SF Pro Text', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  --pm-font-mono: 'SF Mono', 'Cascadia Code', 'Consolas', 'JetBrains Mono', monospace;
+  --pm-font-size-xs: 11px;
+  --pm-font-size-sm: 12px;
+  --pm-font-size-base: 13px;
+  --pm-font-size-md: 14px;
+  --pm-font-size-lg: 17px;
+  --pm-font-size-xl: 22px;
+  --pm-line-height-tight: 1.3;
+  --pm-line-height-normal: 1.45;
+}
+
+html {
+  font-family: var(--pm-font-sans);
+  font-size: var(--pm-font-size-base);
+  line-height: var(--pm-line-height-normal);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* ===== Utility Classes ===== */
+.pm-surface { background: var(--pm-surface); }
+.pm-surface-2 { background: var(--pm-surface-2); }
+.pm-sidebar-bg { background: var(--pm-sidebar-bg); }
+.pm-titlebar-bg { background: var(--pm-titlebar-bg); }
+.pm-bg { background: var(--pm-background); }
+.pm-border { border: var(--pm-border); }
+.pm-border-b { border-bottom: var(--pm-border); }
+.pm-border-r { border-right: var(--pm-border); }
+.pm-radius-sm { border-radius: var(--pm-r-sm); }
+.pm-radius-md { border-radius: var(--pm-r-md); }
+.pm-radius-lg { border-radius: var(--pm-r-lg); }
+.pm-shadow-window { box-shadow: var(--pm-shadow-window); }
+
+/* Typography utilities */
+.pm-text-ink { color: var(--pm-ink); }
+.pm-text-ink-2 { color: var(--pm-ink-2); }
+.pm-text-ink-3 { color: var(--pm-ink-3); }
+.pm-text-primary { color: var(--pm-primary); }
+.pm-text-mono { font-family: var(--pm-font-mono); }
+.pm-text-xs { font-size: var(--pm-font-size-xs); }
+.pm-text-sm { font-size: var(--pm-font-size-sm); }
+.pm-text-base { font-size: var(--pm-font-size-base); }
+.pm-text-md { font-size: var(--pm-font-size-md); }
+.pm-text-lg { font-size: var(--pm-font-size-lg); }
+.pm-text-xl { font-size: var(--pm-font-size-xl); }
+.pm-font-medium { font-weight: 500; }
+.pm-font-semibold { font-weight: 600; }
+
+/* Custom scrollbar — thin native-style */
+.pm-scroll::-webkit-scrollbar { width: 10px; height: 10px; }
+.pm-scroll::-webkit-scrollbar-track { background: transparent; }
+.pm-scroll::-webkit-scrollbar-thumb {
+  background: rgba(0,0,0,0.18);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  border-radius: 10px;
+}
+.pm-scroll::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.30); background-clip: padding-box; border: 2px solid transparent; }
+.dark .pm-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.20); background-clip: padding-box; border: 2px solid transparent; }
+.dark .pm-scroll::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.30); background-clip: padding-box; border: 2px solid transparent; }
+
+/* Native-style focus ring */
+.pm-focus-ring:focus-visible {
+  outline: 2px solid var(--pm-primary);
+  outline-offset: 1px;
+}
+
+/* Native control button base */
+.pm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pm-s-2);
+  height: var(--pm-control-height);
+  padding: 0 var(--pm-s-4);
+  font-size: var(--pm-font-size-sm);
+  font-weight: 500;
+  border-radius: var(--pm-r-sm);
+  border: 1px solid transparent;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+  cursor: default;
+  user-select: none;
+  white-space: nowrap;
+}
+.pm-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.pm-btn-primary {
+  background: var(--pm-primary);
+  color: var(--pm-primary-ink);
+}
+.pm-btn-primary:hover:not(:disabled) { background: var(--pm-primary-hover); }
+.pm-btn-primary:active:not(:disabled) { background: var(--pm-primary-active); }
+.pm-btn-secondary {
+  background: var(--pm-surface);
+  color: var(--pm-ink);
+  border-color: var(--pm-line-strong);
+}
+.pm-btn-secondary:hover:not(:disabled) { background: var(--pm-surface-2); }
+.pm-btn-ghost {
+  background: transparent;
+  color: var(--pm-ink-2);
+}
+.pm-btn-ghost:hover:not(:disabled) { background: rgba(0,0,0,0.06); color: var(--pm-ink); }
+.dark .pm-btn-ghost:hover:not(:disabled) { background: rgba(255,255,255,0.08); }
+
+/* Native input */
+.pm-input {
+  height: var(--pm-control-height);
+  padding: 0 var(--pm-s-3);
+  font-size: var(--pm-font-size-sm);
+  border: 1px solid var(--pm-line-strong);
+  border-radius: var(--pm-r-sm);
+  background: var(--pm-surface);
+  color: var(--pm-ink);
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+  width: 100%;
+  font-family: inherit;
+}
+.pm-input::placeholder { color: var(--pm-ink-3); }
+.pm-input:focus {
+  outline: none;
+  border-color: var(--pm-primary);
+  box-shadow: 0 0 0 3px rgba(37, 80, 228, 0.15);
+}
+
+/* Sidebar nav item */
+.pm-nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--pm-s-3);
+  height: var(--pm-list-item-height-sm);
+  padding: 0 var(--pm-s-3);
+  margin: 0 var(--pm-s-1);
+  border-radius: var(--pm-r-sm);
+  font-size: var(--pm-font-size-sm);
+  color: var(--pm-ink);
+  cursor: default;
+  user-select: none;
+  width: calc(100% - 8px);
+  transition: background 100ms ease;
+}
+.pm-nav-item:hover { background: rgba(0,0,0,0.05); }
+.dark .pm-nav-item:hover { background: rgba(255,255,255,0.06); }
+.pm-nav-item.is-active {
+  background: var(--pm-selection-mac);
+  color: #fff;
+}
+.pm-nav-item.is-active svg { color: #fff; }
+.pm-nav-item .nav-count {
+  margin-left: auto;
+  font-size: var(--pm-font-size-xs);
+  color: var(--pm-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.pm-nav-item.is-active .nav-count { color: rgba(255,255,255,0.8); }
+
+/* Windows-style selection alternative (default macOS style above) */
+.pm-nav-item.win-style.is-active {
+  background: var(--pm-selection-win);
+  color: var(--pm-selection-win-ink);
+}
+.pm-nav-item.win-style.is-active .nav-count { color: var(--pm-selection-win-ink); }
+
+/* Password list item */
+.pm-list-row {
+  display: flex;
+  align-items: center;
+  gap: var(--pm-s-3);
+  height: 44px;
+  padding: 0 var(--pm-s-4);
+  cursor: default;
+  user-select: none;
+  position: relative;
+}
+.pm-list-row:hover { background: var(--pm-surface-2); }
+.pm-list-row.is-selected {
+  background: var(--pm-primary-soft);
+}
+.pm-list-row.is-selected::after {
+  content: '';
+  position: absolute;
+  left: 0; top: 4px; bottom: 4px;
+  width: 3px;
+  background: var(--pm-primary);
+  border-radius: 0 2px 2px 0;
+}
+
+/* Favicon dot */
+.pm-favicon {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--pm-r-xs);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+/* Section header label */
+.pm-section-label {
+  font-size: var(--pm-font-size-xs);
+  font-weight: 600;
+  color: var(--pm-ink-3);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: var(--pm-s-3) var(--pm-s-4) var(--pm-s-1);
+}
+
+/* Hairline divider */
+.pm-hairline {
+  height: 1px;
+  background: var(--pm-line);
+  margin: 0;
+}
+.pm-hairline-pad {
+  height: 1px;
+  background: var(--pm-line);
+  margin: var(--pm-s-2) var(--pm-s-4);
+}
+
+/* Icon button */
+.pm-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--pm-r-sm);
+  color: var(--pm-ink-2);
+  cursor: default;
+  user-select: none;
+  transition: background 100ms ease;
+}
+.pm-icon-btn:hover { background: rgba(0,0,0,0.06); color: var(--pm-ink); }
+.dark .pm-icon-btn:hover { background: rgba(255,255,255,0.08); }
+.pm-icon-btn-sm { width: 22px; height: 22px; }
+
+/* Traffic light (macOS) */
+.traffic-light {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  cursor: default;
+  flex-shrink: 0;
+  border: none;
+  padding: 0;
+}
+.traffic-close { background: #ff5f57; }
+.traffic-min { background: #febc2e; }
+.traffic-max { background: #28c840; }
+
+/* Tag/chip */
+.pm-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  font-size: 11px;
+  border-radius: var(--pm-r-xs);
+  background: var(--pm-surface-2);
+  color: var(--pm-ink-2);
+  font-weight: 500;
+}
+
+/* Segmented control */
+.pm-segmented {
+  display: inline-flex;
+  background: var(--pm-surface-2);
+  border-radius: var(--pm-r-sm);
+  padding: 2px;
+  gap: 0;
+}
+.pm-segmented button {
+  padding: 3px 10px;
+  font-size: var(--pm-font-size-xs);
+  border-radius: 3px;
+  color: var(--pm-ink-2);
+  background: transparent;
+  border: none;
+  cursor: default;
+  font-weight: 500;
+}
+.pm-segmented button.is-active {
+  background: var(--pm-surface);
+  color: var(--pm-ink);
+  box-shadow: var(--pm-shadow-1);
+}
+
+/* Checkbox native style */
+.pm-checkbox {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--pm-primary);
+  cursor: default;
+}
+
+/* Form field row (for settings) */
+.pm-form-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--pm-s-3) 0;
+  gap: var(--pm-s-5);
+  min-height: 32px;
+}
+.pm-form-row + .pm-form-row { border-top: 1px solid var(--pm-line); }
+.pm-form-label {
+  flex: 0 0 auto;
+  font-size: var(--pm-font-size-sm);
+  color: var(--pm-ink);
+}
+.pm-form-hint {
+  font-size: var(--pm-font-size-xs);
+  color: var(--pm-ink-3);
+  margin-top: 2px;
+}
+.pm-form-control {
+  flex: 1;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--pm-s-2);
+  min-width: 0;
+}
+.pm-form-control .pm-input { max-width: 320px; }
+
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.1/dist/index.global.js"></script>
+    <script src="https://unpkg.com/lucide@1.8.0/dist/umd/lucide.min.js"></script>
+    <style type="text/tailwindcss">
+  @theme inline {
+    --color-background: var(--pm-background);
+    --color-foreground: var(--pm-foreground);
+    --color-card: var(--pm-card);
+    --color-card-foreground: var(--pm-card-foreground);
+    --color-popover: var(--pm-popover);
+    --color-popover-foreground: var(--pm-popover-foreground);
+    --color-primary: var(--pm-primary);
+    --color-primary-foreground: var(--pm-primary-foreground);
+    --color-secondary: var(--pm-secondary);
+    --color-secondary-foreground: var(--pm-secondary-foreground);
+    --color-muted: var(--pm-muted);
+    --color-muted-foreground: var(--pm-muted-foreground);
+    --color-accent: var(--pm-accent);
+    --color-accent-foreground: var(--pm-accent-foreground);
+    --color-destructive: var(--pm-destructive);
+    --color-destructive-foreground: var(--pm-destructive-foreground);
+    --color-border: var(--pm-border);
+    --color-input: var(--pm-input);
+    --color-ring: var(--pm-ring);
+    --radius-sm: var(--pm-radius-small);
+    --radius-md: var(--pm-radius-medium);
+    --radius-lg: var(--pm-radius-large);
+  }
+  @layer base {
+    body { background: var(--pm-background); color: var(--pm-foreground); }
+    td, th { @apply break-words; word-break: break-all; word-break: auto-phrase; }
+    th { @apply whitespace-nowrap; }
+  }
+    </style>
+    <style id="semantic-token-fallback">
+      .bg-background { background-color: var(--pm-background); }
+      .text-background { color: var(--pm-background); }
+      .border-background { border-color: var(--pm-background); }
+      .ring-background { --tw-ring-color: var(--pm-background); }
+      .bg-foreground { background-color: var(--pm-foreground); }
+      .text-foreground { color: var(--pm-foreground); }
+      .border-foreground { border-color: var(--pm-foreground); }
+      .ring-foreground { --tw-ring-color: var(--pm-foreground); }
+      .bg-card { background-color: var(--pm-card); }
+      .text-card { color: var(--pm-card); }
+      .border-card { border-color: var(--pm-card); }
+      .ring-card { --tw-ring-color: var(--pm-card); }
+      .bg-card-foreground { background-color: var(--pm-card-foreground); }
+      .text-card-foreground { color: var(--pm-card-foreground); }
+      .border-card-foreground { border-color: var(--pm-card-foreground); }
+      .ring-card-foreground { --tw-ring-color: var(--pm-card-foreground); }
+      .bg-popover { background-color: var(--pm-popover); }
+      .text-popover { color: var(--pm-popover); }
+      .border-popover { border-color: var(--pm-popover); }
+      .ring-popover { --tw-ring-color: var(--pm-popover); }
+      .bg-popover-foreground { background-color: var(--pm-popover-foreground); }
+      .text-popover-foreground { color: var(--pm-popover-foreground); }
+      .border-popover-foreground { border-color: var(--pm-popover-foreground); }
+      .ring-popover-foreground { --tw-ring-color: var(--pm-popover-foreground); }
+      .bg-primary { background-color: var(--pm-primary); }
+      .text-primary { color: var(--pm-primary); }
+      .border-primary { border-color: var(--pm-primary); }
+      .ring-primary { --tw-ring-color: var(--pm-primary); }
+      .bg-primary-foreground { background-color: var(--pm-primary-foreground); }
+      .text-primary-foreground { color: var(--pm-primary-foreground); }
+      .border-primary-foreground { border-color: var(--pm-primary-foreground); }
+      .ring-primary-foreground { --tw-ring-color: var(--pm-primary-foreground); }
+      .bg-secondary { background-color: var(--pm-secondary); }
+      .text-secondary { color: var(--pm-secondary); }
+      .border-secondary { border-color: var(--pm-secondary); }
+      .ring-secondary { --tw-ring-color: var(--pm-secondary); }
+      .bg-secondary-foreground { background-color: var(--pm-secondary-foreground); }
+      .text-secondary-foreground { color: var(--pm-secondary-foreground); }
+      .border-secondary-foreground { border-color: var(--pm-secondary-foreground); }
+      .ring-secondary-foreground { --tw-ring-color: var(--pm-secondary-foreground); }
+      .bg-muted { background-color: var(--pm-muted); }
+      .text-muted { color: var(--pm-muted); }
+      .border-muted { border-color: var(--pm-muted); }
+      .ring-muted { --tw-ring-color: var(--pm-muted); }
+      .bg-muted-foreground { background-color: var(--pm-muted-foreground); }
+      .text-muted-foreground { color: var(--pm-muted-foreground); }
+      .border-muted-foreground { border-color: var(--pm-muted-foreground); }
+      .ring-muted-foreground { --tw-ring-color: var(--pm-muted-foreground); }
+      .bg-accent { background-color: var(--pm-accent); }
+      .text-accent { color: var(--pm-accent); }
+      .border-accent { border-color: var(--pm-accent); }
+      .ring-accent { --tw-ring-color: var(--pm-accent); }
+      .bg-accent-foreground { background-color: var(--pm-accent-foreground); }
+      .text-accent-foreground { color: var(--pm-accent-foreground); }
+      .border-accent-foreground { border-color: var(--pm-accent-foreground); }
+      .ring-accent-foreground { --tw-ring-color: var(--pm-accent-foreground); }
+      .bg-destructive { background-color: var(--pm-destructive); }
+      .text-destructive { color: var(--pm-destructive); }
+      .border-destructive { border-color: var(--pm-destructive); }
+      .ring-destructive { --tw-ring-color: var(--pm-destructive); }
+      .bg-destructive-foreground { background-color: var(--pm-destructive-foreground); }
+      .text-destructive-foreground { color: var(--pm-destructive-foreground); }
+      .border-destructive-foreground { border-color: var(--pm-destructive-foreground); }
+      .ring-destructive-foreground { --tw-ring-color: var(--pm-destructive-foreground); }
+      .bg-border { background-color: var(--pm-border); }
+      .text-border { color: var(--pm-border); }
+      .border-border { border-color: var(--pm-border); }
+      .ring-border { --tw-ring-color: var(--pm-border); }
+      .bg-input { background-color: var(--pm-input); }
+      .text-input { color: var(--pm-input); }
+      .border-input { border-color: var(--pm-input); }
+      .ring-input { --tw-ring-color: var(--pm-input); }
+      .bg-ring { background-color: var(--pm-ring); }
+      .text-ring { color: var(--pm-ring); }
+      .border-ring { border-color: var(--pm-ring); }
+      .ring-ring { --tw-ring-color: var(--pm-ring); }
+    </style>
+    <style>
+      .no-scrollbar::-webkit-scrollbar { display: none; }
+      .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      [data-icon] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        -webkit-mask-size: contain;
+        mask-size: contain;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-position: center;
+        background-color: currentColor;
+      }
+    </style>
+</head>
+<body>
+
+<div class="app-window" data-viewport-mode="app-shell">
+
+  <!-- ===== Title Bar ===== -->
+  <div class="app-titlebar">
+    <div class="tb-traffic">
+      <button class="traffic-light traffic-close" aria-label="关闭"></button>
+      <button class="traffic-light traffic-min" aria-label="最小化"></button>
+      <button class="traffic-light traffic-max" aria-label="最大化"></button>
+      <button class="pm-icon-btn pm-icon-btn-sm" id="totp-back" data-dom-id="totp-back" title="返回" aria-label="返回" style="margin-left:8px;">
+        <i data-lucide="arrow-left"></i>
+      </button>
+    </div>
+
+    <div class="tb-title">验证码</div>
+
+    <div class="tb-actions">
+      <button class="pm-btn pm-btn-primary h-24 pm-text-xs" id="add-totp" title="添加验证码" aria-label="添加验证码" style="height:24px;font-size:var(--pm-font-size-xs);padding:0 10px;">
+        <i data-lucide="plus" style="width:14px;height:14px;"></i>
+        <span>添加</span>
+      </button>
+      <button class="pm-icon-btn pm-icon-btn-sm" title="同步" aria-label="同步">
+        <i data-lucide="refresh-cw"></i>
+      </button>
+      <button class="pm-icon-btn pm-icon-btn-sm" title="设置" aria-label="设置">
+        <i data-lucide="settings"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- ===== Body: Two Columns ===== -->
+  <div class="app-body">
+
+    <!-- ===== Left: TOTP List Pane ===== -->
+    <div class="totp-list-pane">
+      <div class="totp-search-bar">
+        <div class="totp-search-wrap">
+          <i data-lucide="search"></i>
+          <input type="text" placeholder="搜索验证码..." aria-label="搜索验证码">
+        </div>
+      </div>
+
+      <div class="totp-list pm-scroll overflow-y-auto" data-scroll-region="primary">
+        <!-- Item 1: GitHub (selected) -->
+        <div class="totp-item is-selected" data-issuer="GitHub" data-account="user@example.com" data-code="482913" data-color="#24292f" data-initial="G">
+          <div class="totp-item-favicon" style="background:#24292f;">G</div>
+          <div class="totp-item-text">
+            <div class="totp-item-issuer">GitHub</div>
+            <div class="totp-item-account">user@example.com</div>
+            <div class="totp-item-code">482 913</div>
+          </div>
+          <div class="totp-item-ring">
+            <svg viewBox="0 0 20 20">
+              <circle class="ring-bg" cx="10" cy="10" r="8"/>
+              <circle class="ring-progress" cx="10" cy="10" r="8"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Item 2: Google -->
+        <div class="totp-item" data-issuer="Google" data-account="user@gmail.com" data-code="158326" data-color="#4285f4" data-initial="G">
+          <div class="totp-item-favicon" style="background:#4285f4;">G</div>
+          <div class="totp-item-text">
+            <div class="totp-item-issuer">Google</div>
+            <div class="totp-item-account">user@gmail.com</div>
+            <div class="totp-item-code">158 326</div>
+          </div>
+          <div class="totp-item-ring">
+            <svg viewBox="0 0 20 20">
+              <circle class="ring-bg" cx="10" cy="10" r="8"/>
+              <circle class="ring-progress" cx="10" cy="10" r="8"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Item 3: 阿里云 -->
+        <div class="totp-item" data-issuer="阿里云" data-account="admin@company.com" data-code="734902" data-color="#ff6a00" data-initial="云">
+          <div class="totp-item-favicon" style="background:#ff6a00;">云</div>
+          <div class="totp-item-text">
+            <div class="totp-item-issuer">阿里云</div>
+            <div class="totp-item-account">admin@company.com</div>
+            <div class="totp-item-code">734 902</div>
+          </div>
+          <div class="totp-item-ring">
+            <svg viewBox="0 0 20 20">
+              <circle class="ring-bg" cx="10" cy="10" r="8"/>
+              <circle class="ring-progress" cx="10" cy="10" r="8"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Item 4: AWS -->
+        <div class="totp-item" data-issuer="AWS" data-account="root@account" data-code="296481" data-color="#ff9900" data-initial="A">
+          <div class="totp-item-favicon" style="background:#ff9900;">A</div>
+          <div class="totp-item-text">
+            <div class="totp-item-issuer">AWS</div>
+            <div class="totp-item-account">root@account</div>
+            <div class="totp-item-code">296 481</div>
+          </div>
+          <div class="totp-item-ring">
+            <svg viewBox="0 0 20 20">
+              <circle class="ring-bg" cx="10" cy="10" r="8"/>
+              <circle class="ring-progress" cx="10" cy="10" r="8"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Item 5: Microsoft 365 -->
+        <div class="totp-item" data-issuer="Microsoft 365" data-account="work@company.com" data-code="607245" data-color="#0078d4" data-initial="M">
+          <div class="totp-item-favicon" style="background:#0078d4;">M</div>
+          <div class="totp-item-text">
+            <div class="totp-item-issuer">Microsoft 365</div>
+            <div class="totp-item-account">work@company.com</div>
+            <div class="totp-item-code">607 245</div>
+          </div>
+          <div class="totp-item-ring">
+            <svg viewBox="0 0 20 20">
+              <circle class="ring-bg" cx="10" cy="10" r="8"/>
+              <circle class="ring-progress" cx="10" cy="10" r="8"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Item 6: Apple ID -->
+        <div class="totp-item" data-issuer="Apple ID" data-account="user@icloud.com" data-code="831560" data-color="#1d1d1f" data-initial="">
+          <div class="totp-item-favicon" style="background:#1d1d1f;">
+            <svg width="10" height="12" viewBox="0 0 24 24" fill="currentColor" style="width:10px;height:12px;"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+          </div>
+          <div class="totp-item-text">
+            <div class="totp-item-issuer">Apple ID</div>
+            <div class="totp-item-account">user@icloud.com</div>
+            <div class="totp-item-code">831 560</div>
+          </div>
+          <div class="totp-item-ring">
+            <svg viewBox="0 0 20 20">
+              <circle class="ring-bg" cx="10" cy="10" r="8"/>
+              <circle class="ring-progress" cx="10" cy="10" r="8"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Item 7: Figma -->
+        <div class="totp-item" data-issuer="Figma" data-account="designer@studio.com" data-code="450827" data-color="#a259ff" data-initial="F">
+          <div class="totp-item-favicon" style="background:#a259ff;">F</div>
+          <div class="totp-item-text">
+            <div class="totp-item-issuer">Figma</div>
+            <div class="totp-item-account">designer@studio.com</div>
+            <div class="totp-item-code">450 827</div>
+          </div>
+          <div class="totp-item-ring">
+            <svg viewBox="0 0 20 20">
+              <circle class="ring-bg" cx="10" cy="10" r="8"/>
+              <circle class="ring-progress" cx="10" cy="10" r="8"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Item 8: 公司VPN -->
+        <div class="totp-item" data-issuer="公司VPN" data-account="vpn@company" data-code="962134" data-color="#0067b8" data-initial="V">
+          <div class="totp-item-favicon" style="background:#0067b8;">V</div>
+          <div class="totp-item-text">
+            <div class="totp-item-issuer">公司VPN</div>
+            <div class="totp-item-account">vpn@company</div>
+            <div class="totp-item-code">962 134</div>
+          </div>
+          <div class="totp-item-ring">
+            <svg viewBox="0 0 20 20">
+              <circle class="ring-bg" cx="10" cy="10" r="8"/>
+              <circle class="ring-progress" cx="10" cy="10" r="8"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== Right: Detail Pane ===== -->
+    <div class="totp-detail-pane">
+      <!-- Hero: Big code display -->
+      <div class="totp-hero">
+        <div class="totp-hero-favicon" style="background:#24292f;">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" style="width:24px;height:24px;">
+            <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
+          </svg>
+        </div>
+        <div class="totp-hero-info">
+          <div class="totp-hero-issuer">GitHub</div>
+          <div class="totp-hero-account">user@example.com</div>
+          <div class="totp-hero-code-row">
+            <div class="totp-hero-code">
+              482<span class="code-gap"></span>913
+            </div>
+            <button class="pm-btn pm-btn-secondary h-30" style="height:30px;font-size:var(--pm-font-size-sm);" title="复制验证码" aria-label="复制验证码">
+              <i data-lucide="copy"></i>
+              <span>复制</span>
+            </button>
+          </div>
+        </div>
+        <div class="totp-hero-ring">
+          <svg viewBox="0 0 64 64">
+            <circle class="ring-bg" cx="32" cy="32" r="28"/>
+            <circle class="ring-progress" cx="32" cy="32" r="28"/>
+          </svg>
+          <div class="ring-center">18</div>
+        </div>
+      </div>
+
+      <!-- Detail body -->
+      <div class="totp-detail-body pm-scroll overflow-y-auto" data-scroll-region="secondary">
+
+        <!-- Quick actions -->
+        <div class="totp-quick-actions">
+          <button class="pm-btn pm-btn-secondary" title="复制验证码">
+            <i data-lucide="copy"></i>
+            <span>复制验证码</span>
+          </button>
+          <button class="pm-btn pm-btn-ghost" title="在浏览器中打开">
+            <i data-lucide="external-link"></i>
+            <span>在浏览器中打开</span>
+          </button>
+          <button class="pm-btn pm-btn-ghost" title="编辑">
+            <i data-lucide="pencil"></i>
+            <span>编辑</span>
+          </button>
+          <button class="pm-btn pm-btn-ghost danger-text" title="删除">
+            <i data-lucide="trash-2"></i>
+            <span>删除</span>
+          </button>
+        </div>
+
+        <!-- Detail section -->
+        <div class="detail-section">
+          <div class="detail-section-title">详情</div>
+          <div class="detail-field">
+            <div class="detail-field-label">发行方</div>
+            <div class="detail-field-value">GitHub</div>
+          </div>
+          <div class="detail-field">
+            <div class="detail-field-label">账户名</div>
+            <div class="detail-field-value">user@example.com</div>
+          </div>
+          <div class="detail-field">
+            <div class="detail-field-label">密钥</div>
+            <div class="detail-field-value mono">
+              JBSWY3DPEHPK3PXP
+              <button class="copy-key-btn" title="复制密钥" aria-label="复制密钥">
+                <i data-lucide="copy"></i>
+              </button>
+            </div>
+          </div>
+          <div class="detail-field">
+            <div class="detail-field-label">算法</div>
+            <div class="detail-field-value" style="color:var(--pm-ink-2);">SHA1 · 6位 · 30秒</div>
+          </div>
+          <div class="detail-field">
+            <div class="detail-field-label">上次使用</div>
+            <div class="detail-field-value" style="color:var(--pm-ink-2);">2分钟前 · 在 github.com 自动填充</div>
+          </div>
+        </div>
+
+        <!-- History section -->
+        <div class="detail-section">
+          <div class="detail-section-title">近期验证码</div>
+          <div class="history-hint">显示最近3组验证码，仅供参考</div>
+          <div class="history-item">
+            <span class="history-item-code">719 482</span>
+            <span class="history-item-time">30秒前</span>
+          </div>
+          <div class="history-item">
+            <span class="history-item-code">025 394</span>
+            <span class="history-item-time">1分钟前</span>
+          </div>
+          <div class="history-item">
+            <span class="history-item-code">638 105</span>
+            <span class="history-item-time">2分钟前</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>lucide.createIcons();</script>
+
+    <style id="critical-layout">
+      /* ===== Critical Layout — TOTP Authenticator Page ===== */
+      html, body {
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        background: var(--pm-neutral-200);
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        padding-top: 40px;
+        font-family: var(--pm-font-sans);
+        font-size: var(--pm-font-size-base);
+        color: var(--pm-ink);
+      }
+
+      /* App window shell */
+      .app-window {
+        width: 1180px;
+        height: 720px;
+        background: var(--pm-surface);
+        box-shadow: var(--pm-shadow-window);
+        border-radius: var(--pm-r-lg);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        margin-bottom: 40px;
+        flex-shrink: 0;
+      }
+
+      /* Titlebar */
+      .app-titlebar {
+        height: 38px;
+        min-height: 38px;
+        background: var(--pm-titlebar-bg);
+        border-bottom: 1px solid var(--pm-line);
+        display: flex;
+        align-items: center;
+        padding: 0 12px;
+        user-select: none;
+        flex-shrink: 0;
+        gap: 0;
+        position: relative;
+      }
+      .app-titlebar .tb-traffic {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .app-titlebar .tb-title {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: var(--pm-font-size-sm);
+        font-weight: 500;
+        color: var(--pm-ink-2);
+        pointer-events: none;
+      }
+      .app-titlebar .tb-actions {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+
+      /* App body - two column layout */
+      .app-body {
+        flex: 1;
+        display: flex;
+        flex-direction: row;
+        min-height: 0;
+        overflow: hidden;
+      }
+
+      /* Left: TOTP list pane */
+      .totp-list-pane {
+        width: 240px;
+        min-width: 240px;
+        background: var(--pm-surface);
+        border-right: 1px solid var(--pm-line);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        flex-shrink: 0;
+      }
+      .totp-search-bar {
+        padding: 8px;
+        flex-shrink: 0;
+      }
+      .totp-search-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+      }
+      .totp-search-wrap i[data-lucide="search"] {
+        position: absolute;
+        left: 7px;
+        width: 14px;
+        height: 14px;
+        color: var(--pm-ink-3);
+        pointer-events: none;
+      }
+      .totp-search-wrap input {
+        height: 26px;
+        padding-left: 26px;
+        padding-right: 8px;
+        font-size: var(--pm-font-size-sm);
+        border: 1px solid var(--pm-line-strong);
+        border-radius: var(--pm-r-sm);
+        background: var(--pm-surface);
+        color: var(--pm-ink);
+        width: 100%;
+        font-family: inherit;
+        outline: none;
+        transition: border-color 120ms ease;
+      }
+      .totp-search-wrap input::placeholder { color: var(--pm-ink-3); }
+      .totp-search-wrap input:focus {
+        border-color: var(--pm-primary);
+        box-shadow: 0 0 0 3px rgba(37, 80, 228, 0.12);
+      }
+      .totp-list {
+        flex: 1;
+        overflow-y: auto;
+        min-height: 0;
+      }
+
+      /* TOTP list item */
+      .totp-item {
+        padding: 8px 12px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        cursor: default;
+        user-select: none;
+        position: relative;
+        border-bottom: 1px solid var(--pm-line);
+        transition: background 100ms ease;
+      }
+      .totp-item:hover { background: var(--pm-surface-2); }
+      .totp-item.is-selected {
+        background: var(--pm-primary-soft);
+      }
+      .totp-item.is-selected::before {
+        content: '';
+        position: absolute;
+        left: 0; top: 4px; bottom: 4px;
+        width: 3px;
+        background: var(--pm-primary);
+        border-radius: 0 2px 2px 0;
+      }
+      .totp-item .totp-item-favicon {
+        width: 18px;
+        height: 18px;
+        border-radius: var(--pm-r-xs);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        font-size: 9px;
+        font-weight: 700;
+        flex-shrink: 0;
+        line-height: 1;
+      }
+      .totp-item .totp-item-text {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+      }
+      .totp-item .totp-item-issuer {
+        font-size: var(--pm-font-size-sm);
+        font-weight: 500;
+        color: var(--pm-ink);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        line-height: 1.3;
+      }
+      .totp-item .totp-item-account {
+        font-size: var(--pm-font-size-xs);
+        color: var(--pm-ink-3);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        line-height: 1.3;
+      }
+      .totp-item .totp-item-code {
+        font-family: var(--pm-font-mono);
+        font-size: var(--pm-font-size-xs);
+        color: var(--pm-ink-2);
+        letter-spacing: 0.5px;
+        line-height: 1.3;
+      }
+      .totp-item.is-selected .totp-item-issuer { color: var(--pm-ink); }
+      .totp-item.is-selected .totp-item-code { color: var(--pm-primary); }
+
+      /* Small countdown ring in list */
+      .totp-item-ring {
+        flex-shrink: 0;
+        width: 20px;
+        height: 20px;
+        position: relative;
+      }
+      .totp-item-ring svg {
+        width: 20px;
+        height: 20px;
+        transform: rotate(-90deg);
+      }
+      .totp-item-ring .ring-bg {
+        fill: none;
+        stroke: var(--pm-neutral-200);
+        stroke-width: 2;
+      }
+      .totp-item-ring .ring-progress {
+        fill: none;
+        stroke: var(--pm-primary);
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-dasharray: 50;
+        stroke-dashoffset: 20;
+      }
+      .totp-item-ring .ring-progress.warning { stroke: var(--pm-state-warning); }
+      .totp-item-ring .ring-progress.danger { stroke: var(--pm-state-error); }
+
+      /* Right: Detail pane */
+      .totp-detail-pane {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        background: var(--pm-surface);
+        overflow: hidden;
+        min-width: 0;
+      }
+
+      /* Hero section with big code */
+      .totp-hero {
+        padding: 28px 36px;
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        border-bottom: 1px solid var(--pm-line);
+        flex-shrink: 0;
+      }
+      .totp-hero-favicon {
+        width: 48px;
+        height: 48px;
+        border-radius: var(--pm-r-md);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        font-size: 22px;
+        font-weight: 700;
+        flex-shrink: 0;
+        line-height: 1;
+      }
+      .totp-hero-info {
+        flex: 1;
+        min-width: 0;
+      }
+      .totp-hero-issuer {
+        font-size: var(--pm-font-size-lg);
+        font-weight: 600;
+        color: var(--pm-ink);
+        line-height: 1.2;
+      }
+      .totp-hero-account {
+        font-size: var(--pm-font-size-sm);
+        color: var(--pm-ink-2);
+        margin-top: 2px;
+        line-height: 1.3;
+      }
+      .totp-hero-code-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 14px;
+      }
+      .totp-hero-code {
+        font-family: var(--pm-font-mono);
+        font-size: 36px;
+        font-weight: 600;
+        color: var(--pm-ink);
+        letter-spacing: 2px;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+      }
+      .totp-hero-code .code-gap {
+        display: inline-block;
+        width: 12px;
+      }
+
+      /* Big countdown ring */
+      .totp-hero-ring {
+        width: 64px;
+        height: 64px;
+        position: relative;
+        flex-shrink: 0;
+      }
+      .totp-hero-ring svg {
+        width: 64px;
+        height: 64px;
+        transform: rotate(-90deg);
+      }
+      .totp-hero-ring .ring-bg {
+        fill: none;
+        stroke: var(--pm-neutral-200);
+        stroke-width: 4;
+      }
+      .totp-hero-ring .ring-progress {
+        fill: none;
+        stroke: var(--pm-primary);
+        stroke-width: 4;
+        stroke-linecap: round;
+        stroke-dasharray: 176;
+        stroke-dashoffset: 70;
+        transition: stroke 200ms ease;
+      }
+      .totp-hero-ring .ring-progress.warning { stroke: var(--pm-state-warning); }
+      .totp-hero-ring .ring-progress.danger { stroke: var(--pm-state-error); }
+      .totp-hero-ring .ring-center {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: var(--pm-font-size-xl);
+        font-weight: 600;
+        color: var(--pm-ink);
+        font-variant-numeric: tabular-nums;
+        line-height: 1;
+      }
+
+      /* Detail body */
+      .totp-detail-body {
+        flex: 1;
+        overflow-y: auto;
+        padding: 20px 36px;
+        min-height: 0;
+      }
+
+      /* Quick actions */
+      .totp-quick-actions {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+      }
+      .totp-quick-actions .pm-btn-ghost.danger-text {
+        color: var(--pm-state-error);
+      }
+      .totp-quick-actions .pm-btn-ghost.danger-text:hover {
+        background: var(--pm-state-error-bg);
+        color: var(--pm-state-error);
+      }
+
+      /* Detail sections */
+      .detail-section {
+        margin-bottom: 20px;
+      }
+      .detail-section-title {
+        font-size: var(--pm-font-size-sm);
+        font-weight: 600;
+        color: var(--pm-ink);
+        margin-bottom: 8px;
+      }
+      .detail-field {
+        display: flex;
+        align-items: center;
+        padding: 4px 0;
+        font-size: var(--pm-font-size-sm);
+        gap: 12px;
+      }
+      .detail-field + .detail-field {
+        border-top: 1px solid var(--pm-line);
+      }
+      .detail-field-label {
+        width: 90px;
+        flex-shrink: 0;
+        color: var(--pm-ink-2);
+      }
+      .detail-field-value {
+        flex: 1;
+        color: var(--pm-ink);
+        min-width: 0;
+        word-break: break-all;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .detail-field-value.mono {
+        font-family: var(--pm-font-mono);
+        color: var(--pm-ink-2);
+        font-size: var(--pm-font-size-sm);
+      }
+      .detail-field-value .copy-key-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 20px;
+        height: 20px;
+        border-radius: var(--pm-r-sm);
+        color: var(--pm-ink-3);
+        cursor: default;
+        flex-shrink: 0;
+        transition: background 100ms ease, color 100ms ease;
+      }
+      .detail-field-value .copy-key-btn:hover {
+        background: rgba(0,0,0,0.06);
+        color: var(--pm-ink);
+      }
+      .detail-field-value .copy-key-btn i {
+        width: 13px;
+        height: 13px;
+      }
+
+      /* History items */
+      .history-hint {
+        font-size: var(--pm-font-size-xs);
+        color: var(--pm-ink-3);
+        margin-bottom: 6px;
+      }
+      .history-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 3px 0;
+      }
+      .history-item-code {
+        font-family: var(--pm-font-mono);
+        font-size: var(--pm-font-size-sm);
+        color: var(--pm-ink-3);
+        text-decoration: line-through;
+        letter-spacing: 0.5px;
+      }
+      .history-item-time {
+        font-size: var(--pm-font-size-xs);
+        color: var(--pm-ink-3);
+      }
+
+      /* Button size overrides */
+      .pm-btn.h-24 { height: 24px; }
+      .pm-btn.h-30 { height: 30px; }
+      .pm-btn.pm-text-xs { font-size: var(--pm-font-size-xs); }
+
+      /* Lucide icon sizing in buttons */
+      .pm-btn i[data-lucide] {
+        width: 14px;
+        height: 14px;
+        flex-shrink: 0;
+      }
+      .pm-icon-btn i[data-lucide] {
+        width: 14px;
+        height: 14px;
+      }
+      .pm-icon-btn-sm i[data-lucide] {
+        width: 13px;
+        height: 13px;
+      }
+    </style>
+</body>
+</html>

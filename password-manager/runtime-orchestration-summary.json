@@ -6,11 +6,12 @@
     "read_status": "ok"
   },
   "project": {
-    "operation": "create",
-    "name": "SecureVault 密码管理器",
+    "operation": "edit-existing",
+    "name": "SecureVault 密码管理器（本地+同步）",
     "deviceType": "desktop",
-    "resolvedLane": "complex_html_page",
+    "resolvedLane": "existing_edit_add_comparison",
     "selectedIntentWorkflowRead": true,
+    "mutationMode": "in-place-redesign",
     "contextRequirementsLoaded": [
       {
         "path": "shared-runtime/runtime-boundaries/lane-runtime-contracts.md",
@@ -36,19 +37,9 @@
         "path": "delivery-quality/delivery-evidence-contract.md",
         "readStatus": "loaded",
         "bodyRead": true
-      },
-      {
-        "path": "visual-experience/visual-experience-guidelines.md",
-        "readStatus": "loaded",
-        "bodyRead": true
-      },
-      {
-        "path": "visual-experience/visual-checkpoint-protocol.md",
-        "readStatus": "loaded",
-        "bodyRead": true
       }
     ],
-    "contextReadScope": "complex-build required context",
+    "contextReadScope": "existing-edit required context",
     "validationRunDiscipline": {
       "maxFullValidationRuns": 2,
       "softWarningsTriggerRepair": false,
@@ -64,68 +55,47 @@
       "maxThinkingLoopsWithoutToolCall": 2
     },
     "cssPreflightEvidence": {
-      "status": "passed",
-      "exitCode": 0,
-      "generatedAt": "2026-07-27T00:00:00.000Z",
-      "semanticTokenFallback": "present",
-      "themeInlinePresent": true,
-      "tailwindCdnPresent": true
+      "status": "passed-v2",
+      "notes": "native-desktop token system: system font, compact spacing, hairline dividers, mac selection blue, native control heights"
     },
-    "designRead": "密码管理工具 / 专业用户 / 可信安全 / 信息密度适中 / 避免花哨装饰和emoji图标",
+    "designRead": "本地密码管理器，无云账户，主密码解锁本地加密密码库；坚果云WebDAV/Gitee Git同步；桌面原生应用感（系统字体、紧凑间距、hairlines、标准控件高度）",
     "designDials": {
-      "layoutVariance": 2,
-      "motionIntensity": 2,
-      "visualDensity": 3
+      "layoutVariance": 3,
+      "motionIntensity": 1,
+      "visualDensity": 4
     },
-    "styleDefinitionBrief": "现代安全工具，信任蓝主色，Inter+中文字体栈，克制的表面层叠，专业简洁，双端一致",
+    "styleDefinitionBrief": "原生macOS/Win桌面软件，信任蓝主色，系统字体栈(-apple-system/Segoe UI/PingFang SC)，紧凑4pt网格，hairline分割线代替阴影，标准28px控件高度，macOS蓝选中态",
     "styleContinuityAnchors": {
-      "typographySystem": "Inter + PingFang SC + Microsoft YaHei sans-serif",
+      "typographySystem": "-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', sans-serif; 13px base",
       "radiusScale": {
-        "sm": "6px",
-        "md": "8px",
-        "lg": "12px"
+        "xs": "3px",
+        "sm": "4px",
+        "md": "6px",
+        "lg": "8px"
       },
-      "surfaceDepthModel": "静态表面使用边框+表面分层，仅浮动层使用阴影",
-      "iconSystem": "Lucide linear icons, 1.5px stroke, no emoji"
+      "surfaceDepthModel": "hairline border-led surfaces; shadow reserved for window chrome only",
+      "iconSystem": "Lucide linear icons 1.5px stroke; 14-18px sizes; no emoji",
+      "controlHeights": {
+        "default": "28px",
+        "small": "24px",
+        "large": "32px",
+        "listRow": "44px",
+        "titlebar": "38px"
+      }
     },
     "sharedProjectShellContract": {
-      "colorSystem": "single brand blue (pm-brand-600) + neutral slate scale + semantic state colors",
-      "typographySystem": "Inter + PingFang SC + Microsoft YaHei sans-serif",
+      "colorSystem": "security blue pm-brand-600 (#2550e4) + cool slate neutrals + mac selection blue #007aff",
+      "typographySystem": "system font stack, 13px base, 1.45 line-height",
       "radiusScale": {
-        "sm": "6px",
-        "md": "8px",
-        "lg": "12px"
+        "xs": "3px",
+        "sm": "4px",
+        "md": "6px",
+        "lg": "8px"
       },
-      "surfaceDepthModel": "border/surface-led for static surfaces; shadow-2/shadow-3 reserved for popovers/modals",
-      "ctaStyle": "primary blue filled button 8px radius, secondary outline/low-surface",
-      "alignmentRhythm": "left-aligned for lists/forms; centered only for unlock card"
+      "surfaceDepthModel": "border-first; shadow-window only on outer chrome",
+      "ctaStyle": "primary blue filled button, 28px h, 4px r; secondary outline; ghost icon",
+      "alignmentRhythm": "left-aligned lists/forms; centered only in unlock window content area"
     },
-    "visualQualityCheckpoints": [
-      {
-        "checkpointId": "vq-anchor",
-        "dimension": "visual-anchor",
-        "expected": "桌面端三栏以密码列表为视觉锚点，插件弹窗以当前网站建议为焦点，解锁页以输入框和品牌Logo为中心",
-        "evidenceTarget": "pages/*.html"
-      },
-      {
-        "checkpointId": "vq-hierarchy",
-        "dimension": "information-hierarchy",
-        "expected": "标题/搜索/列表/详情层级清晰，主按钮蓝色突出，次级操作弱化",
-        "evidenceTarget": "pages/*.html"
-      },
-      {
-        "checkpointId": "vq-structure",
-        "dimension": "composition-structure",
-        "expected": "桌面端经典三栏应用壳，插件固定尺寸紧凑单列，解锁页居中单卡片",
-        "evidenceTarget": "pages/*.html"
-      },
-      {
-        "checkpointId": "vq-implementation",
-        "dimension": "implementation-strategy",
-        "expected": "critical-layout CSS + Tailwind utility 混合，Lucide 图标，CSS变量驱动颜色",
-        "evidenceTarget": "pages/*.html"
-      }
-    ],
     "generationTree": {
       "root": {
         "id": "root",
@@ -144,6 +114,12 @@
             "status": "generated"
           },
           {
+            "id": "page-desktop-settings",
+            "type": "leaf",
+            "htmlSrc": "pages/desktop-settings.html",
+            "status": "generated"
+          },
+          {
             "id": "page-extension-popup",
             "type": "leaf",
             "htmlSrc": "pages/extension-popup.html",
@@ -155,64 +131,66 @@
     "expectedDispatches": [
       {
         "nodeId": "page-desktop-unlock",
-        "packetType": "ComplexPagePacket",
+        "packetType": "ExistingEditPacket",
         "status": "completed",
         "changedFiles": [
           "pages/desktop-unlock.html"
-        ],
-        "toolCallLedger": {
-          "todoWriteCalls": 0,
-          "previewCalls": 0,
-          "validationScriptCalls": 0,
-          "helperScriptWrites": 0
-        }
+        ]
       },
       {
         "nodeId": "page-desktop-vault",
-        "packetType": "ComplexPagePacket",
+        "packetType": "ExistingEditPacket",
         "status": "completed",
         "changedFiles": [
           "pages/desktop-vault.html"
-        ],
-        "toolCallLedger": {
-          "todoWriteCalls": 4,
-          "previewCalls": 0,
-          "validationScriptCalls": 0,
-          "helperScriptWrites": 0
-        }
+        ]
+      },
+      {
+        "nodeId": "page-desktop-settings",
+        "packetType": "ExistingEditPacket",
+        "status": "completed",
+        "changedFiles": [
+          "pages/desktop-settings.html"
+        ]
       },
       {
         "nodeId": "page-extension-popup",
-        "packetType": "ComplexPagePacket",
+        "packetType": "ExistingEditPacket",
         "status": "completed",
         "changedFiles": [
           "pages/extension-popup.html"
-        ],
-        "toolCallLedger": {
-          "todoWriteCalls": 4,
-          "previewCalls": 0,
-          "validationScriptCalls": 0,
-          "helperScriptWrites": 0
-        }
+        ]
       }
     ],
     "validationHistory": [
       {
         "reportPath": "validation-report.json",
-        "reportHash": "d0eddb03ef9c735cb61bdcf401d4af62dc52f1ab407218e63507f60368d2ccff",
-        "checkedAt": "2026-07-27T07:01:53.601Z",
+        "reportHash": "2e54bdf62318037cfffe23ab83a6da9d215a5548dd5b850cd9b4205f156f92c5",
+        "checkedAt": "2026-07-28T03:00:42.049Z",
         "success": false,
         "exitCode": 1,
-        "renderBlockingErrorCount": 4,
+        "renderBlockingErrorCount": 7,
         "repairPlanHints": [
+          "head-infrastructure-missing",
+          "hardcoded-color-in-body",
           "hardcoded-color-in-body",
           "hardcoded-color-in-body"
         ],
         "errorSignatures": [
           {
+            "errorClass": "head-infrastructure",
+            "normalized": "[html-infrastructure] [MAIN-AGENT] desktop-unlock.html missing <style id=\"theme-vars\"> theme CSS variable block. Impact: all semantic token colors degrade to transparent/default values. Fix: run apply-html-head-contract.mjs <css-path> desktop-unlock.html --replace-head",
+            "signature": "988656e7063b6e74bacfc3613100b81378cc03aba92cc38c4e66dbcb61e6590d"
+          },
+          {
             "errorClass": "app-shell-viewport",
-            "normalized": "[app-shell-viewport] pages/desktop-vault.html: viewportMode is app-shell but data-viewport-mode=\"app-shell\" is missing on the shell container.",
-            "signature": "2ed5b3f0360fc911d80c84c10e44870aa98e51ff47fdc305d55826e5e82b5f0b"
+            "normalized": "[app-shell-viewport] pages/desktop-unlock.html: viewportMode is app-shell but data-viewport-mode=\"app-shell\" is missing on the shell container.",
+            "signature": "bd9fa26626a15cd561211c5eb9fe851fa9ac85a18b3a1a893738f728fb5924b6"
+          },
+          {
+            "errorClass": "app-shell-viewport",
+            "normalized": "[app-shell-viewport] pages/desktop-unlock.html: app-shell pages must declare data-scroll-region=\"primary\" on a class list containing overflow-y-auto.",
+            "signature": "3a93e3c9c913b39996d9dc4c04652ec224015144c00c1e6e7068b5e88b52c0ad"
           },
           {
             "errorClass": "app-shell-viewport",
@@ -221,40 +199,49 @@
           },
           {
             "errorClass": "app-shell-viewport",
-            "normalized": "[app-shell-viewport] pages/extension-popup.html: viewportMode is app-shell but data-viewport-mode=\"app-shell\" is missing on the shell container.",
-            "signature": "2aab73007aa0a13ad82b46fcac5ee39e64a5b7973aab310fecc2132aecb67ed4"
+            "normalized": "[app-shell-viewport] pages/desktop-settings.html: app-shell pages must declare data-scroll-region=\"primary\" on a class list containing overflow-y-auto.",
+            "signature": "800a0bf14f92c913a0937867f997b50e3065e515a7c7ab8aa1fb60ddce04d6c9"
           },
           {
             "errorClass": "app-shell-viewport",
             "normalized": "[app-shell-viewport] pages/extension-popup.html: app-shell pages must declare data-scroll-region=\"primary\" on a class list containing overflow-y-auto.",
             "signature": "dd6658fbc982bd0e1b445be40a89947966d477652bea8480a1ca601820b8d307"
+          },
+          {
+            "errorClass": "head-infrastructure",
+            "normalized": "[html-quality] desktop-unlock.html: brand CSS must be inlined by apply-html-head-contract.mjs; do not use <link rel=\"stylesheet\"> for colors_and_type.css",
+            "signature": "451be9aba3a7f4fd664ff29c48faea5cd5a186ed6bd92dd0ae20f21359fd402b"
           }
         ],
-        "terminalState": null
-      },
-      {
-        "reportPath": "validation-report.json",
-        "reportHash": "4002214053171bf3fc1195898d6801cbdcb9425704f989ed96c4b6717373c7aa",
-        "checkedAt": "2026-07-27T07:04:34.415Z",
-        "success": true,
-        "exitCode": 0,
-        "renderBlockingErrorCount": 0,
-        "repairPlanHints": [
-          "hardcoded-color-in-body",
-          "hardcoded-color-in-body"
-        ],
-        "errorSignatures": [],
         "terminalState": null
       }
     ],
     "validationRepairLedger": [
       {
         "failedReportPath": "validation-report.json",
-        "failedReportHash": "d0eddb03ef9c735cb61bdcf401d4af62dc52f1ab407218e63507f60368d2ccff",
+        "failedReportHash": "2e54bdf62318037cfffe23ab83a6da9d215a5548dd5b850cd9b4205f156f92c5",
         "repairWorkflowReadPath": "intent-workflows/intent-project-mutation/main-agent-repair-workflow.md",
-        "repairStartedAt": "2026-07-27T07:02:11.695Z",
-        "repairEntryStatus": "revalidated-success",
+        "repairStartedAt": "2026-07-28T03:00:56.760Z",
+        "repairEntryStatus": "started-awaiting-owner-batch-repair",
         "ownerTriage": [
+          {
+            "owner": "main-agent",
+            "errorClass": "head-infrastructure-missing",
+            "affectedFiles": [
+              "desktop-unlock.html"
+            ],
+            "repairScope": "affected-page-head",
+            "strategy": "run_apply_html_head_replace"
+          },
+          {
+            "owner": "sub-agent",
+            "errorClass": "hardcoded-color-in-body",
+            "affectedFiles": [
+              "desktop-unlock.html"
+            ],
+            "repairScope": "targeted-token-replace",
+            "strategy": "targeted_token_replace_once"
+          },
           {
             "owner": "sub-agent",
             "errorClass": "hardcoded-color-in-body",
@@ -275,6 +262,32 @@
           }
         ],
         "repairPlanHints": [
+          {
+            "errorClass": "head-infrastructure-missing",
+            "owner": "main-agent",
+            "repairScope": "affected-page-head",
+            "strategy": "run_apply_html_head_replace",
+            "affectedFiles": [
+              "desktop-unlock.html"
+            ],
+            "repairReportPath": null,
+            "repairAlreadyAttempted": false,
+            "allowSourceRead": "no-full-html-read",
+            "maxValidationRuns": 2
+          },
+          {
+            "errorClass": "hardcoded-color-in-body",
+            "owner": "sub-agent",
+            "repairScope": "targeted-token-replace",
+            "strategy": "targeted_token_replace_once",
+            "affectedFiles": [
+              "desktop-unlock.html"
+            ],
+            "repairReportPath": null,
+            "repairAlreadyAttempted": false,
+            "allowSourceRead": "no-full-html-read",
+            "maxValidationRuns": 2
+          },
           {
             "errorClass": "hardcoded-color-in-body",
             "owner": "sub-agent",
@@ -303,51 +316,51 @@
           }
         ],
         "repairActions": [],
-        "revalidationReportPath": "validation-report.json",
-        "revalidationReportHash": "4002214053171bf3fc1195898d6801cbdcb9425704f989ed96c4b6717373c7aa",
-        "revalidationSuccess": true,
-        "blockedReason": null,
-        "revalidationRecordedAt": "2026-07-27T07:04:50.228Z"
+        "revalidationReportPath": null,
+        "revalidationReportHash": null,
+        "revalidationSuccess": null,
+        "blockedReason": null
       }
     ],
     "repairEntryEvidence": [
       {
         "failedReportPath": "validation-report.json",
-        "failedReportHash": "d0eddb03ef9c735cb61bdcf401d4af62dc52f1ab407218e63507f60368d2ccff",
+        "failedReportHash": "2e54bdf62318037cfffe23ab83a6da9d215a5548dd5b850cd9b4205f156f92c5",
         "repairWorkflowReadPath": "intent-workflows/intent-project-mutation/main-agent-repair-workflow.md",
-        "repairStartedAt": "2026-07-27T07:02:11.695Z",
+        "repairStartedAt": "2026-07-28T03:00:56.760Z",
         "ledgerIndex": 0,
-        "ownerTriageCount": 2,
+        "ownerTriageCount": 4,
         "repairActionCount": 0,
-        "revalidationReportPath": "validation-report.json",
-        "revalidationReportHash": "4002214053171bf3fc1195898d6801cbdcb9425704f989ed96c4b6717373c7aa",
-        "revalidationSuccess": true
+        "revalidationReportPath": null,
+        "revalidationReportHash": null,
+        "revalidationSuccess": null
       }
     ]
   },
   "designSource": {
-    "operatingMode": "free-explore",
+    "operatingMode": "existing-edit-native-redesign",
     "cssFilePath": "colors_and_type.css",
     "brandPrefix": "pm",
     "styleConstraints": {
-      "radiusMax": 12,
-      "staticShadowAlphaMax": 0.05
+      "radiusMax": 8,
+      "staticShadowAlphaMax": 0.1
     },
-    "shapeSystem": "restrained: 4/6/8/12px radius, no pill except tags/avatars"
+    "shapeSystem": "native-restrained: 3/4/6/8px radius; window chrome 10px; no pills except progress bars"
   },
   "pages": [
     {
       "nodeId": "page-desktop-unlock",
-      "title": "桌面端 - 解锁界面",
+      "title": "桌面端 - 解锁密码库",
       "htmlSrc": "pages/desktop-unlock.html",
       "deviceType": "desktop",
-      "viewportMode": "document-scroll",
+      "viewportMode": "app-shell",
       "pageType": "task-driven",
-      "visualNorthStar": "安全可信的解锁体验，居中卡片，蓝色主调，简洁专业",
+      "visualNorthStar": "原生桌面解锁小窗口，紧凑表单，强调本地密码库文件解锁（非云登录）",
       "continuityAnchors": [
+        "系统字体",
         "品牌蓝色",
-        "圆角体系",
-        "Lucide图标"
+        "原生控件高度",
+        "hairlines"
       ],
       "componentPlan": [],
       "imagePlan": {
@@ -365,12 +378,12 @@
       "deviceType": "desktop",
       "viewportMode": "app-shell",
       "pageType": "information-dense",
-      "visualNorthStar": "专业高效的三栏密码管理界面，信息密度适中，选中态清晰，真实密码条目数据",
+      "visualNorthStar": "原生macOS三栏密码管理应用，标题栏内搜索，侧边栏显示密码库文件+同步状态（非用户头像）",
       "continuityAnchors": [
-        "品牌蓝色",
-        "圆角体系",
-        "Lucide图标",
-        "pm-scroll滚动条"
+        "系统字体",
+        "pm-nav-item/pm-list-row组件",
+        "macOS蓝色选中",
+        "hairlines"
       ],
       "componentPlan": [],
       "imagePlan": {
@@ -378,22 +391,44 @@
       },
       "chartsRequired": false,
       "domIdsRequired": [
-        "nav-lock"
+        "nav-lock",
+        "nav-settings"
+      ]
+    },
+    {
+      "nodeId": "page-desktop-settings",
+      "title": "桌面端 - 设置与同步",
+      "htmlSrc": "pages/desktop-settings.html",
+      "deviceType": "desktop",
+      "viewportMode": "app-shell",
+      "pageType": "task-driven",
+      "visualNorthStar": "原生系统设置风格，重点是坚果云WebDAV同步配置面板（含真实默认服务器地址、应用密码提示、测试连接/立即同步）",
+      "continuityAnchors": [
+        "系统字体",
+        "pm-form-row/pm-input/pm-btn组件",
+        "两栏导航+内容"
+      ],
+      "componentPlan": [],
+      "imagePlan": {
+        "status": "no-assets-needed"
+      },
+      "chartsRequired": false,
+      "domIdsRequired": [
+        "settings-back"
       ]
     },
     {
       "nodeId": "page-extension-popup",
-      "title": "浏览器插件 - 快捷弹窗",
+      "title": "浏览器插件 - 快捷填充",
       "htmlSrc": "pages/extension-popup.html",
       "deviceType": "freeSize",
       "viewportMode": "app-shell",
       "pageType": "task-driven",
-      "visualNorthStar": "紧凑高效的浏览器插件弹窗，当前网站自动建议突出，核心操作一触即达",
+      "visualNorthStar": "紧凑原生浏览器插件弹窗，显示已连接本地桌面状态，突出当前网站自动填充",
       "continuityAnchors": [
-        "品牌蓝色",
-        "圆角体系",
-        "Lucide图标",
-        "与桌面端一致"
+        "系统字体",
+        "pm-btn/pm-icon-btn/pm-input组件",
+        "品牌蓝色"
       ],
       "componentPlan": [],
       "imagePlan": {
@@ -410,6 +445,18 @@
       "sourcePageId": "page-desktop-unlock",
       "targetPageId": "page-desktop-vault",
       "label": "解锁进入密码库"
+    },
+    {
+      "domId": "nav-settings",
+      "sourcePageId": "page-desktop-vault",
+      "targetPageId": "page-desktop-settings",
+      "label": "打开设置"
+    },
+    {
+      "domId": "settings-back",
+      "sourcePageId": "page-desktop-settings",
+      "targetPageId": "page-desktop-vault",
+      "label": "返回密码库"
     }
   ],
   "hiddenInteractionPlan": [
@@ -417,7 +464,7 @@
       "domId": "nav-lock",
       "sourcePageId": "page-desktop-vault",
       "targetPageId": "page-desktop-unlock",
-      "label": "锁定"
+      "label": "锁定密码库"
     }
   ]
 }

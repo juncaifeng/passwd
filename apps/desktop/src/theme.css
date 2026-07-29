@@ -1,0 +1,207 @@
+/* ===== SecureVault Password Manager — Native Desktop Tokens ===== */
+/* 设计方向：原生桌面软件质感，参考 macOS / Windows 原生应用 */
+/* 紧凑间距、系统字体、分割线而非阴影、标准控件高度 */
+
+:root {
+  /* Brand Primary - Security Blue (slightly desaturated for native feel) */
+  --pm-brand-50: #eff4ff;
+  --pm-brand-100: #dbe6fe;
+  --pm-brand-200: #bfd2fe;
+  --pm-brand-300: #93b3fd;
+  --pm-brand-400: #5f8afb;
+  --pm-brand-500: #3b6cf6;
+  --pm-brand-600: #2550e4;
+  --pm-brand-700: #1d3fbf;
+  --pm-brand-800: #1e3599;
+  --pm-brand-900: #1c2e7a;
+
+  /* macOS-style selected sidebar item blue */
+  --pm-selection-mac: #007aff;
+  --pm-selection-win: #cce8ff;
+  --pm-selection-win-ink: #0b3b68;
+
+  /* Neutral Scale - Cool Gray (macOS/Win native feel) */
+  --pm-neutral-0: #ffffff;
+  --pm-neutral-50: #f6f7f9;
+  --pm-neutral-100: #eceef1;
+  --pm-neutral-200: #dcdfe4;
+  --pm-neutral-300: #bdc2cc;
+  --pm-neutral-400: #8f96a3;
+  --pm-neutral-500: #646b79;
+  --pm-neutral-600: #474d5b;
+  --pm-neutral-700: #323642;
+  --pm-neutral-800: #1f222b;
+  --pm-neutral-900: #12141a;
+  --pm-neutral-950: #08090d;
+
+  /* Sidebar background (macOS vibrant-ish, Windows subtle gray) */
+  --pm-sidebar-bg: #eef0f4;
+  --pm-titlebar-bg: #e6e8ec;
+  --pm-titlebar-bg-inactive: #f0f1f3;
+
+  /* Semantic Surface - Light Mode (native app) */
+  --pm-background: var(--pm-neutral-100);
+  --pm-surface: var(--pm-neutral-0);
+  --pm-surface-2: var(--pm-neutral-50);
+  --pm-surface-3: var(--pm-neutral-100);
+
+  /* Text */
+  --pm-ink: var(--pm-neutral-900);
+  --pm-ink-2: var(--pm-neutral-600);
+  --pm-ink-3: var(--pm-neutral-400);
+
+  /* Borders & Lines (hairlines for native feel) */
+  --pm-line: var(--pm-neutral-200);
+  --pm-line-strong: var(--pm-neutral-300);
+  --pm-border: 1px solid var(--pm-line);
+
+  /* Brand */
+  --pm-primary: var(--pm-brand-600);
+  --pm-primary-hover: var(--pm-brand-700);
+  --pm-primary-active: var(--pm-brand-800);
+  --pm-primary-ink: #ffffff;
+  --pm-primary-soft: var(--pm-brand-50);
+
+  /* State Colors */
+  --pm-state-success: #2f9e64;
+  --pm-state-success-bg: #e9f7f0;
+  --pm-state-warning: #c57a12;
+  --pm-state-warning-bg: #fdf5e4;
+  --pm-state-error: #d93434;
+  --pm-state-error-bg: #fcebeb;
+  --pm-state-info: var(--pm-brand-600);
+  --pm-state-info-bg: var(--pm-brand-50);
+
+  /* Category colors for favicon placeholders */
+  --pm-cat-dev: #24292f;
+  --pm-cat-google: #4285f4;
+  --pm-cat-social: #07c160;
+  --pm-cat-cloud: #ff6a00;
+  --pm-cat-apple: #1d1d1f;
+  --pm-cat-bank: #c8102e;
+  --pm-cat-shop: #e1251b;
+  --pm-cat-design: #a259ff;
+  --pm-cat-mail: #0067b8;
+  --pm-cat-aws: #ff9900;
+  --pm-cat-sync-webdav: #2684ff;
+  --pm-cat-sync-git: #f05032;
+
+  /* Spacing (compact native desktop scale, 4pt base) */
+  --pm-s-0: 2px;
+  --pm-s-1: 4px;
+  --pm-s-2: 6px;
+  --pm-s-3: 8px;
+  --pm-s-4: 12px;
+  --pm-s-5: 16px;
+  --pm-s-6: 20px;
+  --pm-s-7: 24px;
+  --pm-s-8: 32px;
+
+  /* Radius - native app scale (smaller, more restrained) */
+  --pm-r-xs: 3px;
+  --pm-r-sm: 4px;
+  --pm-r-md: 6px;
+  --pm-r-lg: 8px;
+  --pm-r-xl: 10px;
+  --pm-r-pill: 999px;
+
+  /* Native control heights */
+  --pm-control-height: 28px;
+  --pm-control-height-sm: 24px;
+  --pm-control-height-lg: 32px;
+  --pm-list-item-height: 36px;
+  --pm-list-item-height-sm: 28px;
+  --pm-titlebar-height: 38px;
+  --pm-sidebar-width: 200px;
+  --pm-listpane-width: 300px;
+
+  /* Shadows - very subtle for native feel (mostly no shadows, use borders) */
+  --pm-shadow-1: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --pm-shadow-2: 0 2px 8px rgba(15, 23, 42, 0.10);
+  --pm-shadow-3: 0 8px 24px rgba(15, 23, 42, 0.18);
+  --pm-shadow-window: 0 0 0 1px rgba(0,0,0,0.08), 0 12px 40px rgba(0,0,0,0.20);
+}
+
+/* Dark Mode */
+.dark {
+  --pm-background: var(--pm-neutral-950);
+  --pm-surface: var(--pm-neutral-800);
+  --pm-surface-2: var(--pm-neutral-800);
+  --pm-surface-3: var(--pm-neutral-700);
+
+  --pm-sidebar-bg: #1a1d25;
+  --pm-titlebar-bg: #16181e;
+  --pm-titlebar-bg-inactive: #14161b;
+
+  --pm-ink: var(--pm-neutral-50);
+  --pm-ink-2: var(--pm-neutral-400);
+  --pm-ink-3: var(--pm-neutral-600);
+
+  --pm-line: var(--pm-neutral-700);
+  --pm-line-strong: var(--pm-neutral-600);
+
+  --pm-primary: var(--pm-brand-500);
+  --pm-primary-hover: var(--pm-brand-400);
+  --pm-primary-active: var(--pm-brand-600);
+  --pm-primary-ink: #ffffff;
+  --pm-primary-soft: rgba(59, 108, 246, 0.15);
+
+  --pm-selection-mac: #0a84ff;
+  --pm-selection-win: #1a3a5c;
+  --pm-selection-win-ink: #bbdcff;
+
+  --pm-state-success-bg: rgba(47, 158, 100, 0.15);
+  --pm-state-warning-bg: rgba(197, 122, 18, 0.15);
+  --pm-state-error-bg: rgba(217, 52, 52, 0.15);
+  --pm-state-info-bg: rgba(59, 108, 246, 0.15);
+
+  --pm-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --pm-shadow-2: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --pm-shadow-3: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --pm-shadow-window: 0 0 0 0.5px rgba(255,255,255,0.08), 0 12px 40px rgba(0,0,0,0.5);
+}
+
+/* ===== Typography System — Native System Font Stack ===== */
+:root {
+  --pm-font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', 'SF Pro Text', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  --pm-font-mono: 'SF Mono', 'Cascadia Code', 'Consolas', 'JetBrains Mono', monospace;
+  --pm-font-size-xs: 11px;
+  --pm-font-size-sm: 12px;
+  --pm-font-size-base: 13px;
+  --pm-font-size-md: 14px;
+  --pm-font-size-lg: 17px;
+  --pm-font-size-xl: 22px;
+  --pm-line-height-tight: 1.3;
+  --pm-line-height-normal: 1.45;
+}
+
+html {
+  font-family: var(--pm-font-sans);
+  font-size: var(--pm-font-size-base);
+  line-height: var(--pm-line-height-normal);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--pm-background);
+  color: var(--pm-ink);
+  font-family: var(--pm-font-sans);
+  font-size: var(--pm-font-size-base);
+  overflow: hidden;
+  user-select: none;
+}
+
+#root {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* Allow text selection in inputs/textareas */
+input, textarea {
+  user-select: text;
+}

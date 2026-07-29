@@ -6,18 +6,22 @@
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:1420",
-    "beforeDevCommand": "pnpm dev",
-    "beforeBuildCommand": "pnpm build"
+    "beforeDevCommand": "",
+    "beforeBuildCommand": ""
   },
   "app": {
     "windows": [
       {
         "title": "Passwd",
-        "width": 900,
-        "height": 600,
+        "width": 1180,
+        "height": 720,
+        "minWidth": 900,
+        "minHeight": 600,
         "resizable": true,
-        "minWidth": 700,
-        "minHeight": 500
+        "decorations": false,
+        "transparent": false,
+        "shadow": true,
+        "center": true
       }
     ],
     "security": {

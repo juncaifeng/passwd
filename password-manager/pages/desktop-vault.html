@@ -3,91 +3,133 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecureVault - 密码库</title>
+    <title>SecureVault</title>
     <style id="theme-vars">
-/* ===== Password Manager Design Tokens (1Password-inspired) ===== */
+/* ===== SecureVault Password Manager — Native Desktop Tokens ===== */
+/* 设计方向：原生桌面软件质感，参考 macOS / Windows 原生应用 */
+/* 紧凑间距、系统字体、分割线而非阴影、标准控件高度 */
+
 :root {
-  /* Brand Primary - Trust Blue */
-  --pm-brand-50: #eff6ff;
-  --pm-brand-100: #dbeafe;
-  --pm-brand-200: #bfdbfe;
-  --pm-brand-300: #93c5fd;
-  --pm-brand-400: #60a5fa;
-  --pm-brand-500: #3b82f6;
-  --pm-brand-600: #2563eb;
-  --pm-brand-700: #1d4ed8;
-  --pm-brand-800: #1e40af;
-  --pm-brand-900: #1e3a8a;
+  /* Brand Primary - Security Blue (slightly desaturated for native feel) */
+  --pm-brand-50: #eff4ff;
+  --pm-brand-100: #dbe6fe;
+  --pm-brand-200: #bfd2fe;
+  --pm-brand-300: #93b3fd;
+  --pm-brand-400: #5f8afb;
+  --pm-brand-500: #3b6cf6;
+  --pm-brand-600: #2550e4;
+  --pm-brand-700: #1d3fbf;
+  --pm-brand-800: #1e3599;
+  --pm-brand-900: #1c2e7a;
 
-  /* Neutral Scale - Cool Slate */
+  /* macOS-style selected sidebar item blue */
+  --pm-selection-mac: #007aff;
+  --pm-selection-win: #cce8ff;
+  --pm-selection-win-ink: #0b3b68;
+
+  /* Neutral Scale - Cool Gray (macOS/Win native feel) */
   --pm-neutral-0: #ffffff;
-  --pm-neutral-50: #f8fafc;
-  --pm-neutral-100: #f1f5f9;
-  --pm-neutral-200: #e2e8f0;
-  --pm-neutral-300: #cbd5e1;
-  --pm-neutral-400: #94a3b8;
-  --pm-neutral-500: #64748b;
-  --pm-neutral-600: #475569;
-  --pm-neutral-700: #334155;
-  --pm-neutral-800: #1e293b;
-  --pm-neutral-900: #0f172a;
-  --pm-neutral-950: #020617;
+  --pm-neutral-50: #f6f7f9;
+  --pm-neutral-100: #eceef1;
+  --pm-neutral-200: #dcdfe4;
+  --pm-neutral-300: #bdc2cc;
+  --pm-neutral-400: #8f96a3;
+  --pm-neutral-500: #646b79;
+  --pm-neutral-600: #474d5b;
+  --pm-neutral-700: #323642;
+  --pm-neutral-800: #1f222b;
+  --pm-neutral-900: #12141a;
+  --pm-neutral-950: #08090d;
 
-  /* Semantic Surface - Light Mode */
-  --pm-background: var(--pm-neutral-50);
+  /* Sidebar background (macOS vibrant-ish, Windows subtle gray) */
+  --pm-sidebar-bg: #eef0f4;
+  --pm-titlebar-bg: #e6e8ec;
+  --pm-titlebar-bg-inactive: #f0f1f3;
+
+  /* Semantic Surface - Light Mode (native app) */
+  --pm-background: var(--pm-neutral-100);
   --pm-surface: var(--pm-neutral-0);
-  --pm-surface-2: var(--pm-neutral-100);
-  --pm-surface-3: var(--pm-neutral-200);
+  --pm-surface-2: var(--pm-neutral-50);
+  --pm-surface-3: var(--pm-neutral-100);
 
   /* Text */
   --pm-ink: var(--pm-neutral-900);
   --pm-ink-2: var(--pm-neutral-600);
   --pm-ink-3: var(--pm-neutral-400);
 
-  /* Borders & Lines */
+  /* Borders & Lines (hairlines for native feel) */
   --pm-line: var(--pm-neutral-200);
+  --pm-line-strong: var(--pm-neutral-300);
   --pm-border: 1px solid var(--pm-line);
 
   /* Brand */
   --pm-primary: var(--pm-brand-600);
   --pm-primary-hover: var(--pm-brand-700);
+  --pm-primary-active: var(--pm-brand-800);
   --pm-primary-ink: #ffffff;
   --pm-primary-soft: var(--pm-brand-50);
 
   /* State Colors */
-  --pm-state-success: #10b981;
-  --pm-state-success-bg: #ecfdf5;
-  --pm-state-warning: #f59e0b;
-  --pm-state-warning-bg: #fffbeb;
-  --pm-state-error: #ef4444;
-  --pm-state-error-bg: #fef2f2;
-  --pm-state-info: var(--pm-brand-500);
+  --pm-state-success: #2f9e64;
+  --pm-state-success-bg: #e9f7f0;
+  --pm-state-warning: #c57a12;
+  --pm-state-warning-bg: #fdf5e4;
+  --pm-state-error: #d93434;
+  --pm-state-error-bg: #fcebeb;
+  --pm-state-info: var(--pm-brand-600);
   --pm-state-info-bg: var(--pm-brand-50);
 
-  /* Spacing (8pt grid) */
-  --pm-s-1: 4px;
-  --pm-s-2: 8px;
-  --pm-s-3: 12px;
-  --pm-s-4: 16px;
-  --pm-s-5: 24px;
-  --pm-s-6: 32px;
-  --pm-s-7: 48px;
-  --pm-s-8: 64px;
+  /* Category colors for favicon placeholders */
+  --pm-cat-dev: #24292f;
+  --pm-cat-google: #4285f4;
+  --pm-cat-social: #07c160;
+  --pm-cat-cloud: #ff6a00;
+  --pm-cat-apple: #1d1d1f;
+  --pm-cat-bank: #c8102e;
+  --pm-cat-shop: #e1251b;
+  --pm-cat-design: #a259ff;
+  --pm-cat-mail: #0067b8;
+  --pm-cat-aws: #ff9900;
+  --pm-cat-sync-webdav: #2684ff;
+  --pm-cat-sync-git: #f05032;
 
-  /* Radius - restrained scale */
-  --pm-r-xs: 4px;
-  --pm-r-sm: 6px;
-  --pm-r-md: 8px;
-  --pm-r-lg: 12px;
+  /* Spacing (compact native desktop scale, 4pt base) */
+  --pm-s-0: 2px;
+  --pm-s-1: 4px;
+  --pm-s-2: 6px;
+  --pm-s-3: 8px;
+  --pm-s-4: 12px;
+  --pm-s-5: 16px;
+  --pm-s-6: 20px;
+  --pm-s-7: 24px;
+  --pm-s-8: 32px;
+
+  /* Radius - native app scale (smaller, more restrained) */
+  --pm-r-xs: 3px;
+  --pm-r-sm: 4px;
+  --pm-r-md: 6px;
+  --pm-r-lg: 8px;
+  --pm-r-xl: 10px;
   --pm-r-pill: 999px;
 
-  /* Shadows */
-  --pm-shadow-1: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 1px rgba(15, 23, 42, 0.03);
-  --pm-shadow-2: 0 4px 12px -2px rgba(15, 23, 42, 0.12);
-  --pm-shadow-3: 0 20px 40px -12px rgba(15, 23, 42, 0.2);
+  /* Native control heights */
+  --pm-control-height: 28px;
+  --pm-control-height-sm: 24px;
+  --pm-control-height-lg: 32px;
+  --pm-list-item-height: 36px;
+  --pm-list-item-height-sm: 28px;
+  --pm-titlebar-height: 38px;
+  --pm-sidebar-width: 200px;
+  --pm-listpane-width: 300px;
+
+  /* Shadows - very subtle for native feel (mostly no shadows, use borders) */
+  --pm-shadow-1: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --pm-shadow-2: 0 2px 8px rgba(15, 23, 42, 0.10);
+  --pm-shadow-3: 0 8px 24px rgba(15, 23, 42, 0.18);
+  --pm-shadow-window: 0 0 0 1px rgba(0,0,0,0.08), 0 12px 40px rgba(0,0,0,0.20);
 
   /* Semantic Aliases for head-contract script */
-  --pm-background: var(--pm-neutral-50);
+  --pm-background: var(--pm-neutral-100);
   --pm-foreground: var(--pm-neutral-900);
   --pm-card: var(--pm-neutral-0);
   --pm-card-foreground: var(--pm-neutral-900);
@@ -105,77 +147,103 @@
   --pm-border: var(--pm-neutral-200);
   --pm-input: var(--pm-neutral-200);
   --pm-ring: var(--pm-brand-600);
-  --pm-radius-small: 6px;
-  --pm-radius-medium: 8px;
-  --pm-radius-large: 12px;
+  --pm-radius-small: 4px;
+  --pm-radius-medium: 6px;
+  --pm-radius-large: 8px;
   --pm-radius-full: 9999px;
 }
 
 /* Dark Mode */
 .dark {
   --pm-background: var(--pm-neutral-950);
-  --pm-surface: var(--pm-neutral-900);
+  --pm-surface: var(--pm-neutral-800);
   --pm-surface-2: var(--pm-neutral-800);
   --pm-surface-3: var(--pm-neutral-700);
+
+  --pm-sidebar-bg: #1a1d25;
+  --pm-titlebar-bg: #16181e;
+  --pm-titlebar-bg-inactive: #14161b;
 
   --pm-ink: var(--pm-neutral-50);
   --pm-ink-2: var(--pm-neutral-400);
   --pm-ink-3: var(--pm-neutral-600);
 
-  --pm-line: var(--pm-neutral-800);
+  --pm-line: var(--pm-neutral-700);
+  --pm-line-strong: var(--pm-neutral-600);
 
   --pm-primary: var(--pm-brand-500);
   --pm-primary-hover: var(--pm-brand-400);
+  --pm-primary-active: var(--pm-brand-600);
   --pm-primary-ink: #ffffff;
-  --pm-primary-soft: rgba(59, 130, 246, 0.1);
+  --pm-primary-soft: rgba(59, 108, 246, 0.15);
 
-  --pm-state-success-bg: rgba(16, 185, 129, 0.1);
-  --pm-state-warning-bg: rgba(245, 158, 11, 0.1);
-  --pm-state-error-bg: rgba(239, 68, 68, 0.1);
-  --pm-state-info-bg: rgba(59, 130, 246, 0.1);
+  --pm-selection-mac: #0a84ff;
+  --pm-selection-win: #1a3a5c;
+  --pm-selection-win-ink: #bbdcff;
+
+  --pm-state-success-bg: rgba(47, 158, 100, 0.15);
+  --pm-state-warning-bg: rgba(197, 122, 18, 0.15);
+  --pm-state-error-bg: rgba(217, 52, 52, 0.15);
+  --pm-state-info-bg: rgba(59, 108, 246, 0.15);
 
   --pm-background: var(--pm-neutral-950);
   --pm-foreground: var(--pm-neutral-50);
-  --pm-card: var(--pm-neutral-900);
+  --pm-card: var(--pm-neutral-800);
   --pm-card-foreground: var(--pm-neutral-50);
-  --pm-popover: var(--pm-neutral-900);
+  --pm-popover: var(--pm-neutral-800);
   --pm-popover-foreground: var(--pm-neutral-50);
-  --pm-secondary: var(--pm-neutral-800);
+  --pm-secondary: var(--pm-neutral-700);
   --pm-secondary-foreground: var(--pm-neutral-50);
   --pm-muted: var(--pm-neutral-800);
   --pm-muted-foreground: var(--pm-neutral-400);
-  --pm-accent: var(--pm-neutral-800);
+  --pm-accent: var(--pm-neutral-700);
   --pm-accent-foreground: var(--pm-neutral-50);
-  --pm-border: var(--pm-neutral-800);
-  --pm-input: var(--pm-neutral-800);
+  --pm-border: var(--pm-neutral-700);
+  --pm-input: var(--pm-neutral-700);
   --pm-ring: var(--pm-brand-500);
 
   --pm-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --pm-shadow-2: 0 4px 12px -2px rgba(0, 0, 0, 0.4);
-  --pm-shadow-3: 0 20px 40px -12px rgba(0, 0, 0, 0.5);
+  --pm-shadow-2: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --pm-shadow-3: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --pm-shadow-window: 0 0 0 0.5px rgba(255,255,255,0.08), 0 12px 40px rgba(0,0,0,0.5);
 }
 
-/* ===== Typography System ===== */
+/* ===== Typography System — Native System Font Stack ===== */
 :root {
-  --pm-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  --pm-font-mono: 'SF Mono', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+  --pm-font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', 'SF Pro Text', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  --pm-font-mono: 'SF Mono', 'Cascadia Code', 'Consolas', 'JetBrains Mono', monospace;
+  --pm-font-size-xs: 11px;
+  --pm-font-size-sm: 12px;
+  --pm-font-size-base: 13px;
+  --pm-font-size-md: 14px;
+  --pm-font-size-lg: 17px;
+  --pm-font-size-xl: 22px;
+  --pm-line-height-tight: 1.3;
+  --pm-line-height-normal: 1.45;
 }
 
 html {
   font-family: var(--pm-font-sans);
+  font-size: var(--pm-font-size-base);
+  line-height: var(--pm-line-height-normal);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 /* ===== Utility Classes ===== */
 .pm-surface { background: var(--pm-surface); }
 .pm-surface-2 { background: var(--pm-surface-2); }
+.pm-sidebar-bg { background: var(--pm-sidebar-bg); }
+.pm-titlebar-bg { background: var(--pm-titlebar-bg); }
 .pm-bg { background: var(--pm-background); }
 .pm-border { border: var(--pm-border); }
+.pm-border-b { border-bottom: var(--pm-border); }
+.pm-border-r { border-right: var(--pm-border); }
+.pm-radius-sm { border-radius: var(--pm-r-sm); }
 .pm-radius-md { border-radius: var(--pm-r-md); }
 .pm-radius-lg { border-radius: var(--pm-r-lg); }
-.pm-shadow-1 { box-shadow: var(--pm-shadow-1); }
-.pm-shadow-2 { box-shadow: var(--pm-shadow-2); }
+.pm-shadow-window { box-shadow: var(--pm-shadow-window); }
 
 /* Typography utilities */
 .pm-text-ink { color: var(--pm-ink); }
@@ -183,13 +251,295 @@ html {
 .pm-text-ink-3 { color: var(--pm-ink-3); }
 .pm-text-primary { color: var(--pm-primary); }
 .pm-text-mono { font-family: var(--pm-font-mono); }
+.pm-text-xs { font-size: var(--pm-font-size-xs); }
+.pm-text-sm { font-size: var(--pm-font-size-sm); }
+.pm-text-base { font-size: var(--pm-font-size-base); }
+.pm-text-md { font-size: var(--pm-font-size-md); }
+.pm-text-lg { font-size: var(--pm-font-size-lg); }
+.pm-text-xl { font-size: var(--pm-font-size-xl); }
+.pm-font-medium { font-weight: 500; }
+.pm-font-semibold { font-weight: 600; }
 
-/* Custom scrollbar for app feel */
-.pm-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+/* Custom scrollbar — thin native-style */
+.pm-scroll::-webkit-scrollbar { width: 10px; height: 10px; }
 .pm-scroll::-webkit-scrollbar-track { background: transparent; }
-.pm-scroll::-webkit-scrollbar-thumb { background: var(--pm-neutral-300); border-radius: 4px; }
-.dark .pm-scroll::-webkit-scrollbar-thumb { background: var(--pm-neutral-700); }
-.pm-scroll::-webkit-scrollbar-thumb:hover { background: var(--pm-neutral-400); }
+.pm-scroll::-webkit-scrollbar-thumb {
+  background: rgba(0,0,0,0.18);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  border-radius: 10px;
+}
+.pm-scroll::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.30); background-clip: padding-box; border: 2px solid transparent; }
+.dark .pm-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.20); background-clip: padding-box; border: 2px solid transparent; }
+.dark .pm-scroll::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.30); background-clip: padding-box; border: 2px solid transparent; }
+
+/* Native-style focus ring */
+.pm-focus-ring:focus-visible {
+  outline: 2px solid var(--pm-primary);
+  outline-offset: 1px;
+}
+
+/* Native control button base */
+.pm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pm-s-2);
+  height: var(--pm-control-height);
+  padding: 0 var(--pm-s-4);
+  font-size: var(--pm-font-size-sm);
+  font-weight: 500;
+  border-radius: var(--pm-r-sm);
+  border: 1px solid transparent;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+  cursor: default;
+  user-select: none;
+  white-space: nowrap;
+}
+.pm-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.pm-btn-primary {
+  background: var(--pm-primary);
+  color: var(--pm-primary-ink);
+}
+.pm-btn-primary:hover:not(:disabled) { background: var(--pm-primary-hover); }
+.pm-btn-primary:active:not(:disabled) { background: var(--pm-primary-active); }
+.pm-btn-secondary {
+  background: var(--pm-surface);
+  color: var(--pm-ink);
+  border-color: var(--pm-line-strong);
+}
+.pm-btn-secondary:hover:not(:disabled) { background: var(--pm-surface-2); }
+.pm-btn-ghost {
+  background: transparent;
+  color: var(--pm-ink-2);
+}
+.pm-btn-ghost:hover:not(:disabled) { background: rgba(0,0,0,0.06); color: var(--pm-ink); }
+.dark .pm-btn-ghost:hover:not(:disabled) { background: rgba(255,255,255,0.08); }
+
+/* Native input */
+.pm-input {
+  height: var(--pm-control-height);
+  padding: 0 var(--pm-s-3);
+  font-size: var(--pm-font-size-sm);
+  border: 1px solid var(--pm-line-strong);
+  border-radius: var(--pm-r-sm);
+  background: var(--pm-surface);
+  color: var(--pm-ink);
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+  width: 100%;
+  font-family: inherit;
+}
+.pm-input::placeholder { color: var(--pm-ink-3); }
+.pm-input:focus {
+  outline: none;
+  border-color: var(--pm-primary);
+  box-shadow: 0 0 0 3px rgba(37, 80, 228, 0.15);
+}
+
+/* Sidebar nav item */
+.pm-nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--pm-s-3);
+  height: var(--pm-list-item-height-sm);
+  padding: 0 var(--pm-s-3);
+  margin: 0 var(--pm-s-1);
+  border-radius: var(--pm-r-sm);
+  font-size: var(--pm-font-size-sm);
+  color: var(--pm-ink);
+  cursor: default;
+  user-select: none;
+  width: calc(100% - 8px);
+  transition: background 100ms ease;
+}
+.pm-nav-item:hover { background: rgba(0,0,0,0.05); }
+.dark .pm-nav-item:hover { background: rgba(255,255,255,0.06); }
+.pm-nav-item.is-active {
+  background: var(--pm-selection-mac);
+  color: #fff;
+}
+.pm-nav-item.is-active svg { color: #fff; }
+.pm-nav-item .nav-count {
+  margin-left: auto;
+  font-size: var(--pm-font-size-xs);
+  color: var(--pm-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.pm-nav-item.is-active .nav-count { color: rgba(255,255,255,0.8); }
+
+/* Windows-style selection alternative (default macOS style above) */
+.pm-nav-item.win-style.is-active {
+  background: var(--pm-selection-win);
+  color: var(--pm-selection-win-ink);
+}
+.pm-nav-item.win-style.is-active .nav-count { color: var(--pm-selection-win-ink); }
+
+/* Password list item */
+.pm-list-row {
+  display: flex;
+  align-items: center;
+  gap: var(--pm-s-3);
+  height: 44px;
+  padding: 0 var(--pm-s-4);
+  cursor: default;
+  user-select: none;
+  position: relative;
+}
+.pm-list-row:hover { background: var(--pm-surface-2); }
+.pm-list-row.is-selected {
+  background: var(--pm-primary-soft);
+}
+.pm-list-row.is-selected::after {
+  content: '';
+  position: absolute;
+  left: 0; top: 4px; bottom: 4px;
+  width: 3px;
+  background: var(--pm-primary);
+  border-radius: 0 2px 2px 0;
+}
+
+/* Favicon dot */
+.pm-favicon {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--pm-r-xs);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+/* Section header label */
+.pm-section-label {
+  font-size: var(--pm-font-size-xs);
+  font-weight: 600;
+  color: var(--pm-ink-3);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: var(--pm-s-3) var(--pm-s-4) var(--pm-s-1);
+}
+
+/* Hairline divider */
+.pm-hairline {
+  height: 1px;
+  background: var(--pm-line);
+  margin: 0;
+}
+.pm-hairline-pad {
+  height: 1px;
+  background: var(--pm-line);
+  margin: var(--pm-s-2) var(--pm-s-4);
+}
+
+/* Icon button */
+.pm-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--pm-r-sm);
+  color: var(--pm-ink-2);
+  cursor: default;
+  user-select: none;
+  transition: background 100ms ease;
+}
+.pm-icon-btn:hover { background: rgba(0,0,0,0.06); color: var(--pm-ink); }
+.dark .pm-icon-btn:hover { background: rgba(255,255,255,0.08); }
+.pm-icon-btn-sm { width: 22px; height: 22px; }
+
+/* Traffic light (macOS) */
+.traffic-light {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  cursor: default;
+  flex-shrink: 0;
+  border: none;
+  padding: 0;
+}
+.traffic-close { background: #ff5f57; }
+.traffic-min { background: #febc2e; }
+.traffic-max { background: #28c840; }
+
+/* Tag/chip */
+.pm-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  font-size: 11px;
+  border-radius: var(--pm-r-xs);
+  background: var(--pm-surface-2);
+  color: var(--pm-ink-2);
+  font-weight: 500;
+}
+
+/* Segmented control */
+.pm-segmented {
+  display: inline-flex;
+  background: var(--pm-surface-2);
+  border-radius: var(--pm-r-sm);
+  padding: 2px;
+  gap: 0;
+}
+.pm-segmented button {
+  padding: 3px 10px;
+  font-size: var(--pm-font-size-xs);
+  border-radius: 3px;
+  color: var(--pm-ink-2);
+  background: transparent;
+  border: none;
+  cursor: default;
+  font-weight: 500;
+}
+.pm-segmented button.is-active {
+  background: var(--pm-surface);
+  color: var(--pm-ink);
+  box-shadow: var(--pm-shadow-1);
+}
+
+/* Checkbox native style */
+.pm-checkbox {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--pm-primary);
+  cursor: default;
+}
+
+/* Form field row (for settings) */
+.pm-form-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--pm-s-3) 0;
+  gap: var(--pm-s-5);
+  min-height: 32px;
+}
+.pm-form-row + .pm-form-row { border-top: 1px solid var(--pm-line); }
+.pm-form-label {
+  flex: 0 0 auto;
+  font-size: var(--pm-font-size-sm);
+  color: var(--pm-ink);
+}
+.pm-form-hint {
+  font-size: var(--pm-font-size-xs);
+  color: var(--pm-ink-3);
+  margin-top: 2px;
+}
+.pm-form-control {
+  flex: 1;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--pm-s-2);
+  min-width: 0;
+}
+.pm-form-control .pm-input { max-width: 320px; }
 
     </style>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.1/dist/index.global.js"></script>
@@ -321,389 +671,374 @@ html {
     </style>
 </head>
 <body>
-    <div class="app-shell" data-viewport-mode="app-shell">
+    <div class="app-window" data-viewport-mode="app-shell">
+
       <!-- ===== Title Bar ===== -->
-      <div class="title-bar">
-        <div class="title-bar-left">
-          <div class="traffic-lights">
-            <button class="traffic-light tl-close" aria-label="关闭"></button>
-            <button class="traffic-light tl-min" aria-label="最小化"></button>
-            <button class="traffic-light tl-max" aria-label="最大化"></button>
-          </div>
+      <div class="app-titlebar">
+        <!-- Traffic lights -->
+        <div class="tb-traffic">
+          <button class="traffic-light traffic-close" aria-label="关闭"></button>
+          <button class="traffic-light traffic-min" aria-label="最小化"></button>
+          <button class="traffic-light traffic-max" aria-label="最大化"></button>
         </div>
-        <div class="title-bar-center">SecureVault</div>
-        <div class="title-bar-right">
-          <button class="title-btn" data-dom-id="nav-lock" id="nav-lock" title="锁定密码库" aria-label="锁定">
+
+        <!-- Search (in titlebar, native style) -->
+        <div class="tb-search">
+          <i data-lucide="search" style="width:14px;height:14px;color:var(--pm-ink-3);"></i>
+          <input type="text" placeholder="搜索" aria-label="搜索">
+        </div>
+
+        <!-- Centered title -->
+        <div class="tb-title">SecureVault</div>
+
+        <!-- Right toolbar -->
+        <div class="tb-actions">
+          <button class="pm-icon-btn pm-icon-btn-sm" title="新建条目" aria-label="新建条目">
+            <i data-lucide="plus"></i>
+          </button>
+          <button class="pm-icon-btn pm-icon-btn-sm" title="立即同步" aria-label="立即同步">
+            <i data-lucide="refresh-cw"></i>
+          </button>
+          <button class="pm-icon-btn pm-icon-btn-sm" id="nav-settings" data-dom-id="nav-settings" title="设置" aria-label="设置">
+            <i data-lucide="settings"></i>
+          </button>
+          <button class="pm-icon-btn pm-icon-btn-sm" id="nav-lock" data-dom-id="nav-lock" title="锁定密码库" aria-label="锁定">
             <i data-lucide="lock"></i>
-          </button>
-          <button class="title-btn" title="最小化" aria-label="最小化">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          </button>
-          <button class="title-btn" title="最大化" aria-label="最大化">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
-          </button>
-          <button class="title-btn" title="关闭" aria-label="关闭">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           </button>
         </div>
       </div>
 
-      <!-- ===== Workspace (three columns) ===== -->
-      <div class="workspace">
+      <!-- ===== Three Column Body ===== -->
+      <div class="app-body">
 
         <!-- ===== Sidebar ===== -->
         <aside class="sidebar">
-          <div class="sidebar-header">
-            <div class="sidebar-logo">
-              <i data-lucide="shield-check"></i>
-            </div>
-            <span class="sidebar-title">SecureVault</span>
-          </div>
-          <div class="sidebar-search">
-            <div class="search-box">
-              <i data-lucide="search"></i>
-              <input type="text" placeholder="搜索...">
-            </div>
-          </div>
-          <nav class="sidebar-nav pm-scroll">
-            <div class="nav-section-label">密码库</div>
-            <button class="nav-item selected">
-              <i data-lucide="home"></i>
-              <span>所有项目</span>
-              <span class="nav-badge">127</span>
-            </button>
-            <button class="nav-item">
-              <i data-lucide="star"></i>
-              <span>收藏夹</span>
-              <span class="nav-badge">8</span>
+          <div class="sidebar-scroll pm-scroll">
+            <!-- New entry button -->
+            <button class="sidebar-new-btn">
+              <i data-lucide="plus"></i>
+              <span>新建条目</span>
             </button>
 
-            <div class="nav-section-label">类别</div>
-            <button class="nav-item">
-              <i data-lucide="log-in"></i>
-              <span>登录</span>
-              <span class="nav-badge">108</span>
-            </button>
-            <button class="nav-item">
-              <i data-lucide="credit-card"></i>
-              <span>信用卡</span>
-              <span class="nav-badge">6</span>
-            </button>
-            <button class="nav-item">
-              <i data-lucide="user"></i>
-              <span>身份</span>
-              <span class="nav-badge">4</span>
-            </button>
-            <button class="nav-item">
-              <i data-lucide="file-text"></i>
-              <span>安全笔记</span>
-              <span class="nav-badge">9</span>
-            </button>
+            <nav class="sidebar-nav-section">
+              <button class="pm-nav-item is-active">
+                <i data-lucide="home"></i>
+                <span>所有条目</span>
+              </button>
+              <button class="pm-nav-item">
+                <i data-lucide="star"></i>
+                <span>收藏夹</span>
+              </button>
+              <button class="pm-nav-item">
+                <i data-lucide="clock"></i>
+                <span>最近使用</span>
+              </button>
+              <button class="pm-nav-item">
+                <i data-lucide="key-round"></i>
+                <span>密码生成器</span>
+              </button>
+              <button class="pm-nav-item" id="nav-totp" data-dom-id="nav-totp" title="验证码">
+                <i data-lucide="clock-3"></i>
+                <span>验证码</span>
+                <span class="nav-count">8</span>
+              </button>
+              <button class="pm-nav-item" id="nav-sms" data-dom-id="nav-sms" title="短信验证码">
+                <i data-lucide="message-square"></i>
+                <span>短信验证码</span>
+                <span class="nav-count" style="background:var(--pm-state-error-bg);color:var(--pm-state-error);border-radius:var(--pm-r-pill);padding:1px 6px;font-size:10px;font-weight:600;">1</span>
+              </button>
+              <button class="pm-nav-item" id="nav-security" data-dom-id="nav-security" title="安全中心">
+                <i data-lucide="shield-check"></i>
+                <span>安全中心</span>
+                <span class="nav-count" style="background:var(--pm-state-warning-bg);color:var(--pm-state-warning);border-radius:var(--pm-r-pill);padding:1px 6px;font-size:10px;font-weight:600;">5</span>
+              </button>
+            </nav>
 
-            <div class="nav-section-label">工具</div>
-            <button class="nav-item">
-              <i data-lucide="key"></i>
-              <span>密码生成器</span>
-            </button>
-            <button class="nav-item">
-              <i data-lucide="trash-2"></i>
-              <span>垃圾箱</span>
-              <span class="nav-badge">3</span>
-            </button>
-          </nav>
+            <div class="pm-hairline" style="margin:6px 8px;"></div>
+
+            <nav class="sidebar-nav-section">
+              <button class="pm-nav-item">
+                <i data-lucide="log-in"></i>
+                <span>登录</span>
+              </button>
+              <button class="pm-nav-item">
+                <i data-lucide="credit-card"></i>
+                <span>信用卡</span>
+              </button>
+              <button class="pm-nav-item">
+                <i data-lucide="user-round"></i>
+                <span>身份信息</span>
+              </button>
+              <button class="pm-nav-item">
+                <i data-lucide="file-text"></i>
+                <span>安全笔记</span>
+              </button>
+              <button class="pm-nav-item">
+                <i data-lucide="paperclip"></i>
+                <span>附件</span>
+              </button>
+            </nav>
+
+            <div class="pm-hairline" style="margin:6px 8px;"></div>
+
+            <nav class="sidebar-nav-section">
+              <button class="pm-nav-item">
+                <i data-lucide="tag"></i>
+                <span>标签</span>
+              </button>
+              <button class="pm-nav-item">
+                <i data-lucide="trash-2"></i>
+                <span>回收站</span>
+              </button>
+            </nav>
+          </div>
+
+          <!-- Sidebar footer: vault file + sync status (NOT user info) -->
           <div class="sidebar-footer">
-            <div class="user-avatar">Z</div>
-            <div class="user-info">
-              <div class="user-name">张明</div>
-              <div class="user-email">zhangming@company.com</div>
+            <div class="vault-file-row">
+              <i data-lucide="lock" style="width:14px;height:14px;color:var(--pm-ink-3);"></i>
+              <span class="pm-text-xs pm-text-mono pm-text-ink-2">default.vault</span>
             </div>
-            <button class="icon-btn" title="设置" aria-label="设置">
-              <i data-lucide="settings"></i>
-            </button>
+            <div class="vault-sync-row">
+              <i data-lucide="cloud" style="width:12px;height:12px;color:var(--pm-ink-3);"></i>
+              <span class="sync-dot"></span>
+              <span class="pm-text-xs pm-text-ink-3">坚果云 · 3分钟前</span>
+            </div>
           </div>
         </aside>
 
         <!-- ===== List Pane ===== -->
         <section class="list-pane">
-          <div class="list-header">
-            <div class="search-box">
-              <i data-lucide="search"></i>
-              <input type="text" placeholder="搜索密码库...">
+          <!-- List header: title + count + sort -->
+          <div class="list-header-row">
+            <div class="list-title-group">
+              <span class="list-title">所有条目</span>
+            </div>
+            <div class="list-header-right">
+              <span class="list-count-badge">47</span>
+              <button class="pm-icon-btn pm-icon-btn-sm" title="排序" aria-label="排序">
+                <i data-lucide="arrow-up-down"></i>
+              </button>
             </div>
           </div>
-          <div class="list-category-bar">
-            <div>
-              <span class="list-category-title">所有项目</span>
-              <span class="list-category-count">127 个条目</span>
+
+          <!-- Segmented filter -->
+          <div class="list-filter-bar">
+            <div class="pm-segmented">
+              <button class="is-active">全部</button>
+              <button>收藏</button>
+              <button>最近</button>
             </div>
-            <button class="list-add-btn" title="新建项目" aria-label="新建项目">
-              <i data-lucide="plus"></i>
-            </button>
           </div>
+
+          <!-- Password list -->
           <div class="list-items pm-scroll overflow-y-auto" data-scroll-region="primary">
             <!-- GitHub - selected -->
-            <button class="list-item selected" data-entry="github">
-              <div class="favicon" style="background: #24292e;">G</div>
-              <div class="list-item-content">
-                <div class="list-item-top">
-                  <span class="list-item-name">GitHub</span>
-                </div>
-                <div class="list-item-sub">zhangming.dev@gmail.com</div>
+            <button class="pm-list-row is-selected" data-entry="github">
+              <div class="pm-favicon" style="background:var(--pm-cat-dev);">G</div>
+              <div class="row-text">
+                <div class="row-name">GitHub</div>
+                <div class="row-sub">user@example.com</div>
               </div>
-              <div class="list-item-meta">
-                <button class="star-btn filled" aria-label="取消收藏">
-                  <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="0"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                </button>
-                <span class="list-item-time">2小时前</span>
-              </div>
+              <i data-lucide="star" class="row-star is-filled" style="width:14px;height:14px;fill:currentColor;"></i>
             </button>
 
             <!-- Google -->
-            <button class="list-item" data-entry="google">
-              <div class="favicon" style="background: #4285f4;">G</div>
-              <div class="list-item-content">
-                <div class="list-item-top">
-                  <span class="list-item-name">Google 账户</span>
-                </div>
-                <div class="list-item-sub">zhangming.dev@gmail.com</div>
+            <button class="pm-list-row" data-entry="google">
+              <div class="pm-favicon" style="background:var(--pm-cat-google);">G</div>
+              <div class="row-text">
+                <div class="row-name">Google</div>
+                <div class="row-sub">user@gmail.com</div>
               </div>
-              <div class="list-item-meta">
-                <button class="star-btn" aria-label="收藏">
-                  <i data-lucide="star"></i>
-                </button>
-                <span class="list-item-time">昨天</span>
-              </div>
+              <i data-lucide="star" class="row-star" style="width:14px;height:14px;"></i>
             </button>
 
-            <!-- 微信开发者平台 -->
-            <button class="list-item" data-entry="wechat">
-              <div class="favicon" style="background: #07c160;">微</div>
-              <div class="list-item-content">
-                <div class="list-item-top">
-                  <span class="list-item-name">微信开发者平台</span>
-                </div>
-                <div class="list-item-sub">dev@company.com</div>
+            <!-- 微信开放平台 -->
+            <button class="pm-list-row" data-entry="wechat">
+              <div class="pm-favicon" style="background:var(--pm-cat-social);">微</div>
+              <div class="row-text">
+                <div class="row-name">微信开放平台</div>
+                <div class="row-sub">dev@company.com</div>
               </div>
-              <div class="list-item-meta">
-                <button class="star-btn" aria-label="收藏">
-                  <i data-lucide="star"></i>
-                </button>
-                <span class="list-item-time">3天前</span>
-              </div>
+              <i data-lucide="star" class="row-star" style="width:14px;height:14px;"></i>
             </button>
 
             <!-- 阿里云 -->
-            <button class="list-item" data-entry="aliyun">
-              <div class="favicon" style="background: #ff6a00;">阿</div>
-              <div class="list-item-content">
-                <div class="list-item-top">
-                  <span class="list-item-name">阿里云</span>
-                </div>
-                <div class="list-item-sub">admin@company.com</div>
+            <button class="pm-list-row" data-entry="aliyun">
+              <div class="pm-favicon" style="background:var(--pm-cat-cloud);">阿</div>
+              <div class="row-text">
+                <div class="row-name">阿里云</div>
+                <div class="row-sub">admin@company.com</div>
               </div>
-              <div class="list-item-meta">
-                <button class="star-btn filled" aria-label="取消收藏">
-                  <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="0"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                </button>
-                <span class="list-item-time">5天前</span>
-              </div>
+              <i data-lucide="star" class="row-star is-filled" style="width:14px;height:14px;fill:currentColor;"></i>
             </button>
 
             <!-- Apple ID -->
-            <button class="list-item" data-entry="apple">
-              <div class="favicon" style="background: #1d1d1f;">A</div>
-              <div class="list-item-content">
-                <div class="list-item-top">
-                  <span class="list-item-name">Apple ID</span>
-                </div>
-                <div class="list-item-sub">zhangming@icloud.com</div>
+            <button class="pm-list-row" data-entry="apple">
+              <div class="pm-favicon" style="background:var(--pm-cat-apple);">A</div>
+              <div class="row-text">
+                <div class="row-name">Apple ID</div>
+                <div class="row-sub">user@icloud.com</div>
               </div>
-              <div class="list-item-meta">
-                <button class="star-btn" aria-label="收藏">
-                  <i data-lucide="star"></i>
-                </button>
-                <span class="list-item-time">1周前</span>
-              </div>
+              <i data-lucide="star" class="row-star" style="width:14px;height:14px;"></i>
             </button>
 
             <!-- 招商银行 -->
-            <button class="list-item" data-entry="cmb">
-              <div class="favicon" style="background: #d81e06;">招</div>
-              <div class="list-item-content">
-                <div class="list-item-top">
-                  <span class="list-item-name">招商银行</span>
-                </div>
-                <div class="list-item-sub">储蓄卡 **** 8826</div>
+            <button class="pm-list-row" data-entry="cmb">
+              <div class="pm-favicon" style="background:var(--pm-cat-bank);">招</div>
+              <div class="row-text">
+                <div class="row-name">招商银行</div>
+                <div class="row-sub">储蓄卡 **** 8826</div>
               </div>
-              <div class="list-item-meta">
-                <button class="star-btn" aria-label="收藏">
-                  <i data-lucide="star"></i>
-                </button>
-                <span class="list-item-time">2周前</span>
-              </div>
+              <i data-lucide="star" class="row-star" style="width:14px;height:14px;"></i>
             </button>
 
             <!-- 京东 -->
-            <button class="list-item" data-entry="jd">
-              <div class="favicon" style="background: #e1251b;">京</div>
-              <div class="list-item-content">
-                <div class="list-item-top">
-                  <span class="list-item-name">京东</span>
-                </div>
-                <div class="list-item-sub">138****6688</div>
+            <button class="pm-list-row" data-entry="jd">
+              <div class="pm-favicon" style="background:var(--pm-cat-shop);">京</div>
+              <div class="row-text">
+                <div class="row-name">京东</div>
+                <div class="row-sub">138****6688</div>
               </div>
-              <div class="list-item-meta">
-                <button class="star-btn" aria-label="收藏">
-                  <i data-lucide="star"></i>
-                </button>
-                <span class="list-item-time">3周前</span>
-              </div>
+              <i data-lucide="star" class="row-star" style="width:14px;height:14px;"></i>
             </button>
 
             <!-- Figma -->
-            <button class="list-item" data-entry="figma">
-              <div class="favicon" style="background: #a259ff;">F</div>
-              <div class="list-item-content">
-                <div class="list-item-top">
-                  <span class="list-item-name">Figma</span>
-                </div>
-                <div class="list-item-sub">design@company.com</div>
+            <button class="pm-list-row" data-entry="figma">
+              <div class="pm-favicon" style="background:var(--pm-cat-design);">F</div>
+              <div class="row-text">
+                <div class="row-name">Figma</div>
+                <div class="row-sub">design@company.com</div>
               </div>
-              <div class="list-item-meta">
-                <button class="star-btn filled" aria-label="取消收藏">
-                  <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="0"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                </button>
-                <span class="list-item-time">1个月前</span>
-              </div>
+              <i data-lucide="star" class="row-star is-filled" style="width:14px;height:14px;fill:currentColor;"></i>
             </button>
 
             <!-- 公司邮箱 -->
-            <button class="list-item" data-entry="mail">
-              <div class="favicon" style="background: #2563eb;">邮</div>
-              <div class="list-item-content">
-                <div class="list-item-top">
-                  <span class="list-item-name">公司邮箱</span>
-                </div>
-                <div class="list-item-sub">zhangming@company.com</div>
+            <button class="pm-list-row" data-entry="mail">
+              <div class="pm-favicon" style="background:var(--pm-cat-mail);">M</div>
+              <div class="row-text">
+                <div class="row-name">公司邮箱</div>
+                <div class="row-sub">zhangming@company.com</div>
               </div>
-              <div class="list-item-meta">
-                <button class="star-btn" aria-label="收藏">
-                  <i data-lucide="star"></i>
-                </button>
-                <span class="list-item-time">1个月前</span>
-              </div>
+              <i data-lucide="star" class="row-star" style="width:14px;height:14px;"></i>
             </button>
 
             <!-- AWS Console -->
-            <button class="list-item" data-entry="aws">
-              <div class="favicon" style="background: #ff9900;">A</div>
-              <div class="list-item-content">
-                <div class="list-item-top">
-                  <span class="list-item-name">AWS Console</span>
-                </div>
-                <div class="list-item-sub">ops@company.com</div>
+            <button class="pm-list-row" data-entry="aws">
+              <div class="pm-favicon" style="background:var(--pm-cat-aws);">A</div>
+              <div class="row-text">
+                <div class="row-name">AWS Console</div>
+                <div class="row-sub">ops@company.com</div>
               </div>
-              <div class="list-item-meta">
-                <button class="star-btn" aria-label="收藏">
-                  <i data-lucide="star"></i>
-                </button>
-                <span class="list-item-time">2个月前</span>
-              </div>
+              <i data-lucide="star" class="row-star" style="width:14px;height:14px;"></i>
             </button>
           </div>
         </section>
 
         <!-- ===== Detail Pane ===== -->
         <section class="detail-pane">
-          <div class="detail-scroll pm-scroll">
-            <!-- Detail Header -->
-            <div class="detail-header">
-              <div class="detail-favicon-lg" style="background: #24292e;">G</div>
-              <div class="detail-header-info">
-                <h1 class="detail-title">GitHub</h1>
-                <div class="detail-url-row">
-                  <a href="https://github.com" class="detail-url" target="_blank" rel="noopener">github.com</a>
-                  <button class="field-btn" title="复制网址" aria-label="复制网址">
-                    <i data-lucide="copy"></i>
-                  </button>
-                  <button class="field-btn" title="打开网站" aria-label="打开网站">
-                    <i data-lucide="external-link"></i>
-                  </button>
-                </div>
+          <!-- Detail header (104px) -->
+          <div class="detail-header">
+            <div class="favicon-lg" style="background:var(--pm-cat-dev);">G</div>
+            <div class="detail-header-info">
+              <h1>GitHub</h1>
+              <div class="detail-url-line">
+                <i data-lucide="external-link" style="width:12px;height:12px;color:var(--pm-ink-3);"></i>
+                <a href="https://github.com" target="_blank" rel="noopener">github.com</a>
               </div>
-              <div class="detail-actions-top">
-                <button class="action-btn">
-                  <i data-lucide="edit-3"></i>
-                  编辑
+              <div class="detail-action-row">
+                <button class="pm-btn pm-btn-secondary">
+                  <i data-lucide="key-round"></i>
+                  <span>复制密码</span>
+                </button>
+                <button class="pm-btn pm-btn-ghost">
+                  <i data-lucide="pencil"></i>
+                  <span>编辑</span>
+                </button>
+                <button class="pm-btn pm-btn-ghost">
+                  <i data-lucide="external-link"></i>
+                  <span>在浏览器中打开</span>
                 </button>
               </div>
             </div>
+            <button class="detail-star-btn" title="已收藏" aria-label="取消收藏">
+              <i data-lucide="star" style="width:18px;height:18px;fill:currentColor;"></i>
+            </button>
+          </div>
 
-            <!-- Login Fields -->
+          <!-- Detail scrollable content -->
+          <div class="detail-content pm-scroll overflow-y-auto" data-scroll-region="secondary" style="padding:16px 28px;">
+            <!-- Section: 登录信息 -->
             <div class="detail-section">
               <div class="detail-section-title">登录信息</div>
-              <div class="field-group">
-                <div class="field-row">
-                  <div class="field-label">用户名</div>
-                  <div class="field-value">zhangming.dev@gmail.com</div>
-                  <div class="field-actions">
-                    <button class="field-btn" title="复制用户名" aria-label="复制用户名">
-                      <i data-lucide="copy"></i>
-                    </button>
+
+              <div class="detail-field-row">
+                <div class="detail-field-label">用户名</div>
+                <div class="detail-field-value">user@example.com</div>
+                <div class="detail-field-actions">
+                  <button class="pm-icon-btn pm-icon-btn-sm" title="复制用户名" aria-label="复制用户名">
+                    <i data-lucide="copy"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div class="detail-field-row">
+                <div class="detail-field-label">密码</div>
+                <div class="detail-field-value password-dots pm-text-mono">&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;</div>
+                <div class="detail-field-actions">
+                  <button class="pm-icon-btn pm-icon-btn-sm" title="显示密码" aria-label="显示密码">
+                    <i data-lucide="eye"></i>
+                  </button>
+                  <button class="pm-icon-btn pm-icon-btn-sm" title="复制密码" aria-label="复制密码">
+                    <i data-lucide="copy"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div class="detail-field-row">
+                <div class="detail-field-label">一次性验证码</div>
+                <div class="detail-field-value" style="color:var(--pm-ink-3);">未设置</div>
+                <div class="detail-field-actions">
+                  <button class="totp-set-btn">设置</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="pm-hairline-pad"></div>
+
+            <!-- Section: 其他信息 -->
+            <div class="detail-section">
+              <div class="detail-field-row">
+                <div class="detail-field-label">标签</div>
+                <div class="detail-field-value">
+                  <div class="tag-row">
+                    <span class="pm-tag">开发</span>
+                    <span class="pm-tag">个人</span>
                   </div>
                 </div>
-                <div class="field-row">
-                  <div class="field-label">密码</div>
-                  <div class="field-value mono password-hidden" id="password-field">&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;</div>
-                  <div class="field-actions">
-                    <button class="field-btn" id="toggle-pw" title="显示密码" aria-label="显示密码">
-                      <i data-lucide="eye"></i>
-                    </button>
-                    <button class="field-btn" title="复制密码" aria-label="复制密码">
-                      <i data-lucide="copy"></i>
-                    </button>
+              </div>
+
+              <div class="detail-field-row" style="align-items:flex-start;padding-top:8px;">
+                <div class="detail-field-label" style="padding-top:2px;">备注</div>
+                <div class="detail-field-value">
+                  <div class="notes-text">
+                    已启用两步验证（TOTP），个人与工作仓库共用此账户。SSH Key 于 2024 年 3 月更新，恢复码备份在安全笔记中。注意区分 commit email 配置。
                   </div>
                 </div>
               </div>
             </div>
 
-            <!-- Tags -->
-            <div class="detail-section">
-              <div class="detail-section-title">标签</div>
-              <div class="tags-row">
-                <span class="tag">开发</span>
-                <span class="tag">工作</span>
-                <span class="tag">常用</span>
-              </div>
-            </div>
+            <div class="pm-hairline-pad"></div>
 
-            <!-- Notes -->
+            <!-- Section: 元数据 -->
             <div class="detail-section">
-              <div class="detail-section-title">备注</div>
-              <div class="notes-box">
-                已启用两步验证（TOTP）。个人与工作仓库共用账户，注意区分 commit email。SSH Key 于 2025 年 6 月更新，备份在安全笔记中。
-              </div>
-            </div>
-
-            <!-- Meta -->
-            <div class="detail-section">
-              <div class="detail-section-title">其他信息</div>
-              <div class="meta-grid">
-                <div>
-                  <div class="meta-item-label">创建时间</div>
-                  <div class="meta-item-value">2023年3月15日 14:22</div>
-                </div>
-                <div>
-                  <div class="meta-item-label">最后修改</div>
-                  <div class="meta-item-value">2026年7月27日 10:15</div>
-                </div>
-                <div>
-                  <div class="meta-item-label">密码强度</div>
-                  <div class="meta-item-value" style="color: var(--pm-state-success); font-weight: 600;">非常强</div>
-                </div>
-                <div>
-                  <div class="meta-item-label">自动填充</div>
-                  <div class="meta-item-value">已启用</div>
+              <div class="detail-field-row" style="align-items:flex-start;">
+                <div class="detail-field-label" style="padding-top:2px;">元数据</div>
+                <div class="detail-field-value">
+                  <div class="meta-line">创建于 2024年3月 · 最后修改 2天前 · 密码强度 <span style="color:var(--pm-state-success);font-weight:500;">强</span></div>
+                  <div class="strength-bar">
+                    <div class="strength-bar-fill"></div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -712,404 +1047,152 @@ html {
 
       </div>
     </div>
+
     <script>lucide.createIcons();</script>
 
     <style id="critical-layout">
-      /* ===== CRITICAL LAYOUT - No Tailwind dependency ===== */
+      /* ===== CRITICAL LAYOUT - No Tailwind dependency for three-column shell ===== */
       * { box-sizing: border-box; margin: 0; padding: 0; }
-      html, body { height: 100%; overflow: hidden; }
+      html, body { height: 100%; }
       body {
         font-family: var(--pm-font-sans);
-        background: var(--pm-background);
+        background: var(--pm-neutral-200);
         color: var(--pm-ink);
         font-size: 13px;
-        line-height: 1.5;
+        line-height: var(--pm-line-height-normal);
         -webkit-font-smoothing: antialiased;
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        padding-top: 40px;
+        min-height: 100vh;
       }
 
-      /* App shell - full viewport */
-      .app-shell {
+      /* App window - fixed size centered on desktop background */
+      .app-window {
+        width: 1180px;
+        height: 720px;
+        background: var(--pm-surface);
+        box-shadow: var(--pm-shadow-window);
+        border-radius: var(--pm-r-lg);
+        overflow: hidden;
         display: flex;
         flex-direction: column;
-        height: 100vh;
-        width: 100vw;
-        overflow: hidden;
+        margin: 0 auto;
       }
 
-      /* ===== Title Bar ===== */
-      .title-bar {
-        height: 38px;
-        min-height: 38px;
-        background: var(--pm-surface);
+      /* Titlebar */
+      .app-titlebar {
+        height: var(--pm-titlebar-height);
+        min-height: var(--pm-titlebar-height);
+        background: var(--pm-titlebar-bg);
         border-bottom: 1px solid var(--pm-line);
         display: flex;
         align-items: center;
-        justify-content: space-between;
         padding: 0 12px;
         user-select: none;
         -webkit-app-region: drag;
+        flex-shrink: 0;
       }
-      .title-bar-left, .title-bar-right {
+      .app-titlebar .tb-traffic {
         display: flex;
-        align-items: center;
         gap: 8px;
+        margin-right: 12px;
         -webkit-app-region: no-drag;
       }
-      .title-bar-center {
-        position: absolute;
-        left: 50%;
-        transform: translateX(-50%);
-        font-size: 12px;
-        font-weight: 600;
-        color: var(--pm-ink-2);
-        letter-spacing: 0.02em;
-      }
-      .traffic-lights {
-        display: flex;
-        gap: 8px;
-      }
-      .traffic-light {
-        width: 12px;
-        height: 12px;
-        border-radius: 50%;
-        border: none;
-        cursor: pointer;
-        padding: 0;
-      }
-      .tl-close { background: #ff5f57; }
-      .tl-min { background: #febc2e; }
-      .tl-max { background: #28c840; }
-      .title-btn {
-        width: 28px;
-        height: 28px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        border: none;
-        background: transparent;
-        color: var(--pm-ink-2);
-        border-radius: var(--pm-r-sm);
-        cursor: pointer;
-        transition: background 120ms ease;
-      }
-      .title-btn:hover {
-        background: var(--pm-surface-2);
-        color: var(--pm-ink);
-      }
-      .title-btn svg { width: 16px; height: 16px; }
-
-      /* ===== Main Workspace (three columns) ===== */
-      .workspace {
-        flex: 1;
-        display: flex;
-        overflow: hidden;
-        min-height: 0;
-      }
-
-      /* ===== Sidebar ===== */
-      .sidebar {
+      .app-titlebar .tb-search {
+        -webkit-app-region: no-drag;
         width: 220px;
-        min-width: 220px;
-        background: var(--pm-surface);
-        border-right: 1px solid var(--pm-line);
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
-      }
-      .sidebar-header {
-        padding: 16px 16px 12px;
-        display: flex;
-        align-items: center;
-        gap: 10px;
-      }
-      .sidebar-logo {
-        width: 28px;
-        height: 28px;
-        background: var(--pm-primary);
-        border-radius: var(--pm-r-md);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: white;
-        flex-shrink: 0;
-      }
-      .sidebar-logo svg { width: 16px; height: 16px; }
-      .sidebar-title {
-        font-size: 14px;
-        font-weight: 700;
-        color: var(--pm-ink);
-        letter-spacing: -0.01em;
-      }
-      .sidebar-search {
-        padding: 0 12px 12px;
-      }
-      .sidebar-nav {
-        flex: 1;
-        overflow-y: auto;
-        padding: 0 8px 8px;
-      }
-      .nav-section-label {
-        font-size: 11px;
-        font-weight: 600;
-        color: var(--pm-ink-3);
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-        padding: 12px 8px 6px;
-      }
-      .nav-item {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 7px 10px;
+        height: var(--pm-control-height-sm);
         border-radius: var(--pm-r-sm);
-        cursor: pointer;
+        background: rgba(0,0,0,0.06);
         border: none;
-        background: transparent;
-        width: 100%;
-        text-align: left;
-        color: var(--pm-ink-2);
-        font-size: 13px;
-        font-family: inherit;
-        transition: background 120ms ease, color 120ms ease;
-      }
-      .nav-item:hover {
-        background: var(--pm-surface-2);
-        color: var(--pm-ink);
-      }
-      .nav-item.selected {
-        background: var(--pm-primary-soft);
-        color: var(--pm-primary);
-        font-weight: 500;
-      }
-      .nav-item svg { width: 16px; height: 16px; flex-shrink: 0; }
-      .nav-badge {
-        margin-left: auto;
-        font-size: 11px;
-        color: var(--pm-ink-3);
-        background: var(--pm-surface-2);
-        padding: 1px 7px;
-        border-radius: var(--pm-r-pill);
-        font-weight: 500;
-      }
-      .nav-item.selected .nav-badge {
-        background: var(--pm-primary);
-        color: white;
-      }
-      .sidebar-footer {
-        padding: 10px 12px;
-        border-top: 1px solid var(--pm-line);
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 6px;
+        padding: 0 8px;
       }
-      .user-avatar {
-        width: 28px;
-        height: 28px;
-        border-radius: 50%;
-        background: linear-gradient(135deg, var(--pm-brand-400), var(--pm-brand-600));
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: white;
-        font-size: 12px;
-        font-weight: 600;
-        flex-shrink: 0;
-      }
-      .user-info { flex: 1; min-width: 0; }
-      .user-name { font-size: 12px; font-weight: 600; color: var(--pm-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .user-email { font-size: 11px; color: var(--pm-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .icon-btn {
-        width: 28px;
-        height: 28px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        border: none;
-        background: transparent;
-        color: var(--pm-ink-3);
-        border-radius: var(--pm-r-sm);
-        cursor: pointer;
-        transition: background 120ms ease, color 120ms ease;
-        flex-shrink: 0;
-      }
-      .icon-btn:hover { background: var(--pm-surface-2); color: var(--pm-ink); }
-      .icon-btn svg { width: 16px; height: 16px; }
-
-      /* ===== Search Input (shared) ===== */
-      .search-box {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        background: var(--pm-surface-2);
-        border: 1px solid transparent;
-        border-radius: var(--pm-r-md);
-        padding: 7px 10px;
-        transition: border-color 120ms ease, background 120ms ease;
-      }
-      .search-box:focus-within {
-        border-color: var(--pm-primary);
-        background: var(--pm-surface);
-        box-shadow: 0 0 0 3px var(--pm-brand-100);
-      }
-      .search-box svg { width: 14px; height: 14px; color: var(--pm-ink-3); flex-shrink: 0; }
-      .search-box input {
+      .app-titlebar .tb-search input {
         flex: 1;
         border: none;
         background: transparent;
         outline: none;
-        font-size: 13px;
+        font-size: var(--pm-font-size-sm);
         color: var(--pm-ink);
         font-family: inherit;
       }
-      .search-box input::placeholder { color: var(--pm-ink-3); }
+      .app-titlebar .tb-search input::placeholder { color: var(--pm-ink-3); }
+      .app-titlebar .tb-title {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: var(--pm-font-size-sm);
+        font-weight: 500;
+        color: var(--pm-ink-2);
+        pointer-events: none;
+      }
+      .app-titlebar .tb-actions {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        -webkit-app-region: no-drag;
+      }
 
-      /* ===== List Pane ===== */
-      .list-pane {
-        width: 320px;
-        min-width: 320px;
-        background: var(--pm-background);
+      /* Three-column body */
+      .app-body {
+        flex: 1;
+        display: flex;
+        flex-direction: row;
+        min-height: 0;
+        overflow: hidden;
+      }
+
+      /* Sidebar */
+      .sidebar {
+        width: 200px;
+        min-width: 200px;
+        background: var(--pm-sidebar-bg);
         border-right: 1px solid var(--pm-line);
         display: flex;
         flex-direction: column;
         overflow: hidden;
+        flex-shrink: 0;
       }
-      .list-header {
-        padding: 12px 16px;
+      .sidebar-scroll {
+        flex: 1;
+        overflow-y: auto;
+        min-height: 0;
         display: flex;
-        align-items: center;
-        gap: 10px;
-        border-bottom: 1px solid var(--pm-line);
-        background: var(--pm-surface);
+        flex-direction: column;
       }
-      .list-header .search-box { flex: 1; }
-      .list-category-bar {
-        padding: 10px 16px;
+      .sidebar-nav-section {
+        padding: 8px 0 0;
+      }
+      .sidebar-footer {
+        border-top: 1px solid var(--pm-line);
+        padding: 8px;
+        flex-shrink: 0;
+      }
+
+      /* List pane */
+      .list-pane {
+        width: 300px;
+        min-width: 300px;
+        background: var(--pm-surface);
+        border-right: 1px solid var(--pm-line);
         display: flex;
-        align-items: center;
-        justify-content: space-between;
-        border-bottom: 1px solid var(--pm-line);
-        background: var(--pm-surface);
+        flex-direction: column;
+        overflow: hidden;
+        flex-shrink: 0;
       }
-      .list-category-title {
-        font-size: 13px;
-        font-weight: 600;
-        color: var(--pm-ink);
-      }
-      .list-category-count {
-        font-size: 12px;
-        color: var(--pm-ink-3);
-        margin-left: 6px;
-        font-weight: 400;
-      }
-      .list-add-btn {
-        width: 28px;
-        height: 28px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        border: none;
-        background: var(--pm-primary);
-        color: white;
-        border-radius: var(--pm-r-sm);
-        cursor: pointer;
-        transition: background 120ms ease;
-      }
-      .list-add-btn:hover { background: var(--pm-primary-hover); }
-      .list-add-btn svg { width: 16px; height: 16px; }
       .list-items {
         flex: 1;
         overflow-y: auto;
-        padding: 4px 8px;
+        min-height: 0;
       }
-      .list-item {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 10px 10px;
-        border-radius: var(--pm-r-sm);
-        cursor: pointer;
-        border: none;
-        background: transparent;
-        width: 100%;
-        text-align: left;
-        font-family: inherit;
-        transition: background 100ms ease;
-        margin-bottom: 2px;
-      }
-      .list-item:hover { background: var(--pm-surface); }
-      .list-item.selected {
-        background: var(--pm-primary-soft);
-      }
-      .favicon {
-        width: 32px;
-        height: 32px;
-        border-radius: var(--pm-r-md);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: white;
-        font-size: 14px;
-        font-weight: 700;
-        flex-shrink: 0;
-        letter-spacing: -0.02em;
-      }
-      .list-item-content {
-        flex: 1;
-        min-width: 0;
-      }
-      .list-item-top {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-      }
-      .list-item-name {
-        font-size: 13px;
-        font-weight: 600;
-        color: var(--pm-ink);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .list-item.selected .list-item-name { color: var(--pm-primary); }
-      .list-item-sub {
-        font-size: 12px;
-        color: var(--pm-ink-3);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        margin-top: 1px;
-      }
-      .list-item-meta {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-end;
-        gap: 4px;
-        flex-shrink: 0;
-      }
-      .list-item-time {
-        font-size: 11px;
-        color: var(--pm-ink-3);
-        white-space: nowrap;
-      }
-      .star-btn {
-        width: 22px;
-        height: 22px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        border: none;
-        background: transparent;
-        color: var(--pm-neutral-300);
-        border-radius: var(--pm-r-xs);
-        cursor: pointer;
-        padding: 0;
-        transition: color 120ms ease;
-      }
-      .star-btn:hover { color: var(--pm-state-warning); }
-      .star-btn.filled { color: var(--pm-state-warning); }
-      .star-btn svg { width: 14px; height: 14px; }
 
-      /* ===== Detail Pane ===== */
+      /* Detail pane */
       .detail-pane {
         flex: 1;
         min-width: 0;
@@ -1118,190 +1201,307 @@ html {
         flex-direction: column;
         overflow: hidden;
       }
-      .detail-scroll {
+      .detail-content {
         flex: 1;
         overflow-y: auto;
-        padding: 32px 48px 48px;
+        min-height: 0;
       }
-      .detail-header {
+
+      /* Star icon in list: hidden by default, shown on hover or when filled */
+      .pm-list-row .row-star {
+        color: transparent;
+        transition: color 100ms ease;
+        flex-shrink: 0;
+      }
+      .pm-list-row:hover .row-star { color: var(--pm-neutral-300); }
+      .pm-list-row .row-star.is-filled { color: var(--pm-state-warning); }
+      .pm-list-row:hover .row-star.is-filled { color: var(--pm-state-warning); }
+
+      /* Detail field rows */
+      .detail-field-row {
         display: flex;
-        align-items: flex-start;
-        gap: 16px;
-        margin-bottom: 28px;
+        align-items: center;
+        padding: 6px 0;
+        gap: 12px;
       }
-      .detail-favicon-lg {
-        width: 56px;
-        height: 56px;
-        border-radius: var(--pm-r-lg);
+      .detail-field-label {
+        width: 90px;
+        flex-shrink: 0;
+        font-size: var(--pm-font-size-xs);
+        color: var(--pm-ink-3);
+      }
+      .detail-field-value {
+        flex: 1;
+        min-width: 0;
+        font-size: var(--pm-font-size-sm);
+        color: var(--pm-ink);
+        word-break: break-all;
+      }
+      .detail-field-value.pm-text-mono {
+        font-family: var(--pm-font-mono);
+        letter-spacing: 0.04em;
+      }
+      .detail-field-actions {
+        display: flex;
+        gap: 2px;
+        flex-shrink: 0;
+        opacity: 0;
+        transition: opacity 100ms ease;
+      }
+      .detail-field-row:hover .detail-field-actions { opacity: 1; }
+
+      /* Password dots */
+      .password-dots {
+        letter-spacing: 3px;
+        font-family: var(--pm-font-sans);
+        user-select: none;
+      }
+
+      /* Strength bar */
+      .strength-bar {
+        height: 3px;
+        background: var(--pm-neutral-200);
+        border-radius: var(--pm-r-pill);
+        overflow: hidden;
+        margin-top: 4px;
+        width: 120px;
+      }
+      .strength-bar-fill {
+        height: 100%;
+        background: var(--pm-state-success);
+        border-radius: var(--pm-r-pill);
+        width: 90%;
+      }
+
+      /* Sync status dot */
+      .sync-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--pm-state-success);
+        flex-shrink: 0;
+      }
+
+      /* Large favicon in detail */
+      .favicon-lg {
+        width: 48px;
+        height: 48px;
+        border-radius: var(--pm-r-md);
         display: flex;
         align-items: center;
         justify-content: center;
-        color: white;
-        font-size: 24px;
-        font-weight: 700;
+        color: #fff;
+        font-size: 20px;
+        font-weight: 600;
         flex-shrink: 0;
-        letter-spacing: -0.02em;
+        line-height: 1;
       }
-      .detail-header-info { flex: 1; min-width: 0; }
-      .detail-title {
-        font-size: 22px;
-        font-weight: 700;
-        color: var(--pm-ink);
-        letter-spacing: -0.02em;
-        line-height: 1.3;
-      }
-      .detail-url-row {
+
+      /* Nav item icons */
+      .pm-nav-item svg { width: 15px; height: 15px; flex-shrink: 0; color: var(--pm-ink-2); }
+      .pm-nav-item.is-active svg { color: #fff; }
+
+      /* Sidebar new button */
+      .sidebar-new-btn {
         display: flex;
         align-items: center;
-        gap: 8px;
-        margin-top: 6px;
+        justify-content: center;
+        gap: 6px;
+        width: calc(100% - 16px);
+        height: 28px;
+        margin: 8px;
+        background: var(--pm-primary);
+        color: #fff;
+        border: none;
+        border-radius: var(--pm-r-sm);
+        font-size: var(--pm-font-size-sm);
+        font-weight: 500;
+        font-family: inherit;
+        cursor: default;
+        transition: background 120ms ease;
       }
-      .detail-url {
-        font-size: 13px;
+      .sidebar-new-btn:hover { background: var(--pm-primary-hover); }
+      .sidebar-new-btn svg { width: 14px; height: 14px; }
+
+      /* List header */
+      .list-header-row {
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 12px;
+        border-bottom: 1px solid var(--pm-line);
+        flex-shrink: 0;
+      }
+      .list-filter-bar {
+        padding: 6px 12px;
+        border-bottom: 1px solid var(--pm-line);
+        flex-shrink: 0;
+      }
+
+      /* List row text */
+      .row-text {
+        flex: 1;
+        min-width: 0;
+      }
+      .row-name {
+        font-size: var(--pm-font-size-sm);
+        font-weight: 500;
+        color: var(--pm-ink);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        line-height: 1.3;
+      }
+      .row-sub {
+        font-size: var(--pm-font-size-xs);
+        color: var(--pm-ink-3);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        line-height: 1.3;
+        margin-top: 1px;
+      }
+
+      /* Detail header */
+      .detail-header {
+        height: 104px;
+        padding: 20px 28px 12px;
+        border-bottom: 1px solid var(--pm-line);
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+        flex-shrink: 0;
+      }
+      .detail-header-info {
+        flex: 1;
+        min-width: 0;
+      }
+      .detail-header h1 {
+        font-size: var(--pm-font-size-xl);
+        font-weight: 600;
+        color: var(--pm-ink);
+        margin: 0 0 2px;
+        line-height: 1.2;
+      }
+      .detail-url-line {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        margin-bottom: 10px;
+      }
+      .detail-url-line a {
+        font-size: var(--pm-font-size-sm);
         color: var(--pm-primary);
         text-decoration: none;
       }
-      .detail-url:hover { text-decoration: underline; }
-      .detail-actions-top {
+      .detail-url-line a:hover { text-decoration: underline; }
+      .detail-action-row {
         display: flex;
         gap: 6px;
-        flex-shrink: 0;
       }
-      .action-btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 7px 14px;
-        border: 1px solid var(--pm-line);
-        background: var(--pm-surface);
-        color: var(--pm-ink);
-        border-radius: var(--pm-r-md);
-        font-size: 13px;
-        font-weight: 500;
-        font-family: inherit;
-        cursor: pointer;
-        transition: background 120ms ease, border-color 120ms ease;
-      }
-      .action-btn:hover { background: var(--pm-surface-2); border-color: var(--pm-neutral-300); }
-      .action-btn svg { width: 14px; height: 14px; }
-      .action-btn.primary {
-        background: var(--pm-primary);
-        color: white;
-        border-color: var(--pm-primary);
-      }
-      .action-btn.primary:hover { background: var(--pm-primary-hover); border-color: var(--pm-primary-hover); }
-
-      .detail-section {
-        margin-bottom: 24px;
-      }
-      .detail-section-title {
-        font-size: 11px;
-        font-weight: 600;
-        color: var(--pm-ink-3);
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-        margin-bottom: 10px;
-      }
-      .field-group {
-        background: var(--pm-background);
-        border: 1px solid var(--pm-line);
-        border-radius: var(--pm-r-md);
-        overflow: hidden;
-      }
-      .field-row {
-        display: flex;
-        align-items: center;
-        padding: 12px 14px;
-        border-bottom: 1px solid var(--pm-line);
-      }
-      .field-row:last-child { border-bottom: none; }
-      .field-label {
-        width: 80px;
-        flex-shrink: 0;
-        font-size: 12px;
-        color: var(--pm-ink-3);
-        font-weight: 500;
-      }
-      .field-value {
-        flex: 1;
-        font-size: 13px;
-        color: var(--pm-ink);
-        min-width: 0;
-        word-break: break-all;
-      }
-      .field-value.mono {
-        font-family: var(--pm-font-mono);
-        font-size: 13px;
-        letter-spacing: 0.03em;
-      }
-      .field-value.password-hidden {
-        letter-spacing: 2px;
-        font-family: var(--pm-font-sans);
-      }
-      .field-actions {
-        display: flex;
-        gap: 4px;
-        flex-shrink: 0;
-        margin-left: 8px;
-      }
-      .field-btn {
-        width: 30px;
-        height: 30px;
+      .detail-star-btn {
+        width: 28px;
+        height: 28px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         border: none;
         background: transparent;
-        color: var(--pm-ink-3);
+        color: var(--pm-state-warning);
         border-radius: var(--pm-r-sm);
-        cursor: pointer;
-        transition: background 120ms ease, color 120ms ease;
-        padding: 0;
+        cursor: default;
+        flex-shrink: 0;
+        margin-top: 4px;
       }
-      .field-btn:hover { background: var(--pm-surface-2); color: var(--pm-ink); }
-      .field-btn svg { width: 15px; height: 15px; }
+      .detail-star-btn:hover { background: rgba(0,0,0,0.05); }
+      .detail-star-btn svg { width: 18px; height: 18px; }
 
-      .tags-row {
+      /* List count badge */
+      .list-count-badge {
+        font-size: var(--pm-font-size-xs);
+        color: var(--pm-ink-3);
+        font-variant-numeric: tabular-nums;
+      }
+      .list-title-group {
         display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
+        align-items: baseline;
+        gap: 8px;
       }
-      .tag {
-        display: inline-flex;
+      .list-title {
+        font-size: var(--pm-font-size-md);
+        font-weight: 600;
+        color: var(--pm-ink);
+      }
+      .list-header-right {
+        display: flex;
         align-items: center;
-        padding: 3px 10px;
-        background: var(--pm-primary-soft);
-        color: var(--pm-primary);
-        border-radius: var(--pm-r-pill);
-        font-size: 12px;
-        font-weight: 500;
+        gap: 4px;
       }
-      .notes-box {
-        background: var(--pm-background);
-        border: 1px solid var(--pm-line);
-        border-radius: var(--pm-r-md);
-        padding: 12px 14px;
-        font-size: 13px;
-        color: var(--pm-ink-2);
-        line-height: 1.6;
-        min-height: 60px;
-      }
-      .meta-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 10px 24px;
-      }
-      .meta-item-label {
-        font-size: 11px;
+
+      /* Section title in detail */
+      .detail-section-title {
+        font-size: var(--pm-font-size-xs);
+        font-weight: 600;
         color: var(--pm-ink-3);
         text-transform: uppercase;
-        letter-spacing: 0.05em;
-        margin-bottom: 2px;
+        letter-spacing: 0.04em;
+        margin-bottom: 4px;
       }
-      .meta-item-value {
-        font-size: 12px;
+      .detail-section {
+        margin-bottom: 4px;
+      }
+
+      /* Vault file row */
+      .vault-file-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .vault-sync-row {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        margin-top: 2px;
+      }
+
+      /* TOTP set button */
+      .totp-set-btn {
+        font-size: var(--pm-font-size-xs);
+        color: var(--pm-primary);
+        background: transparent;
+        border: none;
+        cursor: default;
+        font-family: inherit;
+        padding: 2px 0;
+      }
+      .totp-set-btn:hover { text-decoration: underline; }
+
+      /* Tag row */
+      .tag-row {
+        display: flex;
+        gap: 4px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+
+      /* Notes text */
+      .notes-text {
+        font-size: var(--pm-font-size-sm);
         color: var(--pm-ink-2);
+        line-height: 1.5;
       }
+
+      /* Meta line */
+      .meta-line {
+        font-size: var(--pm-font-size-xs);
+        color: var(--pm-ink-3);
+        line-height: 1.5;
+      }
+
+      /* Override pm-icon-btn-sm svg size */
+      .pm-icon-btn-sm svg { width: 14px; height: 14px; }
+      .pm-btn svg { width: 14px; height: 14px; }
     </style>
 </body>
 </html>

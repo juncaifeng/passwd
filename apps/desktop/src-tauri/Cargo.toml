@@ -7,9 +7,13 @@ edition.workspace = true
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
 tauri-plugin-shell = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 passwd-core = { path = "../../../crates/passwd-core" }
 dirs = "5"
+rand = "0.8"
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.52"

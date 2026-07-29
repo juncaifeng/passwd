@@ -3,3 +3,4 @@ pub mod db;
 pub mod item_repo;
 pub mod keyslot_repo;
 pub mod op_log;
+pub mod totp_repo;

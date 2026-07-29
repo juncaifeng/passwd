@@ -14,19 +14,28 @@
     "status": "matched",
     "read_status": "ok"
   },
-  "operatingMode": "free-explore",
+  "operatingMode": "existing-edit-native-redesign",
   "renderBlockingErrorCount": 0,
-  "softWarningCount": 11,
+  "softWarningCount": 20,
   "renderBlockingErrors": [],
   "errorSignatures": [],
   "softWarnings": [
-    "[html-head-style] desktop-vault-hacker.html: found 1 custom <style> block(s) in <head>. The <head> is owned by apply-html-head-contract.mjs; move custom styles before </body> or re-run apply-html-head-contract.mjs <css-path> <html-file> --replace-head to relocate them.",
     "[repair-ledger] validationRepairLedger[0].repairActions[] is missing",
+    "[repair-ledger] validationRepairLedger[0].revalidationReportPath is missing",
+    "[repair-ledger] validationRepairLedger[0].revalidationReportHash is missing",
+    "[repair-ledger] validationRepairLedger[0].revalidationSuccess should be a boolean",
     "[html-quality] colors_and_type.css: free-explore brand CSS must use one primary hue only; forbidden secondary/accent brand variables found (--pm-secondary, --pm-secondary-foreground, --pm-accent, --pm-accent-foreground). Use --state-success/warning/error/info only for semantic states.",
-    "[html-quality] colors_and_type.css: ordinary/static shadow tokens must keep every shadow alpha <= 0.05; deeper shadows are allowed only for floating-layer tokens such as modal/popover/dropdown/drawer/overlay (--pm-shadow-2: 0 4px 12px -2px rgba(15, 23, 42, 0.12), --pm-shadow-3: 0 20px 40px -12px rgba(15, 23, 42, 0.2)).",
+    "[html-quality] colors_and_type.css: free-explore radius tokens must stay within the restrained 2/4/8/12/16px scale; oversized or forbidden radius tokens found (--pm-radius-large: 8px). Do not use 20px+ radii unless the user explicitly requested large rounded shapes.",
+    "[html-quality] colors_and_type.css: ordinary/static shadow tokens must keep every shadow alpha <= 0.05; deeper shadows are allowed only for floating-layer tokens such as modal/popover/dropdown/drawer/overlay (--pm-shadow-1: 0 1px 2px rgba(15, 23, 42, 0.06), --pm-shadow-2: 0 2px 8px rgba(15, 23, 42, 0.10), --pm-shadow-3: 0 8px 24px rgba(15, 23, 42, 0.18), --pm-shadow-window: 0 0 0 1px rgba(0,0,0,0.08), 0 12px 40px rgba(0,0,0,0.20)).",
+    "[html-quality] desktop-security.html: hardcoded colors are forbidden outside <style id=\"theme-vars\">. Use brand CSS variables from the token reference.",
+    "[html-quality] desktop-security.html: free-explore pages must not use secondary/accent brand variables. Use the single primary hue, neutral tints, or --state-success/warning/error/info for real semantic states.",
+    "[html-quality] desktop-settings.html: free-explore pages must not use secondary/accent brand variables. Use the single primary hue, neutral tints, or --state-success/warning/error/info for real semantic states.",
+    "[html-quality] desktop-sms.html: hardcoded colors are forbidden outside <style id=\"theme-vars\">. Use brand CSS variables from the token reference.",
+    "[html-quality] desktop-sms.html: free-explore pages must not use secondary/accent brand variables. Use the single primary hue, neutral tints, or --state-success/warning/error/info for real semantic states.",
+    "[html-quality] desktop-totp.html: hardcoded colors are forbidden outside <style id=\"theme-vars\">. Use brand CSS variables from the token reference.",
+    "[html-quality] desktop-totp.html: free-explore pages must not use secondary/accent brand variables. Use the single primary hue, neutral tints, or --state-success/warning/error/info for real semantic states.",
+    "[html-quality] desktop-unlock.html: hardcoded colors are forbidden outside <style id=\"theme-vars\">. Use brand CSS variables from the token reference.",
     "[html-quality] desktop-unlock.html: free-explore pages must not use secondary/accent brand variables. Use the single primary hue, neutral tints, or --state-success/warning/error/info for real semantic states.",
-    "[html-quality] desktop-vault-hacker.html: hardcoded colors are forbidden outside <style id=\"theme-vars\">. Use brand CSS variables from the token reference.",
-    "[html-quality] desktop-vault-hacker.html: free-explore pages must not use secondary/accent brand variables. Use the single primary hue, neutral tints, or --state-success/warning/error/info for real semantic states.",
     "[html-quality] desktop-vault.html: hardcoded colors are forbidden outside <style id=\"theme-vars\">. Use brand CSS variables from the token reference.",
     "[html-quality] desktop-vault.html: free-explore pages must not use secondary/accent brand variables. Use the single primary hue, neutral tints, or --state-success/warning/error/info for real semantic states.",
     "[html-quality] extension-popup.html: hardcoded colors are forbidden outside <style id=\"theme-vars\">. Use brand CSS variables from the token reference.",
@@ -39,7 +48,46 @@
       "repairScope": "targeted-token-replace",
       "strategy": "targeted_token_replace_once",
       "affectedFiles": [
-        "desktop-vault-hacker.html"
+        "desktop-security.html"
+      ],
+      "repairReportPath": null,
+      "repairAlreadyAttempted": false,
+      "allowSourceRead": "no-full-html-read",
+      "maxValidationRuns": 2
+    },
+    {
+      "errorClass": "hardcoded-color-in-body",
+      "owner": "sub-agent",
+      "repairScope": "targeted-token-replace",
+      "strategy": "targeted_token_replace_once",
+      "affectedFiles": [
+        "desktop-sms.html"
+      ],
+      "repairReportPath": null,
+      "repairAlreadyAttempted": false,
+      "allowSourceRead": "no-full-html-read",
+      "maxValidationRuns": 2
+    },
+    {
+      "errorClass": "hardcoded-color-in-body",
+      "owner": "sub-agent",
+      "repairScope": "targeted-token-replace",
+      "strategy": "targeted_token_replace_once",
+      "affectedFiles": [
+        "desktop-totp.html"
+      ],
+      "repairReportPath": null,
+      "repairAlreadyAttempted": false,
+      "allowSourceRead": "no-full-html-read",
+      "maxValidationRuns": 2
+    },
+    {
+      "errorClass": "hardcoded-color-in-body",
+      "owner": "sub-agent",
+      "repairScope": "targeted-token-replace",
+      "strategy": "targeted_token_replace_once",
+      "affectedFiles": [
+        "desktop-unlock.html"
       ],
       "repairReportPath": null,
       "repairAlreadyAttempted": false,
@@ -75,16 +123,25 @@
   ],
   "repairActionTable": [],
   "errorCount": 0,
-  "warningCount": 11,
+  "warningCount": 20,
   "errors": [],
   "warnings": [
-    "[html-head-style] desktop-vault-hacker.html: found 1 custom <style> block(s) in <head>. The <head> is owned by apply-html-head-contract.mjs; move custom styles before </body> or re-run apply-html-head-contract.mjs <css-path> <html-file> --replace-head to relocate them.",
     "[repair-ledger] validationRepairLedger[0].repairActions[] is missing",
+    "[repair-ledger] validationRepairLedger[0].revalidationReportPath is missing",
+    "[repair-ledger] validationRepairLedger[0].revalidationReportHash is missing",
+    "[repair-ledger] validationRepairLedger[0].revalidationSuccess should be a boolean",
     "[html-quality] colors_and_type.css: free-explore brand CSS must use one primary hue only; forbidden secondary/accent brand variables found (--pm-secondary, --pm-secondary-foreground, --pm-accent, --pm-accent-foreground). Use --state-success/warning/error/info only for semantic states.",
-    "[html-quality] colors_and_type.css: ordinary/static shadow tokens must keep every shadow alpha <= 0.05; deeper shadows are allowed only for floating-layer tokens such as modal/popover/dropdown/drawer/overlay (--pm-shadow-2: 0 4px 12px -2px rgba(15, 23, 42, 0.12), --pm-shadow-3: 0 20px 40px -12px rgba(15, 23, 42, 0.2)).",
+    "[html-quality] colors_and_type.css: free-explore radius tokens must stay within the restrained 2/4/8/12/16px scale; oversized or forbidden radius tokens found (--pm-radius-large: 8px). Do not use 20px+ radii unless the user explicitly requested large rounded shapes.",
+    "[html-quality] colors_and_type.css: ordinary/static shadow tokens must keep every shadow alpha <= 0.05; deeper shadows are allowed only for floating-layer tokens such as modal/popover/dropdown/drawer/overlay (--pm-shadow-1: 0 1px 2px rgba(15, 23, 42, 0.06), --pm-shadow-2: 0 2px 8px rgba(15, 23, 42, 0.10), --pm-shadow-3: 0 8px 24px rgba(15, 23, 42, 0.18), --pm-shadow-window: 0 0 0 1px rgba(0,0,0,0.08), 0 12px 40px rgba(0,0,0,0.20)).",
+    "[html-quality] desktop-security.html: hardcoded colors are forbidden outside <style id=\"theme-vars\">. Use brand CSS variables from the token reference.",
+    "[html-quality] desktop-security.html: free-explore pages must not use secondary/accent brand variables. Use the single primary hue, neutral tints, or --state-success/warning/error/info for real semantic states.",
+    "[html-quality] desktop-settings.html: free-explore pages must not use secondary/accent brand variables. Use the single primary hue, neutral tints, or --state-success/warning/error/info for real semantic states.",
+    "[html-quality] desktop-sms.html: hardcoded colors are forbidden outside <style id=\"theme-vars\">. Use brand CSS variables from the token reference.",
+    "[html-quality] desktop-sms.html: free-explore pages must not use secondary/accent brand variables. Use the single primary hue, neutral tints, or --state-success/warning/error/info for real semantic states.",
+    "[html-quality] desktop-totp.html: hardcoded colors are forbidden outside <style id=\"theme-vars\">. Use brand CSS variables from the token reference.",
+    "[html-quality] desktop-totp.html: free-explore pages must not use secondary/accent brand variables. Use the single primary hue, neutral tints, or --state-success/warning/error/info for real semantic states.",
+    "[html-quality] desktop-unlock.html: hardcoded colors are forbidden outside <style id=\"theme-vars\">. Use brand CSS variables from the token reference.",
     "[html-quality] desktop-unlock.html: free-explore pages must not use secondary/accent brand variables. Use the single primary hue, neutral tints, or --state-success/warning/error/info for real semantic states.",
-    "[html-quality] desktop-vault-hacker.html: hardcoded colors are forbidden outside <style id=\"theme-vars\">. Use brand CSS variables from the token reference.",
-    "[html-quality] desktop-vault-hacker.html: free-explore pages must not use secondary/accent brand variables. Use the single primary hue, neutral tints, or --state-success/warning/error/info for real semantic states.",
     "[html-quality] desktop-vault.html: hardcoded colors are forbidden outside <style id=\"theme-vars\">. Use brand CSS variables from the token reference.",
     "[html-quality] desktop-vault.html: free-explore pages must not use secondary/accent brand variables. Use the single primary hue, neutral tints, or --state-success/warning/error/info for real semantic states.",
     "[html-quality] extension-popup.html: hardcoded colors are forbidden outside <style id=\"theme-vars\">. Use brand CSS variables from the token reference.",
@@ -94,7 +151,7 @@
     "declared": true,
     "restoreMode": false,
     "maxFullValidationRuns": 2,
-    "validationHistoryCount": 2,
+    "validationHistoryCount": 1,
     "repairLedgerCount": 1,
     "softWarningsTriggerRepair": false,
     "terminalState": null,
@@ -126,7 +183,7 @@
       "read_status": "ok"
     },
     "renderBlockingErrorCount": 0,
-    "softWarningCount": 11,
+    "softWarningCount": 20,
     "renderBlockingErrors": [],
     "repairActionTable": [],
     "nextCheck": {
@@ -143,16 +200,19 @@
     ]
   },
   "projectFileHashes": {
-    "password-manager.design": "f13b4a80647772e8b2c7ed51ceaca0c056bb874e592fa437c3e1bf91f8f771dc",
-    "colors_and_type.css": "01b584e177b3be641b9a5baed75e192cebacd306c21b89744e977fb6710b845a",
-    "runtime-orchestration-summary.json": "cf94113f2ae4943507372f56b6c2e68a184060729316e39b7faa5404f9efec19",
-    "pages/desktop-unlock.html": "48e774e851435a5d21e6425c7020c3e6027568fc4070f7196da04a55b0330dc9",
-    "pages/desktop-vault-hacker.html": "57003e4df9e449f6db35d9136b9f907432e94454be43ae4aeef53799661b0432",
-    "pages/desktop-vault.html": "674e02f46b038a735a8bb79f969583037049150a82b0ca717a70e5b22e17eba3",
-    "pages/extension-popup.html": "8f397865c8c9d0a97dbfff97c2cb17cc550613c9871013d7de7236cc59c32c6c"
+    "password-manager.design": "6b3fda90d550bc1c7d8a69a075a36844ebbd26ceeb853e00f482576770f48fde",
+    "colors_and_type.css": "f97be467165c13f11ed40dca67deb5e70d2da377d942a50faf1962ee49d2ebfc",
+    "runtime-orchestration-summary.json": "c7dce91722bed209db11eb3d302dd9639c4eaec4ec2951a09af58d251f27bfc4",
+    "pages/desktop-security.html": "4064e1626c2343e888575166bbcfea5069f98aebf25bdda8135b7bdc3aea71b2",
+    "pages/desktop-settings.html": "66e358213daa6b39fe08cce84d3c6e6734f2e7629324ae78df7b8382089d2353",
+    "pages/desktop-sms.html": "8af874295b01d6f2b0ff682ede4fb7b883c9c9831094aa45d95a70bcaf2275aa",
+    "pages/desktop-totp.html": "d24fc5f6947aab6fdca045eb5a95cb844342817e8c055b212d9a3eeaf0b2b3e3",
+    "pages/desktop-unlock.html": "71804e4018cc8a74966fc970b08a0c4c1b0429faa219d373eec296b14a0c246b",
+    "pages/desktop-vault.html": "aba075bb0941765141a7b5b5d389c979264581b9b60bb6e7830d0db8a2a1fdd9",
+    "pages/extension-popup.html": "a1fda9328bcfadb56943e7a7a8333926edbddc0b112358e1acb1c85635a45676"
   },
   "designDir": "e:\\git\\paswd\\password-manager",
-  "expectedPages": 4,
-  "requireInteractions": "unlock-submit:desktop-unlock.html,nav-lock:desktop-vault.html",
-  "checkedAt": "2026-07-27T07:33:22.816Z"
+  "expectedPages": 7,
+  "requireInteractions": "unlock-submit:desktop-unlock.html,nav-lock:desktop-vault.html,nav-settings:desktop-vault.html,nav-security:desktop-vault.html,nav-totp:desktop-vault.html,nav-sms:desktop-vault.html,totp-back:desktop-totp.html,sms-back:desktop-sms.html,settings-back:desktop-settings.html,security-back:desktop-security.html",
+  "checkedAt": "2026-07-28T15:03:45.295Z"
 }

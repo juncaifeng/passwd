@@ -3,91 +3,133 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecureVault - 解锁</title>
+    <title>解锁 SecureVault</title>
     <style id="theme-vars">
-/* ===== Password Manager Design Tokens (1Password-inspired) ===== */
+/* ===== SecureVault Password Manager — Native Desktop Tokens ===== */
+/* 设计方向：原生桌面软件质感，参考 macOS / Windows 原生应用 */
+/* 紧凑间距、系统字体、分割线而非阴影、标准控件高度 */
+
 :root {
-  /* Brand Primary - Trust Blue */
-  --pm-brand-50: #eff6ff;
-  --pm-brand-100: #dbeafe;
-  --pm-brand-200: #bfdbfe;
-  --pm-brand-300: #93c5fd;
-  --pm-brand-400: #60a5fa;
-  --pm-brand-500: #3b82f6;
-  --pm-brand-600: #2563eb;
-  --pm-brand-700: #1d4ed8;
-  --pm-brand-800: #1e40af;
-  --pm-brand-900: #1e3a8a;
+  /* Brand Primary - Security Blue (slightly desaturated for native feel) */
+  --pm-brand-50: #eff4ff;
+  --pm-brand-100: #dbe6fe;
+  --pm-brand-200: #bfd2fe;
+  --pm-brand-300: #93b3fd;
+  --pm-brand-400: #5f8afb;
+  --pm-brand-500: #3b6cf6;
+  --pm-brand-600: #2550e4;
+  --pm-brand-700: #1d3fbf;
+  --pm-brand-800: #1e3599;
+  --pm-brand-900: #1c2e7a;
 
-  /* Neutral Scale - Cool Slate */
+  /* macOS-style selected sidebar item blue */
+  --pm-selection-mac: #007aff;
+  --pm-selection-win: #cce8ff;
+  --pm-selection-win-ink: #0b3b68;
+
+  /* Neutral Scale - Cool Gray (macOS/Win native feel) */
   --pm-neutral-0: #ffffff;
-  --pm-neutral-50: #f8fafc;
-  --pm-neutral-100: #f1f5f9;
-  --pm-neutral-200: #e2e8f0;
-  --pm-neutral-300: #cbd5e1;
-  --pm-neutral-400: #94a3b8;
-  --pm-neutral-500: #64748b;
-  --pm-neutral-600: #475569;
-  --pm-neutral-700: #334155;
-  --pm-neutral-800: #1e293b;
-  --pm-neutral-900: #0f172a;
-  --pm-neutral-950: #020617;
+  --pm-neutral-50: #f6f7f9;
+  --pm-neutral-100: #eceef1;
+  --pm-neutral-200: #dcdfe4;
+  --pm-neutral-300: #bdc2cc;
+  --pm-neutral-400: #8f96a3;
+  --pm-neutral-500: #646b79;
+  --pm-neutral-600: #474d5b;
+  --pm-neutral-700: #323642;
+  --pm-neutral-800: #1f222b;
+  --pm-neutral-900: #12141a;
+  --pm-neutral-950: #08090d;
 
-  /* Semantic Surface - Light Mode */
-  --pm-background: var(--pm-neutral-50);
+  /* Sidebar background (macOS vibrant-ish, Windows subtle gray) */
+  --pm-sidebar-bg: #eef0f4;
+  --pm-titlebar-bg: #e6e8ec;
+  --pm-titlebar-bg-inactive: #f0f1f3;
+
+  /* Semantic Surface - Light Mode (native app) */
+  --pm-background: var(--pm-neutral-100);
   --pm-surface: var(--pm-neutral-0);
-  --pm-surface-2: var(--pm-neutral-100);
-  --pm-surface-3: var(--pm-neutral-200);
+  --pm-surface-2: var(--pm-neutral-50);
+  --pm-surface-3: var(--pm-neutral-100);
 
   /* Text */
   --pm-ink: var(--pm-neutral-900);
   --pm-ink-2: var(--pm-neutral-600);
   --pm-ink-3: var(--pm-neutral-400);
 
-  /* Borders & Lines */
+  /* Borders & Lines (hairlines for native feel) */
   --pm-line: var(--pm-neutral-200);
+  --pm-line-strong: var(--pm-neutral-300);
   --pm-border: 1px solid var(--pm-line);
 
   /* Brand */
   --pm-primary: var(--pm-brand-600);
   --pm-primary-hover: var(--pm-brand-700);
+  --pm-primary-active: var(--pm-brand-800);
   --pm-primary-ink: #ffffff;
   --pm-primary-soft: var(--pm-brand-50);
 
   /* State Colors */
-  --pm-state-success: #10b981;
-  --pm-state-success-bg: #ecfdf5;
-  --pm-state-warning: #f59e0b;
-  --pm-state-warning-bg: #fffbeb;
-  --pm-state-error: #ef4444;
-  --pm-state-error-bg: #fef2f2;
-  --pm-state-info: var(--pm-brand-500);
+  --pm-state-success: #2f9e64;
+  --pm-state-success-bg: #e9f7f0;
+  --pm-state-warning: #c57a12;
+  --pm-state-warning-bg: #fdf5e4;
+  --pm-state-error: #d93434;
+  --pm-state-error-bg: #fcebeb;
+  --pm-state-info: var(--pm-brand-600);
   --pm-state-info-bg: var(--pm-brand-50);
 
-  /* Spacing (8pt grid) */
-  --pm-s-1: 4px;
-  --pm-s-2: 8px;
-  --pm-s-3: 12px;
-  --pm-s-4: 16px;
-  --pm-s-5: 24px;
-  --pm-s-6: 32px;
-  --pm-s-7: 48px;
-  --pm-s-8: 64px;
+  /* Category colors for favicon placeholders */
+  --pm-cat-dev: #24292f;
+  --pm-cat-google: #4285f4;
+  --pm-cat-social: #07c160;
+  --pm-cat-cloud: #ff6a00;
+  --pm-cat-apple: #1d1d1f;
+  --pm-cat-bank: #c8102e;
+  --pm-cat-shop: #e1251b;
+  --pm-cat-design: #a259ff;
+  --pm-cat-mail: #0067b8;
+  --pm-cat-aws: #ff9900;
+  --pm-cat-sync-webdav: #2684ff;
+  --pm-cat-sync-git: #f05032;
 
-  /* Radius - restrained scale */
-  --pm-r-xs: 4px;
-  --pm-r-sm: 6px;
-  --pm-r-md: 8px;
-  --pm-r-lg: 12px;
+  /* Spacing (compact native desktop scale, 4pt base) */
+  --pm-s-0: 2px;
+  --pm-s-1: 4px;
+  --pm-s-2: 6px;
+  --pm-s-3: 8px;
+  --pm-s-4: 12px;
+  --pm-s-5: 16px;
+  --pm-s-6: 20px;
+  --pm-s-7: 24px;
+  --pm-s-8: 32px;
+
+  /* Radius - native app scale (smaller, more restrained) */
+  --pm-r-xs: 3px;
+  --pm-r-sm: 4px;
+  --pm-r-md: 6px;
+  --pm-r-lg: 8px;
+  --pm-r-xl: 10px;
   --pm-r-pill: 999px;
 
-  /* Shadows */
-  --pm-shadow-1: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 1px rgba(15, 23, 42, 0.03);
-  --pm-shadow-2: 0 4px 12px -2px rgba(15, 23, 42, 0.12);
-  --pm-shadow-3: 0 20px 40px -12px rgba(15, 23, 42, 0.2);
+  /* Native control heights */
+  --pm-control-height: 28px;
+  --pm-control-height-sm: 24px;
+  --pm-control-height-lg: 32px;
+  --pm-list-item-height: 36px;
+  --pm-list-item-height-sm: 28px;
+  --pm-titlebar-height: 38px;
+  --pm-sidebar-width: 200px;
+  --pm-listpane-width: 300px;
+
+  /* Shadows - very subtle for native feel (mostly no shadows, use borders) */
+  --pm-shadow-1: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --pm-shadow-2: 0 2px 8px rgba(15, 23, 42, 0.10);
+  --pm-shadow-3: 0 8px 24px rgba(15, 23, 42, 0.18);
+  --pm-shadow-window: 0 0 0 1px rgba(0,0,0,0.08), 0 12px 40px rgba(0,0,0,0.20);
 
   /* Semantic Aliases for head-contract script */
-  --pm-background: var(--pm-neutral-50);
+  --pm-background: var(--pm-neutral-100);
   --pm-foreground: var(--pm-neutral-900);
   --pm-card: var(--pm-neutral-0);
   --pm-card-foreground: var(--pm-neutral-900);
@@ -105,77 +147,103 @@
   --pm-border: var(--pm-neutral-200);
   --pm-input: var(--pm-neutral-200);
   --pm-ring: var(--pm-brand-600);
-  --pm-radius-small: 6px;
-  --pm-radius-medium: 8px;
-  --pm-radius-large: 12px;
+  --pm-radius-small: 4px;
+  --pm-radius-medium: 6px;
+  --pm-radius-large: 8px;
   --pm-radius-full: 9999px;
 }
 
 /* Dark Mode */
 .dark {
   --pm-background: var(--pm-neutral-950);
-  --pm-surface: var(--pm-neutral-900);
+  --pm-surface: var(--pm-neutral-800);
   --pm-surface-2: var(--pm-neutral-800);
   --pm-surface-3: var(--pm-neutral-700);
+
+  --pm-sidebar-bg: #1a1d25;
+  --pm-titlebar-bg: #16181e;
+  --pm-titlebar-bg-inactive: #14161b;
 
   --pm-ink: var(--pm-neutral-50);
   --pm-ink-2: var(--pm-neutral-400);
   --pm-ink-3: var(--pm-neutral-600);
 
-  --pm-line: var(--pm-neutral-800);
+  --pm-line: var(--pm-neutral-700);
+  --pm-line-strong: var(--pm-neutral-600);
 
   --pm-primary: var(--pm-brand-500);
   --pm-primary-hover: var(--pm-brand-400);
+  --pm-primary-active: var(--pm-brand-600);
   --pm-primary-ink: #ffffff;
-  --pm-primary-soft: rgba(59, 130, 246, 0.1);
+  --pm-primary-soft: rgba(59, 108, 246, 0.15);
 
-  --pm-state-success-bg: rgba(16, 185, 129, 0.1);
-  --pm-state-warning-bg: rgba(245, 158, 11, 0.1);
-  --pm-state-error-bg: rgba(239, 68, 68, 0.1);
-  --pm-state-info-bg: rgba(59, 130, 246, 0.1);
+  --pm-selection-mac: #0a84ff;
+  --pm-selection-win: #1a3a5c;
+  --pm-selection-win-ink: #bbdcff;
+
+  --pm-state-success-bg: rgba(47, 158, 100, 0.15);
+  --pm-state-warning-bg: rgba(197, 122, 18, 0.15);
+  --pm-state-error-bg: rgba(217, 52, 52, 0.15);
+  --pm-state-info-bg: rgba(59, 108, 246, 0.15);
 
   --pm-background: var(--pm-neutral-950);
   --pm-foreground: var(--pm-neutral-50);
-  --pm-card: var(--pm-neutral-900);
+  --pm-card: var(--pm-neutral-800);
   --pm-card-foreground: var(--pm-neutral-50);
-  --pm-popover: var(--pm-neutral-900);
+  --pm-popover: var(--pm-neutral-800);
   --pm-popover-foreground: var(--pm-neutral-50);
-  --pm-secondary: var(--pm-neutral-800);
+  --pm-secondary: var(--pm-neutral-700);
   --pm-secondary-foreground: var(--pm-neutral-50);
   --pm-muted: var(--pm-neutral-800);
   --pm-muted-foreground: var(--pm-neutral-400);
-  --pm-accent: var(--pm-neutral-800);
+  --pm-accent: var(--pm-neutral-700);
   --pm-accent-foreground: var(--pm-neutral-50);
-  --pm-border: var(--pm-neutral-800);
-  --pm-input: var(--pm-neutral-800);
+  --pm-border: var(--pm-neutral-700);
+  --pm-input: var(--pm-neutral-700);
   --pm-ring: var(--pm-brand-500);
 
   --pm-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --pm-shadow-2: 0 4px 12px -2px rgba(0, 0, 0, 0.4);
-  --pm-shadow-3: 0 20px 40px -12px rgba(0, 0, 0, 0.5);
+  --pm-shadow-2: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --pm-shadow-3: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --pm-shadow-window: 0 0 0 0.5px rgba(255,255,255,0.08), 0 12px 40px rgba(0,0,0,0.5);
 }
 
-/* ===== Typography System ===== */
+/* ===== Typography System — Native System Font Stack ===== */
 :root {
-  --pm-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  --pm-font-mono: 'SF Mono', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+  --pm-font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', 'SF Pro Text', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  --pm-font-mono: 'SF Mono', 'Cascadia Code', 'Consolas', 'JetBrains Mono', monospace;
+  --pm-font-size-xs: 11px;
+  --pm-font-size-sm: 12px;
+  --pm-font-size-base: 13px;
+  --pm-font-size-md: 14px;
+  --pm-font-size-lg: 17px;
+  --pm-font-size-xl: 22px;
+  --pm-line-height-tight: 1.3;
+  --pm-line-height-normal: 1.45;
 }
 
 html {
   font-family: var(--pm-font-sans);
+  font-size: var(--pm-font-size-base);
+  line-height: var(--pm-line-height-normal);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 /* ===== Utility Classes ===== */
 .pm-surface { background: var(--pm-surface); }
 .pm-surface-2 { background: var(--pm-surface-2); }
+.pm-sidebar-bg { background: var(--pm-sidebar-bg); }
+.pm-titlebar-bg { background: var(--pm-titlebar-bg); }
 .pm-bg { background: var(--pm-background); }
 .pm-border { border: var(--pm-border); }
+.pm-border-b { border-bottom: var(--pm-border); }
+.pm-border-r { border-right: var(--pm-border); }
+.pm-radius-sm { border-radius: var(--pm-r-sm); }
 .pm-radius-md { border-radius: var(--pm-r-md); }
 .pm-radius-lg { border-radius: var(--pm-r-lg); }
-.pm-shadow-1 { box-shadow: var(--pm-shadow-1); }
-.pm-shadow-2 { box-shadow: var(--pm-shadow-2); }
+.pm-shadow-window { box-shadow: var(--pm-shadow-window); }
 
 /* Typography utilities */
 .pm-text-ink { color: var(--pm-ink); }
@@ -183,13 +251,295 @@ html {
 .pm-text-ink-3 { color: var(--pm-ink-3); }
 .pm-text-primary { color: var(--pm-primary); }
 .pm-text-mono { font-family: var(--pm-font-mono); }
+.pm-text-xs { font-size: var(--pm-font-size-xs); }
+.pm-text-sm { font-size: var(--pm-font-size-sm); }
+.pm-text-base { font-size: var(--pm-font-size-base); }
+.pm-text-md { font-size: var(--pm-font-size-md); }
+.pm-text-lg { font-size: var(--pm-font-size-lg); }
+.pm-text-xl { font-size: var(--pm-font-size-xl); }
+.pm-font-medium { font-weight: 500; }
+.pm-font-semibold { font-weight: 600; }
 
-/* Custom scrollbar for app feel */
-.pm-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+/* Custom scrollbar — thin native-style */
+.pm-scroll::-webkit-scrollbar { width: 10px; height: 10px; }
 .pm-scroll::-webkit-scrollbar-track { background: transparent; }
-.pm-scroll::-webkit-scrollbar-thumb { background: var(--pm-neutral-300); border-radius: 4px; }
-.dark .pm-scroll::-webkit-scrollbar-thumb { background: var(--pm-neutral-700); }
-.pm-scroll::-webkit-scrollbar-thumb:hover { background: var(--pm-neutral-400); }
+.pm-scroll::-webkit-scrollbar-thumb {
+  background: rgba(0,0,0,0.18);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  border-radius: 10px;
+}
+.pm-scroll::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.30); background-clip: padding-box; border: 2px solid transparent; }
+.dark .pm-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.20); background-clip: padding-box; border: 2px solid transparent; }
+.dark .pm-scroll::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.30); background-clip: padding-box; border: 2px solid transparent; }
+
+/* Native-style focus ring */
+.pm-focus-ring:focus-visible {
+  outline: 2px solid var(--pm-primary);
+  outline-offset: 1px;
+}
+
+/* Native control button base */
+.pm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pm-s-2);
+  height: var(--pm-control-height);
+  padding: 0 var(--pm-s-4);
+  font-size: var(--pm-font-size-sm);
+  font-weight: 500;
+  border-radius: var(--pm-r-sm);
+  border: 1px solid transparent;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+  cursor: default;
+  user-select: none;
+  white-space: nowrap;
+}
+.pm-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.pm-btn-primary {
+  background: var(--pm-primary);
+  color: var(--pm-primary-ink);
+}
+.pm-btn-primary:hover:not(:disabled) { background: var(--pm-primary-hover); }
+.pm-btn-primary:active:not(:disabled) { background: var(--pm-primary-active); }
+.pm-btn-secondary {
+  background: var(--pm-surface);
+  color: var(--pm-ink);
+  border-color: var(--pm-line-strong);
+}
+.pm-btn-secondary:hover:not(:disabled) { background: var(--pm-surface-2); }
+.pm-btn-ghost {
+  background: transparent;
+  color: var(--pm-ink-2);
+}
+.pm-btn-ghost:hover:not(:disabled) { background: rgba(0,0,0,0.06); color: var(--pm-ink); }
+.dark .pm-btn-ghost:hover:not(:disabled) { background: rgba(255,255,255,0.08); }
+
+/* Native input */
+.pm-input {
+  height: var(--pm-control-height);
+  padding: 0 var(--pm-s-3);
+  font-size: var(--pm-font-size-sm);
+  border: 1px solid var(--pm-line-strong);
+  border-radius: var(--pm-r-sm);
+  background: var(--pm-surface);
+  color: var(--pm-ink);
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+  width: 100%;
+  font-family: inherit;
+}
+.pm-input::placeholder { color: var(--pm-ink-3); }
+.pm-input:focus {
+  outline: none;
+  border-color: var(--pm-primary);
+  box-shadow: 0 0 0 3px rgba(37, 80, 228, 0.15);
+}
+
+/* Sidebar nav item */
+.pm-nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--pm-s-3);
+  height: var(--pm-list-item-height-sm);
+  padding: 0 var(--pm-s-3);
+  margin: 0 var(--pm-s-1);
+  border-radius: var(--pm-r-sm);
+  font-size: var(--pm-font-size-sm);
+  color: var(--pm-ink);
+  cursor: default;
+  user-select: none;
+  width: calc(100% - 8px);
+  transition: background 100ms ease;
+}
+.pm-nav-item:hover { background: rgba(0,0,0,0.05); }
+.dark .pm-nav-item:hover { background: rgba(255,255,255,0.06); }
+.pm-nav-item.is-active {
+  background: var(--pm-selection-mac);
+  color: #fff;
+}
+.pm-nav-item.is-active svg { color: #fff; }
+.pm-nav-item .nav-count {
+  margin-left: auto;
+  font-size: var(--pm-font-size-xs);
+  color: var(--pm-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.pm-nav-item.is-active .nav-count { color: rgba(255,255,255,0.8); }
+
+/* Windows-style selection alternative (default macOS style above) */
+.pm-nav-item.win-style.is-active {
+  background: var(--pm-selection-win);
+  color: var(--pm-selection-win-ink);
+}
+.pm-nav-item.win-style.is-active .nav-count { color: var(--pm-selection-win-ink); }
+
+/* Password list item */
+.pm-list-row {
+  display: flex;
+  align-items: center;
+  gap: var(--pm-s-3);
+  height: 44px;
+  padding: 0 var(--pm-s-4);
+  cursor: default;
+  user-select: none;
+  position: relative;
+}
+.pm-list-row:hover { background: var(--pm-surface-2); }
+.pm-list-row.is-selected {
+  background: var(--pm-primary-soft);
+}
+.pm-list-row.is-selected::after {
+  content: '';
+  position: absolute;
+  left: 0; top: 4px; bottom: 4px;
+  width: 3px;
+  background: var(--pm-primary);
+  border-radius: 0 2px 2px 0;
+}
+
+/* Favicon dot */
+.pm-favicon {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--pm-r-xs);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+/* Section header label */
+.pm-section-label {
+  font-size: var(--pm-font-size-xs);
+  font-weight: 600;
+  color: var(--pm-ink-3);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: var(--pm-s-3) var(--pm-s-4) var(--pm-s-1);
+}
+
+/* Hairline divider */
+.pm-hairline {
+  height: 1px;
+  background: var(--pm-line);
+  margin: 0;
+}
+.pm-hairline-pad {
+  height: 1px;
+  background: var(--pm-line);
+  margin: var(--pm-s-2) var(--pm-s-4);
+}
+
+/* Icon button */
+.pm-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--pm-r-sm);
+  color: var(--pm-ink-2);
+  cursor: default;
+  user-select: none;
+  transition: background 100ms ease;
+}
+.pm-icon-btn:hover { background: rgba(0,0,0,0.06); color: var(--pm-ink); }
+.dark .pm-icon-btn:hover { background: rgba(255,255,255,0.08); }
+.pm-icon-btn-sm { width: 22px; height: 22px; }
+
+/* Traffic light (macOS) */
+.traffic-light {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  cursor: default;
+  flex-shrink: 0;
+  border: none;
+  padding: 0;
+}
+.traffic-close { background: #ff5f57; }
+.traffic-min { background: #febc2e; }
+.traffic-max { background: #28c840; }
+
+/* Tag/chip */
+.pm-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  font-size: 11px;
+  border-radius: var(--pm-r-xs);
+  background: var(--pm-surface-2);
+  color: var(--pm-ink-2);
+  font-weight: 500;
+}
+
+/* Segmented control */
+.pm-segmented {
+  display: inline-flex;
+  background: var(--pm-surface-2);
+  border-radius: var(--pm-r-sm);
+  padding: 2px;
+  gap: 0;
+}
+.pm-segmented button {
+  padding: 3px 10px;
+  font-size: var(--pm-font-size-xs);
+  border-radius: 3px;
+  color: var(--pm-ink-2);
+  background: transparent;
+  border: none;
+  cursor: default;
+  font-weight: 500;
+}
+.pm-segmented button.is-active {
+  background: var(--pm-surface);
+  color: var(--pm-ink);
+  box-shadow: var(--pm-shadow-1);
+}
+
+/* Checkbox native style */
+.pm-checkbox {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--pm-primary);
+  cursor: default;
+}
+
+/* Form field row (for settings) */
+.pm-form-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--pm-s-3) 0;
+  gap: var(--pm-s-5);
+  min-height: 32px;
+}
+.pm-form-row + .pm-form-row { border-top: 1px solid var(--pm-line); }
+.pm-form-label {
+  flex: 0 0 auto;
+  font-size: var(--pm-font-size-sm);
+  color: var(--pm-ink);
+}
+.pm-form-hint {
+  font-size: var(--pm-font-size-xs);
+  color: var(--pm-ink-3);
+  margin-top: 2px;
+}
+.pm-form-control {
+  flex: 1;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--pm-s-2);
+  min-width: 0;
+}
+.pm-form-control .pm-input { max-width: 320px; }
 
     </style>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.1/dist/index.global.js"></script>
@@ -320,358 +670,358 @@ html {
       }
     </style>
 </head>
-<body class="min-h-screen font-sans antialiased">
-    <main>
-      <div class="unlock-shell">
-        <div class="unlock-card" role="region" aria-label="解锁 SecureVault">
-          <!-- Brand -->
-          <div class="unlock-brand" data-region="brand">
-            <div class="unlock-brand-icon">
-              <i data-lucide="shield-check"></i>
-            </div>
-            <span class="unlock-brand-name">SecureVault</span>
-          </div>
+<body>
+  <div class="unlock-window" role="dialog" aria-label="解锁 SecureVault" aria-modal="true" data-viewport-mode="app-shell">
+    <!-- Native-style titlebar -->
+    <div class="titlebar">
+      <div class="titlebar-traffic-lights">
+        <button class="traffic-light traffic-close" aria-label="关闭" tabindex="-1"></button>
+        <button class="traffic-light traffic-min" aria-label="最小化" tabindex="-1"></button>
+        <button class="traffic-light traffic-max" aria-label="最大化" tabindex="-1"></button>
+      </div>
+      <span class="titlebar-title">解锁 SecureVault</span>
+      <div class="titlebar-right">
+        <button class="nav-lock-btn" id="nav-lock" aria-label="已锁定" tabindex="-1">
+          <i data-lucide="lock"></i>
+        </button>
+      </div>
+    </div>
 
-          <!-- Welcome -->
-          <div class="unlock-welcome">
-            <h1>欢迎回来</h1>
-            <p>请输入您的主密码以解锁密码库</p>
-          </div>
+    <!-- Content -->
+    <div class="unlock-content pm-scroll overflow-y-auto" data-scroll-region="primary">
+      <!-- Brand logo -->
+      <div class="unlock-logo" data-region="brand-logo">
+        <i data-lucide="shield-lock"></i>
+      </div>
 
-          <!-- Form -->
-          <form class="unlock-form" onsubmit="event.preventDefault();" autocomplete="off">
-            <label class="unlock-label" for="master-password">主密码</label>
-            <div class="unlock-input-group" data-region="password-input">
-              <span class="unlock-input-icon">
-                <i data-lucide="lock"></i>
-              </span>
-              <input
-                type="password"
-                id="master-password"
-                class="unlock-input"
-                placeholder="输入主密码"
-                autocomplete="current-password"
-                spellcheck="false"
-              />
-              <button
-                type="button"
-                class="unlock-toggle"
-                aria-label="显示密码"
-                id="password-toggle"
-                onclick="
-                  const input = document.getElementById('master-password');
-                  const icon = this.querySelector('i');
-                  const isHidden = input.type === 'password';
-                  input.type = isHidden ? 'text' : 'password';
-                  this.setAttribute('aria-label', isHidden ? '隐藏密码' : '显示密码');
-                  icon.setAttribute('data-lucide', isHidden ? 'eye-off' : 'eye');
-                  lucide.createIcons();
-                "
-              >
-                <i data-lucide="eye"></i>
-              </button>
-            </div>
+      <!-- Headings -->
+      <h1 class="unlock-heading" data-region="title">输入主密码</h1>
+      <p class="unlock-subtitle">
+        解锁本地密码库 <span class="vault-filename">default.vault</span>
+      </p>
 
-            <button
-              type="submit"
-              class="unlock-submit"
-              data-dom-id="unlock-submit"
-              id="unlock-submit"
-              data-region="unlock-button"
-              onclick="window.location.href='vault.html'"
-            >
-              <i data-lucide="unlock"></i>
-              <span>解锁</span>
-            </button>
-          </form>
-
-          <!-- Divider -->
-          <div class="unlock-divider">
-            <span>或使用</span>
-          </div>
-
-          <!-- Alternative login -->
+      <!-- Form -->
+      <form class="unlock-form" onsubmit="event.preventDefault();" autocomplete="off" data-region="form">
+        <div class="password-field" data-region="password-input">
+          <input
+            type="password"
+            id="master-password"
+            class="password-input"
+            placeholder="主密码"
+            autocomplete="current-password"
+            spellcheck="false"
+            autofocus
+          />
           <button
             type="button"
-            class="unlock-alt"
-            data-region="alt-login"
+            class="password-toggle"
+            id="password-toggle"
+            aria-label="显示密码"
           >
-            <i data-lucide="fingerprint"></i>
-            <span>使用 Touch ID 解锁</span>
+            <i data-lucide="eye"></i>
           </button>
-
-          <!-- Footer -->
-          <div class="unlock-footer">
-            <span>v2.4.1</span>
-            <a href="#" onclick="event.preventDefault(); alert('请使用账户恢复密钥或联系管理员。');">忘记密码？</a>
-          </div>
         </div>
-      </div>
-    </main>
-    <script>lucide.createIcons();</script>
+
+        <label class="remember-row">
+          <input type="checkbox" class="remember-checkbox" id="remember-password" />
+          <span class="remember-label">记住主密码（仅在钥匙串中）</span>
+        </label>
+
+        <button
+          type="submit"
+          class="unlock-btn"
+          id="unlock-submit"
+          data-dom-id="unlock-submit"
+          data-region="unlock-button"
+        >
+          解锁
+        </button>
+      </form>
+
+      <!-- Footer warning -->
+      <p class="unlock-hint">
+        忘记主密码将无法恢复密码库数据
+      </p>
+    </div>
+  </div>
+
+  <script>
+    // Password visibility toggle
+    (function() {
+      var toggle = document.getElementById('password-toggle');
+      var input = document.getElementById('master-password');
+      if (!toggle || !input) return;
+      toggle.addEventListener('click', function() {
+        var isHidden = input.type === 'password';
+        input.type = isHidden ? 'text' : 'password';
+        toggle.setAttribute('aria-label', isHidden ? '隐藏密码' : '显示密码');
+        var icon = toggle.querySelector('i');
+        if (icon) {
+          icon.setAttribute('data-lucide', isHidden ? 'eye-off' : 'eye');
+          if (window.lucide) lucide.createIcons();
+        }
+      });
+    })();
+
+    // Initialize Lucide icons
+    if (window.lucide) lucide.createIcons();
+  </script>
 
     <style id="critical-layout">
-      /* ===== Critical Layout: unlock page works without Tailwind runtime ===== */
+      /* ===== Critical Layout: desktop unlock window — works without Tailwind ===== */
       *, *::before, *::after { box-sizing: border-box; }
       html, body { margin: 0; padding: 0; height: 100%; }
+
       body {
         font-family: var(--pm-font-sans);
-        background: var(--pm-background);
+        font-size: var(--pm-font-size-base);
+        background: var(--pm-neutral-200);
         color: var(--pm-ink);
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
-      }
-      .unlock-shell {
+        text-rendering: optimizeLegibility;
+        display: flex;
+        align-items: center;
+        justify-content: center;
         min-height: 100vh;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: var(--pm-s-6);
-        background:
-          radial-gradient(ellipse at 20% 0%, rgba(37, 99, 235, 0.06) 0%, transparent 50%),
-          radial-gradient(ellipse at 80% 100%, rgba(37, 99, 235, 0.04) 0%, transparent 50%),
-          var(--pm-background);
       }
-      .dark .unlock-shell {
-        background:
-          radial-gradient(ellipse at 20% 0%, rgba(59, 130, 246, 0.08) 0%, transparent 50%),
-          radial-gradient(ellipse at 80% 100%, rgba(59, 130, 246, 0.06) 0%, transparent 50%),
-          var(--pm-background);
-      }
-      .unlock-card {
-        width: 100%;
-        max-width: 420px;
+
+      /* Native desktop window container */
+      .unlock-window {
+        width: 420px;
         background: var(--pm-surface);
-        border: var(--pm-border);
         border-radius: var(--pm-r-lg);
-        box-shadow: var(--pm-shadow-2);
-        padding: var(--pm-s-8) var(--pm-s-7);
-        position: relative;
+        box-shadow: var(--pm-shadow-window);
         overflow: hidden;
-      }
-      .unlock-card::before {
-        content: '';
-        position: absolute;
-        top: 0; left: 0; right: 0;
-        height: 3px;
-        background: linear-gradient(90deg, var(--pm-primary), var(--pm-brand-400));
-      }
-      .unlock-brand {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: var(--pm-s-3);
-        margin-bottom: var(--pm-s-7);
-      }
-      .unlock-brand-icon {
-        width: 40px;
-        height: 40px;
-        border-radius: var(--pm-r-md);
-        background: var(--pm-primary);
-        color: var(--pm-primary-ink);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
-      .unlock-brand-name {
-        font-size: 22px;
-        font-weight: 700;
-        color: var(--pm-ink);
-        letter-spacing: -0.02em;
-      }
-      .unlock-welcome {
-        text-align: center;
-        margin-bottom: var(--pm-s-7);
-      }
-      .unlock-welcome h1 {
-        font-size: 24px;
-        font-weight: 700;
-        color: var(--pm-ink);
-        margin: 0 0 var(--pm-s-2) 0;
-        letter-spacing: -0.02em;
-      }
-      .unlock-welcome p {
-        font-size: 14px;
-        color: var(--pm-ink-2);
-        margin: 0;
-        line-height: 1.5;
-      }
-      .unlock-form {
         display: flex;
         flex-direction: column;
-        gap: var(--pm-s-2);
-        margin-bottom: var(--pm-s-5);
       }
-      .unlock-label {
-        font-size: 13px;
+
+      /* Titlebar — 38px native-style */
+      .titlebar {
+        height: 38px;
+        background: var(--pm-titlebar-bg);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 var(--pm-s-4);
+        -webkit-app-region: drag;
+        user-select: none;
+        flex-shrink: 0;
+        border-bottom: 1px solid var(--pm-line);
+        position: relative;
+      }
+      .titlebar-traffic-lights {
+        display: flex;
+        align-items: center;
+        gap: var(--pm-s-2);
+        -webkit-app-region: no-drag;
+      }
+      .traffic-light {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        border: none;
+        padding: 0;
+        cursor: default;
+        flex-shrink: 0;
+      }
+      .traffic-close { background: #ff5f57; }
+      .traffic-min   { background: #febc2e; }
+      .traffic-max   { background: #28c840; }
+
+      .titlebar-title {
+        font-size: var(--pm-font-size-sm);
         font-weight: 500;
         color: var(--pm-ink-2);
-        margin-bottom: var(--pm-s-2);
-        display: block;
-      }
-      .unlock-input-group {
-        position: relative;
-        display: flex;
-        align-items: center;
-      }
-      .unlock-input-icon {
         position: absolute;
-        left: var(--pm-s-4);
-        color: var(--pm-ink-3);
+        left: 50%;
+        transform: translateX(-50%);
         pointer-events: none;
+        white-space: nowrap;
+      }
+      .titlebar-right {
+        -webkit-app-region: no-drag;
         display: flex;
         align-items: center;
       }
-      .unlock-input {
+
+      /* Content area */
+      .unlock-content {
+        padding: 32px 40px;
+        background: var(--pm-surface);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+
+      /* Brand logo */
+      .unlock-logo {
+        color: var(--pm-primary);
+        margin-bottom: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      /* Headings */
+      .unlock-heading {
+        font-size: var(--pm-font-size-lg);
+        font-weight: 600;
+        color: var(--pm-ink);
+        text-align: center;
+        margin: 0 0 4px 0;
+        line-height: var(--pm-line-height-tight);
+      }
+      .unlock-subtitle {
+        font-size: var(--pm-font-size-sm);
+        color: var(--pm-ink-3);
+        text-align: center;
+        margin: 0 0 24px 0;
+        line-height: var(--pm-line-height-normal);
+      }
+      .unlock-subtitle .vault-filename {
+        font-family: var(--pm-font-mono);
+      }
+
+      /* Form */
+      .unlock-form {
         width: 100%;
-        height: 44px;
-        padding: 0 44px 0 44px;
-        font-size: 15px;
-        font-family: var(--pm-font-sans);
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* Password input group */
+      .password-field {
+        position: relative;
+        width: 100%;
+        display: flex;
+        align-items: center;
+      }
+      .password-input {
+        width: 100%;
+        height: var(--pm-control-height-lg);
+        padding: 0 36px 0 var(--pm-s-3);
+        font-size: var(--pm-font-size-sm);
+        font-family: inherit;
         color: var(--pm-ink);
         background: var(--pm-surface);
-        border: 1px solid var(--pm-line);
+        border: 1px solid var(--pm-line-strong);
         border-radius: var(--pm-r-md);
         outline: none;
-        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        transition: border-color 120ms ease, box-shadow 120ms ease;
       }
-      .unlock-input::placeholder {
-        color: var(--pm-ink-3);
-      }
-      .unlock-input:focus {
+      .password-input::placeholder { color: var(--pm-ink-3); }
+      .password-input:focus {
         border-color: var(--pm-primary);
-        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        box-shadow: 0 0 0 3px rgba(37, 80, 228, 0.15);
       }
-      .dark .unlock-input:focus {
-        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
-      }
-      .unlock-toggle {
+      .password-toggle {
         position: absolute;
-        right: var(--pm-s-3);
-        width: 32px;
-        height: 32px;
+        right: 2px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 28px;
+        height: 28px;
         border: none;
         background: transparent;
         color: var(--pm-ink-3);
         border-radius: var(--pm-r-sm);
-        cursor: pointer;
+        cursor: default;
         display: flex;
         align-items: center;
         justify-content: center;
-        transition: background-color 0.15s ease, color 0.15s ease;
         padding: 0;
+        transition: background 100ms ease, color 100ms ease;
       }
-      .unlock-toggle:hover {
-        background: var(--pm-surface-2);
+      .password-toggle:hover {
+        background: rgba(0,0,0,0.06);
         color: var(--pm-ink-2);
       }
-      .unlock-toggle:focus-visible {
-        outline: 2px solid var(--pm-primary);
-        outline-offset: 2px;
+
+      /* Remember row */
+      .remember-row {
+        display: flex;
+        align-items: center;
+        gap: var(--pm-s-2);
+        margin-top: 12px;
+        cursor: default;
+        user-select: none;
       }
-      .unlock-submit {
+      .remember-checkbox {
+        width: 14px;
+        height: 14px;
+        accent-color: var(--pm-primary);
+        cursor: default;
+        margin: 0;
+        flex-shrink: 0;
+      }
+      .remember-label {
+        font-size: var(--pm-font-size-xs);
+        color: var(--pm-ink-2);
+        line-height: 1;
+      }
+
+      /* Unlock button */
+      .unlock-btn {
         width: 100%;
-        height: 44px;
-        margin-top: var(--pm-s-4);
-        font-size: 15px;
-        font-weight: 600;
-        font-family: var(--pm-font-sans);
+        height: var(--pm-control-height-lg);
+        margin-top: 20px;
+        font-size: var(--pm-font-size-sm);
+        font-weight: 500;
+        font-family: inherit;
         color: var(--pm-primary-ink);
         background: var(--pm-primary);
         border: none;
         border-radius: var(--pm-r-md);
-        cursor: pointer;
+        cursor: default;
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: var(--pm-s-2);
-        transition: background-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+        transition: background 120ms ease;
+        user-select: none;
       }
-      .unlock-submit:hover {
-        background: var(--pm-primary-hover);
-        transform: translateY(-1px);
-        box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
-      }
-      .unlock-submit:active {
-        transform: translateY(0);
-      }
-      .unlock-submit:focus-visible {
+      .unlock-btn:hover:not(:disabled) { background: var(--pm-primary-hover); }
+      .unlock-btn:active:not(:disabled) { background: var(--pm-primary-active); }
+      .unlock-btn:focus-visible {
         outline: 2px solid var(--pm-primary);
         outline-offset: 2px;
       }
-      .unlock-divider {
-        display: flex;
-        align-items: center;
-        gap: var(--pm-s-3);
-        margin: var(--pm-s-5) 0;
+
+      /* Footer hint */
+      .unlock-hint {
+        margin-top: 20px;
+        font-size: var(--pm-font-size-xs);
         color: var(--pm-ink-3);
-        font-size: 12px;
+        text-align: center;
+        line-height: var(--pm-line-height-normal);
       }
-      .unlock-divider::before,
-      .unlock-divider::after {
-        content: '';
-        flex: 1;
-        height: 1px;
-        background: var(--pm-line);
-      }
-      .unlock-alt {
-        width: 100%;
-        height: 44px;
-        font-size: 14px;
-        font-weight: 500;
-        font-family: var(--pm-font-sans);
-        color: var(--pm-ink);
-        background: var(--pm-surface-2);
-        border: var(--pm-border);
-        border-radius: var(--pm-r-md);
-        cursor: pointer;
-        display: flex;
+
+      /* Titlebar lock icon button */
+      .nav-lock-btn {
+        width: 24px;
+        height: 24px;
+        display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: var(--pm-s-2);
-        transition: background-color 0.15s ease, transform 0.1s ease;
-      }
-      .unlock-alt:hover {
-        background: var(--pm-surface-3);
-        transform: translateY(-1px);
-      }
-      .unlock-alt:active {
-        transform: translateY(0);
-      }
-      .unlock-alt:focus-visible {
-        outline: 2px solid var(--pm-primary);
-        outline-offset: 2px;
-      }
-      .unlock-footer {
-        margin-top: var(--pm-s-7);
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        font-size: 12px;
+        border: none;
+        background: transparent;
         color: var(--pm-ink-3);
+        border-radius: var(--pm-r-sm);
+        cursor: default;
+        padding: 0;
+        transition: background 100ms ease;
       }
-      .unlock-footer a {
-        color: var(--pm-primary);
-        text-decoration: none;
-        font-weight: 500;
-        transition: color 0.15s ease;
+      .nav-lock-btn:hover { background: rgba(0,0,0,0.06); color: var(--pm-ink-2); }
+
+      /* Icon sizing */
+      .password-toggle i, .nav-lock-btn i {
+        width: 16px;
+        height: 16px;
       }
-      .unlock-footer a:hover {
-        color: var(--pm-primary-hover);
-        text-decoration: underline;
-      }
-      /* Icon sizing within buttons */
-      .unlock-submit i, .unlock-alt i, .unlock-toggle i {
-        width: 18px;
-        height: 18px;
-      }
-      .unlock-input-icon i {
-        width: 18px;
-        height: 18px;
-      }
-      .unlock-brand-icon i {
-        width: 22px;
-        height: 22px;
+      .unlock-logo i {
+        width: 40px;
+        height: 40px;
       }
     </style>
 </body>

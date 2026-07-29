@@ -8,3 +8,30 @@ node_modules/
 /.pnpm-store
 /.pnpm-home
 apps/desktop/src-tauri/gen/schemas/
+
+# ===== 构建产物（不入库，通过 Release 发布） =====
+apps/desktop/dist/
+apps/desktop/src-tauri/dist/
+apps/extension/.output/
+apps/extension/.wxt/
+
+# ===== Rust / Cargo =====
+**/*.rs.bk
+
+# ===== Tauri =====
+apps/desktop/src-tauri/target/
+
+# ===== IDE / 编辑器 =====
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# ===== 运行时数据 / 锁定状态文件（敏感） =====
+*.vault
+*.vault.lockout.json
+*.protection.json
+
+# ===== OS 杂项 =====
+Thumbs.db
+desktop.ini

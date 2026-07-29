@@ -1,30 +1,52 @@
-import { type ItemSummary } from "../lib/tauri";
+import { type ItemSummary, isApiToken } from "../lib/tauri";
+import { Star, Bot } from "lucide-react";
+import { Favicon } from "./Favicon";
 
 interface Props {
   item: ItemSummary;
+  selected: boolean;
   onClick: () => void;
 }
 
-export function ItemListItem({ item, onClick }: Props) {
-  const domain = item.url ? (() => {
-    try { return new URL(item.url).hostname; } catch { return item.url; }
-  })() : "";
+export function ItemListItem({ item, selected, onClick }: Props) {
+  const isToken = isApiToken(item.category_id);
+  // 副标题：API Token 显示服务商名，否则显示用户名/域名
+  const sub = isToken
+    ? "API Token"
+    : (item.username || (item.url ? safeHostname(item.url) : ""));
 
   return (
     <button
+      type="button"
+      className={`pm-list-row${selected ? " is-selected" : ""}`}
       onClick={onClick}
-      className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-zinc-800"
     >
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-zinc-700 text-sm font-medium uppercase">
-        {item.title[0] || "?"}
-      </div>
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1.5">
-          <span className="truncate font-medium">{item.title}</span>
-          {item.favorite && <span className="text-amber-400">★</span>}
+      {isToken ? (
+        <div className="pm-favicon favicon-token-sm" aria-hidden="true">
+          <Bot size={14} />
         </div>
-        <div className="truncate text-sm text-zinc-500">{item.username || domain}</div>
+      ) : (
+        <Favicon title={item.title} url={item.url} />
+      )}
+      <div className="row-text">
+        <div className="row-name">{item.title}</div>
+        {sub && <div className="row-sub">{sub}</div>}
       </div>
+      <span className={`row-star${item.favorite ? " is-filled" : ""}`}>
+        <Star
+          fill={item.favorite ? "currentColor" : "none"}
+          stroke="currentColor"
+          strokeWidth={2}
+        />
+      </span>
     </button>
   );
+}
+
+function safeHostname(url: string): string {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return url;
+  }
 }

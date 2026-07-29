@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>安全中心 - SecureVault</title>
+    <style id="theme-vars">
+/* ===== SecureVault Password Manager — Native Desktop Tokens ===== */
+/* 设计方向：原生桌面软件质感，参考 macOS / Windows 原生应用 */
+/* 紧凑间距、系统字体、分割线而非阴影、标准控件高度 */
+
+:root {
+  /* Brand Primary - Security Blue (slightly desaturated for native feel) */
+  --pm-brand-50: #eff4ff;
+  --pm-brand-100: #dbe6fe;
+  --pm-brand-200: #bfd2fe;
+  --pm-brand-300: #93b3fd;
+  --pm-brand-400: #5f8afb;
+  --pm-brand-500: #3b6cf6;
+  --pm-brand-600: #2550e4;
+  --pm-brand-700: #1d3fbf;
+  --pm-brand-800: #1e3599;
+  --pm-brand-900: #1c2e7a;
+
+  /* macOS-style selected sidebar item blue */
+  --pm-selection-mac: #007aff;
+  --pm-selection-win: #cce8ff;
+  --pm-selection-win-ink: #0b3b68;
+
+  /* Neutral Scale - Cool Gray (macOS/Win native feel) */
+  --pm-neutral-0: #ffffff;
+  --pm-neutral-50: #f6f7f9;
+  --pm-neutral-100: #eceef1;
+  --pm-neutral-200: #dcdfe4;
+  --pm-neutral-300: #bdc2cc;
+  --pm-neutral-400: #8f96a3;
+  --pm-neutral-500: #646b79;
+  --pm-neutral-600: #474d5b;
+  --pm-neutral-700: #323642;
+  --pm-neutral-800: #1f222b;
+  --pm-neutral-900: #12141a;
+  --pm-neutral-950: #08090d;
+
+  /* Sidebar background (macOS vibrant-ish, Windows subtle gray) */
+  --pm-sidebar-bg: #eef0f4;
+  --pm-titlebar-bg: #e6e8ec;
+  --pm-titlebar-bg-inactive: #f0f1f3;
+
+  /* Semantic Surface - Light Mode (native app) */
+  --pm-background: var(--pm-neutral-100);
+  --pm-surface: var(--pm-neutral-0);
+  --pm-surface-2: var(--pm-neutral-50);
+  --pm-surface-3: var(--pm-neutral-100);
+
+  /* Text */
+  --pm-ink: var(--pm-neutral-900);
+  --pm-ink-2: var(--pm-neutral-600);
+  --pm-ink-3: var(--pm-neutral-400);
+
+  /* Borders & Lines (hairlines for native feel) */
+  --pm-line: var(--pm-neutral-200);
+  --pm-line-strong: var(--pm-neutral-300);
+  --pm-border: 1px solid var(--pm-line);
+
+  /* Brand */
+  --pm-primary: var(--pm-brand-600);
+  --pm-primary-hover: var(--pm-brand-700);
+  --pm-primary-active: var(--pm-brand-800);
+  --pm-primary-ink: #ffffff;
+  --pm-primary-soft: var(--pm-brand-50);
+
+  /* State Colors */
+  --pm-state-success: #2f9e64;
+  --pm-state-success-bg: #e9f7f0;
+  --pm-state-warning: #c57a12;
+  --pm-state-warning-bg: #fdf5e4;
+  --pm-state-error: #d93434;
+  --pm-state-error-bg: #fcebeb;
+  --pm-state-info: var(--pm-brand-600);
+  --pm-state-info-bg: var(--pm-brand-50);
+
+  /* Category colors for favicon placeholders */
+  --pm-cat-dev: #24292f;
+  --pm-cat-google: #4285f4;
+  --pm-cat-social: #07c160;
+  --pm-cat-cloud: #ff6a00;
+  --pm-cat-apple: #1d1d1f;
+  --pm-cat-bank: #c8102e;
+  --pm-cat-shop: #e1251b;
+  --pm-cat-design: #a259ff;
+  --pm-cat-mail: #0067b8;
+  --pm-cat-aws: #ff9900;
+  --pm-cat-sync-webdav: #2684ff;
+  --pm-cat-sync-git: #f05032;
+
+  /* Spacing (compact native desktop scale, 4pt base) */
+  --pm-s-0: 2px;
+  --pm-s-1: 4px;
+  --pm-s-2: 6px;
+  --pm-s-3: 8px;
+  --pm-s-4: 12px;
+  --pm-s-5: 16px;
+  --pm-s-6: 20px;
+  --pm-s-7: 24px;
+  --pm-s-8: 32px;
+
+  /* Radius - native app scale (smaller, more restrained) */
+  --pm-r-xs: 3px;
+  --pm-r-sm: 4px;
+  --pm-r-md: 6px;
+  --pm-r-lg: 8px;
+  --pm-r-xl: 10px;
+  --pm-r-pill: 999px;
+
+  /* Native control heights */
+  --pm-control-height: 28px;
+  --pm-control-height-sm: 24px;
+  --pm-control-height-lg: 32px;
+  --pm-list-item-height: 36px;
+  --pm-list-item-height-sm: 28px;
+  --pm-titlebar-height: 38px;
+  --pm-sidebar-width: 200px;
+  --pm-listpane-width: 300px;
+
+  /* Shadows - very subtle for native feel (mostly no shadows, use borders) */
+  --pm-shadow-1: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --pm-shadow-2: 0 2px 8px rgba(15, 23, 42, 0.10);
+  --pm-shadow-3: 0 8px 24px rgba(15, 23, 42, 0.18);
+  --pm-shadow-window: 0 0 0 1px rgba(0,0,0,0.08), 0 12px 40px rgba(0,0,0,0.20);
+
+  /* Semantic Aliases for head-contract script */
+  --pm-background: var(--pm-neutral-100);
+  --pm-foreground: var(--pm-neutral-900);
+  --pm-card: var(--pm-neutral-0);
+  --pm-card-foreground: var(--pm-neutral-900);
+  --pm-popover: var(--pm-neutral-0);
+  --pm-popover-foreground: var(--pm-neutral-900);
+  --pm-primary-foreground: #ffffff;
+  --pm-secondary: var(--pm-neutral-100);
+  --pm-secondary-foreground: var(--pm-neutral-900);
+  --pm-muted: var(--pm-neutral-100);
+  --pm-muted-foreground: var(--pm-neutral-500);
+  --pm-accent: var(--pm-neutral-100);
+  --pm-accent-foreground: var(--pm-neutral-900);
+  --pm-destructive: var(--pm-state-error);
+  --pm-destructive-foreground: #ffffff;
+  --pm-border: var(--pm-neutral-200);
+  --pm-input: var(--pm-neutral-200);
+  --pm-ring: var(--pm-brand-600);
+  --pm-radius-small: 4px;
+  --pm-radius-medium: 6px;
+  --pm-radius-large: 8px;
+  --pm-radius-full: 9999px;
+}
+
+/* Dark Mode */
+.dark {
+  --pm-background: var(--pm-neutral-950);
+  --pm-surface: var(--pm-neutral-800);
+  --pm-surface-2: var(--pm-neutral-800);
+  --pm-surface-3: var(--pm-neutral-700);
+
+  --pm-sidebar-bg: #1a1d25;
+  --pm-titlebar-bg: #16181e;
+  --pm-titlebar-bg-inactive: #14161b;
+
+  --pm-ink: var(--pm-neutral-50);
+  --pm-ink-2: var(--pm-neutral-400);
+  --pm-ink-3: var(--pm-neutral-600);
+
+  --pm-line: var(--pm-neutral-700);
+  --pm-line-strong: var(--pm-neutral-600);
+
+  --pm-primary: var(--pm-brand-500);
+  --pm-primary-hover: var(--pm-brand-400);
+  --pm-primary-active: var(--pm-brand-600);
+  --pm-primary-ink: #ffffff;
+  --pm-primary-soft: rgba(59, 108, 246, 0.15);
+
+  --pm-selection-mac: #0a84ff;
+  --pm-selection-win: #1a3a5c;
+  --pm-selection-win-ink: #bbdcff;
+
+  --pm-state-success-bg: rgba(47, 158, 100, 0.15);
+  --pm-state-warning-bg: rgba(197, 122, 18, 0.15);
+  --pm-state-error-bg: rgba(217, 52, 52, 0.15);
+  --pm-state-info-bg: rgba(59, 108, 246, 0.15);
+
+  --pm-background: var(--pm-neutral-950);
+  --pm-foreground: var(--pm-neutral-50);
+  --pm-card: var(--pm-neutral-800);
+  --pm-card-foreground: var(--pm-neutral-50);
+  --pm-popover: var(--pm-neutral-800);
+  --pm-popover-foreground: var(--pm-neutral-50);
+  --pm-secondary: var(--pm-neutral-700);
+  --pm-secondary-foreground: var(--pm-neutral-50);
+  --pm-muted: var(--pm-neutral-800);
+  --pm-muted-foreground: var(--pm-neutral-400);
+  --pm-accent: var(--pm-neutral-700);
+  --pm-accent-foreground: var(--pm-neutral-50);
+  --pm-border: var(--pm-neutral-700);
+  --pm-input: var(--pm-neutral-700);
+  --pm-ring: var(--pm-brand-500);
+
+  --pm-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --pm-shadow-2: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --pm-shadow-3: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --pm-shadow-window: 0 0 0 0.5px rgba(255,255,255,0.08), 0 12px 40px rgba(0,0,0,0.5);
+}
+
+/* ===== Typography System — Native System Font Stack ===== */
+:root {
+  --pm-font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', 'SF Pro Text', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  --pm-font-mono: 'SF Mono', 'Cascadia Code', 'Consolas', 'JetBrains Mono', monospace;
+  --pm-font-size-xs: 11px;
+  --pm-font-size-sm: 12px;
+  --pm-font-size-base: 13px;
+  --pm-font-size-md: 14px;
+  --pm-font-size-lg: 17px;
+  --pm-font-size-xl: 22px;
+  --pm-line-height-tight: 1.3;
+  --pm-line-height-normal: 1.45;
+}
+
+html {
+  font-family: var(--pm-font-sans);
+  font-size: var(--pm-font-size-base);
+  line-height: var(--pm-line-height-normal);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* ===== Utility Classes ===== */
+.pm-surface { background: var(--pm-surface); }
+.pm-surface-2 { background: var(--pm-surface-2); }
+.pm-sidebar-bg { background: var(--pm-sidebar-bg); }
+.pm-titlebar-bg { background: var(--pm-titlebar-bg); }
+.pm-bg { background: var(--pm-background); }
+.pm-border { border: var(--pm-border); }
+.pm-border-b { border-bottom: var(--pm-border); }
+.pm-border-r { border-right: var(--pm-border); }
+.pm-radius-sm { border-radius: var(--pm-r-sm); }
+.pm-radius-md { border-radius: var(--pm-r-md); }
+.pm-radius-lg { border-radius: var(--pm-r-lg); }
+.pm-shadow-window { box-shadow: var(--pm-shadow-window); }
+
+/* Typography utilities */
+.pm-text-ink { color: var(--pm-ink); }
+.pm-text-ink-2 { color: var(--pm-ink-2); }
+.pm-text-ink-3 { color: var(--pm-ink-3); }
+.pm-text-primary { color: var(--pm-primary); }
+.pm-text-mono { font-family: var(--pm-font-mono); }
+.pm-text-xs { font-size: var(--pm-font-size-xs); }
+.pm-text-sm { font-size: var(--pm-font-size-sm); }
+.pm-text-base { font-size: var(--pm-font-size-base); }
+.pm-text-md { font-size: var(--pm-font-size-md); }
+.pm-text-lg { font-size: var(--pm-font-size-lg); }
+.pm-text-xl { font-size: var(--pm-font-size-xl); }
+.pm-font-medium { font-weight: 500; }
+.pm-font-semibold { font-weight: 600; }
+
+/* Custom scrollbar — thin native-style */
+.pm-scroll::-webkit-scrollbar { width: 10px; height: 10px; }
+.pm-scroll::-webkit-scrollbar-track { background: transparent; }
+.pm-scroll::-webkit-scrollbar-thumb {
+  background: rgba(0,0,0,0.18);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  border-radius: 10px;
+}
+.pm-scroll::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.30); background-clip: padding-box; border: 2px solid transparent; }
+.dark .pm-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.20); background-clip: padding-box; border: 2px solid transparent; }
+.dark .pm-scroll::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.30); background-clip: padding-box; border: 2px solid transparent; }
+
+/* Native-style focus ring */
+.pm-focus-ring:focus-visible {
+  outline: 2px solid var(--pm-primary);
+  outline-offset: 1px;
+}
+
+/* Native control button base */
+.pm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pm-s-2);
+  height: var(--pm-control-height);
+  padding: 0 var(--pm-s-4);
+  font-size: var(--pm-font-size-sm);
+  font-weight: 500;
+  border-radius: var(--pm-r-sm);
+  border: 1px solid transparent;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+  cursor: default;
+  user-select: none;
+  white-space: nowrap;
+}
+.pm-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.pm-btn-primary {
+  background: var(--pm-primary);
+  color: var(--pm-primary-ink);
+}
+.pm-btn-primary:hover:not(:disabled) { background: var(--pm-primary-hover); }
+.pm-btn-primary:active:not(:disabled) { background: var(--pm-primary-active); }
+.pm-btn-secondary {
+  background: var(--pm-surface);
+  color: var(--pm-ink);
+  border-color: var(--pm-line-strong);
+}
+.pm-btn-secondary:hover:not(:disabled) { background: var(--pm-surface-2); }
+.pm-btn-ghost {
+  background: transparent;
+  color: var(--pm-ink-2);
+}
+.pm-btn-ghost:hover:not(:disabled) { background: rgba(0,0,0,0.06); color: var(--pm-ink); }
+.dark .pm-btn-ghost:hover:not(:disabled) { background: rgba(255,255,255,0.08); }
+
+/* Native input */
+.pm-input {
+  height: var(--pm-control-height);
+  padding: 0 var(--pm-s-3);
+  font-size: var(--pm-font-size-sm);
+  border: 1px solid var(--pm-line-strong);
+  border-radius: var(--pm-r-sm);
+  background: var(--pm-surface);
+  color: var(--pm-ink);
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+  width: 100%;
+  font-family: inherit;
+}
+.pm-input::placeholder { color: var(--pm-ink-3); }
+.pm-input:focus {
+  outline: none;
+  border-color: var(--pm-primary);
+  box-shadow: 0 0 0 3px rgba(37, 80, 228, 0.15);
+}
+
+/* Sidebar nav item */
+.pm-nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--pm-s-3);
+  height: var(--pm-list-item-height-sm);
+  padding: 0 var(--pm-s-3);
+  margin: 0 var(--pm-s-1);
+  border-radius: var(--pm-r-sm);
+  font-size: var(--pm-font-size-sm);
+  color: var(--pm-ink);
+  cursor: default;
+  user-select: none;
+  width: calc(100% - 8px);
+  transition: background 100ms ease;
+}
+.pm-nav-item:hover { background: rgba(0,0,0,0.05); }
+.dark .pm-nav-item:hover { background: rgba(255,255,255,0.06); }
+.pm-nav-item.is-active {
+  background: var(--pm-selection-mac);
+  color: #fff;
+}
+.pm-nav-item.is-active svg { color: #fff; }
+.pm-nav-item .nav-count {
+  margin-left: auto;
+  font-size: var(--pm-font-size-xs);
+  color: var(--pm-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.pm-nav-item.is-active .nav-count { color: rgba(255,255,255,0.8); }
+
+/* Windows-style selection alternative (default macOS style above) */
+.pm-nav-item.win-style.is-active {
+  background: var(--pm-selection-win);
+  color: var(--pm-selection-win-ink);
+}
+.pm-nav-item.win-style.is-active .nav-count { color: var(--pm-selection-win-ink); }
+
+/* Password list item */
+.pm-list-row {
+  display: flex;
+  align-items: center;
+  gap: var(--pm-s-3);
+  height: 44px;
+  padding: 0 var(--pm-s-4);
+  cursor: default;
+  user-select: none;
+  position: relative;
+}
+.pm-list-row:hover { background: var(--pm-surface-2); }
+.pm-list-row.is-selected {
+  background: var(--pm-primary-soft);
+}
+.pm-list-row.is-selected::after {
+  content: '';
+  position: absolute;
+  left: 0; top: 4px; bottom: 4px;
+  width: 3px;
+  background: var(--pm-primary);
+  border-radius: 0 2px 2px 0;
+}
+
+/* Favicon dot */
+.pm-favicon {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--pm-r-xs);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+/* Section header label */
+.pm-section-label {
+  font-size: var(--pm-font-size-xs);
+  font-weight: 600;
+  color: var(--pm-ink-3);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: var(--pm-s-3) var(--pm-s-4) var(--pm-s-1);
+}
+
+/* Hairline divider */
+.pm-hairline {
+  height: 1px;
+  background: var(--pm-line);
+  margin: 0;
+}
+.pm-hairline-pad {
+  height: 1px;
+  background: var(--pm-line);
+  margin: var(--pm-s-2) var(--pm-s-4);
+}
+
+/* Icon button */
+.pm-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--pm-r-sm);
+  color: var(--pm-ink-2);
+  cursor: default;
+  user-select: none;
+  transition: background 100ms ease;
+}
+.pm-icon-btn:hover { background: rgba(0,0,0,0.06); color: var(--pm-ink); }
+.dark .pm-icon-btn:hover { background: rgba(255,255,255,0.08); }
+.pm-icon-btn-sm { width: 22px; height: 22px; }
+
+/* Traffic light (macOS) */
+.traffic-light {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  cursor: default;
+  flex-shrink: 0;
+  border: none;
+  padding: 0;
+}
+.traffic-close { background: #ff5f57; }
+.traffic-min { background: #febc2e; }
+.traffic-max { background: #28c840; }
+
+/* Tag/chip */
+.pm-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  font-size: 11px;
+  border-radius: var(--pm-r-xs);
+  background: var(--pm-surface-2);
+  color: var(--pm-ink-2);
+  font-weight: 500;
+}
+
+/* Segmented control */
+.pm-segmented {
+  display: inline-flex;
+  background: var(--pm-surface-2);
+  border-radius: var(--pm-r-sm);
+  padding: 2px;
+  gap: 0;
+}
+.pm-segmented button {
+  padding: 3px 10px;
+  font-size: var(--pm-font-size-xs);
+  border-radius: 3px;
+  color: var(--pm-ink-2);
+  background: transparent;
+  border: none;
+  cursor: default;
+  font-weight: 500;
+}
+.pm-segmented button.is-active {
+  background: var(--pm-surface);
+  color: var(--pm-ink);
+  box-shadow: var(--pm-shadow-1);
+}
+
+/* Checkbox native style */
+.pm-checkbox {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--pm-primary);
+  cursor: default;
+}
+
+/* Form field row (for settings) */
+.pm-form-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--pm-s-3) 0;
+  gap: var(--pm-s-5);
+  min-height: 32px;
+}
+.pm-form-row + .pm-form-row { border-top: 1px solid var(--pm-line); }
+.pm-form-label {
+  flex: 0 0 auto;
+  font-size: var(--pm-font-size-sm);
+  color: var(--pm-ink);
+}
+.pm-form-hint {
+  font-size: var(--pm-font-size-xs);
+  color: var(--pm-ink-3);
+  margin-top: 2px;
+}
+.pm-form-control {
+  flex: 1;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--pm-s-2);
+  min-width: 0;
+}
+.pm-form-control .pm-input { max-width: 320px; }
+
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.1/dist/index.global.js"></script>
+    <script src="https://unpkg.com/lucide@1.8.0/dist/umd/lucide.min.js"></script>
+    <style type="text/tailwindcss">
+  @theme inline {
+    --color-background: var(--pm-background);
+    --color-foreground: var(--pm-foreground);
+    --color-card: var(--pm-card);
+    --color-card-foreground: var(--pm-card-foreground);
+    --color-popover: var(--pm-popover);
+    --color-popover-foreground: var(--pm-popover-foreground);
+    --color-primary: var(--pm-primary);
+    --color-primary-foreground: var(--pm-primary-foreground);
+    --color-secondary: var(--pm-secondary);
+    --color-secondary-foreground: var(--pm-secondary-foreground);
+    --color-muted: var(--pm-muted);
+    --color-muted-foreground: var(--pm-muted-foreground);
+    --color-accent: var(--pm-accent);
+    --color-accent-foreground: var(--pm-accent-foreground);
+    --color-destructive: var(--pm-destructive);
+    --color-destructive-foreground: var(--pm-destructive-foreground);
+    --color-border: var(--pm-border);
+    --color-input: var(--pm-input);
+    --color-ring: var(--pm-ring);
+    --radius-sm: var(--pm-radius-small);
+    --radius-md: var(--pm-radius-medium);
+    --radius-lg: var(--pm-radius-large);
+  }
+  @layer base {
+    body { background: var(--pm-background); color: var(--pm-foreground); }
+    td, th { @apply break-words; word-break: break-all; word-break: auto-phrase; }
+    th { @apply whitespace-nowrap; }
+  }
+    </style>
+    <style id="semantic-token-fallback">
+      .bg-background { background-color: var(--pm-background); }
+      .text-background { color: var(--pm-background); }
+      .border-background { border-color: var(--pm-background); }
+      .ring-background { --tw-ring-color: var(--pm-background); }
+      .bg-foreground { background-color: var(--pm-foreground); }
+      .text-foreground { color: var(--pm-foreground); }
+      .border-foreground { border-color: var(--pm-foreground); }
+      .ring-foreground { --tw-ring-color: var(--pm-foreground); }
+      .bg-card { background-color: var(--pm-card); }
+      .text-card { color: var(--pm-card); }
+      .border-card { border-color: var(--pm-card); }
+      .ring-card { --tw-ring-color: var(--pm-card); }
+      .bg-card-foreground { background-color: var(--pm-card-foreground); }
+      .text-card-foreground { color: var(--pm-card-foreground); }
+      .border-card-foreground { border-color: var(--pm-card-foreground); }
+      .ring-card-foreground { --tw-ring-color: var(--pm-card-foreground); }
+      .bg-popover { background-color: var(--pm-popover); }
+      .text-popover { color: var(--pm-popover); }
+      .border-popover { border-color: var(--pm-popover); }
+      .ring-popover { --tw-ring-color: var(--pm-popover); }
+      .bg-popover-foreground { background-color: var(--pm-popover-foreground); }
+      .text-popover-foreground { color: var(--pm-popover-foreground); }
+      .border-popover-foreground { border-color: var(--pm-popover-foreground); }
+      .ring-popover-foreground { --tw-ring-color: var(--pm-popover-foreground); }
+      .bg-primary { background-color: var(--pm-primary); }
+      .text-primary { color: var(--pm-primary); }
+      .border-primary { border-color: var(--pm-primary); }
+      .ring-primary { --tw-ring-color: var(--pm-primary); }
+      .bg-primary-foreground { background-color: var(--pm-primary-foreground); }
+      .text-primary-foreground { color: var(--pm-primary-foreground); }
+      .border-primary-foreground { border-color: var(--pm-primary-foreground); }
+      .ring-primary-foreground { --tw-ring-color: var(--pm-primary-foreground); }
+      .bg-secondary { background-color: var(--pm-secondary); }
+      .text-secondary { color: var(--pm-secondary); }
+      .border-secondary { border-color: var(--pm-secondary); }
+      .ring-secondary { --tw-ring-color: var(--pm-secondary); }
+      .bg-secondary-foreground { background-color: var(--pm-secondary-foreground); }
+      .text-secondary-foreground { color: var(--pm-secondary-foreground); }
+      .border-secondary-foreground { border-color: var(--pm-secondary-foreground); }
+      .ring-secondary-foreground { --tw-ring-color: var(--pm-secondary-foreground); }
+      .bg-muted { background-color: var(--pm-muted); }
+      .text-muted { color: var(--pm-muted); }
+      .border-muted { border-color: var(--pm-muted); }
+      .ring-muted { --tw-ring-color: var(--pm-muted); }
+      .bg-muted-foreground { background-color: var(--pm-muted-foreground); }
+      .text-muted-foreground { color: var(--pm-muted-foreground); }
+      .border-muted-foreground { border-color: var(--pm-muted-foreground); }
+      .ring-muted-foreground { --tw-ring-color: var(--pm-muted-foreground); }
+      .bg-accent { background-color: var(--pm-accent); }
+      .text-accent { color: var(--pm-accent); }
+      .border-accent { border-color: var(--pm-accent); }
+      .ring-accent { --tw-ring-color: var(--pm-accent); }
+      .bg-accent-foreground { background-color: var(--pm-accent-foreground); }
+      .text-accent-foreground { color: var(--pm-accent-foreground); }
+      .border-accent-foreground { border-color: var(--pm-accent-foreground); }
+      .ring-accent-foreground { --tw-ring-color: var(--pm-accent-foreground); }
+      .bg-destructive { background-color: var(--pm-destructive); }
+      .text-destructive { color: var(--pm-destructive); }
+      .border-destructive { border-color: var(--pm-destructive); }
+      .ring-destructive { --tw-ring-color: var(--pm-destructive); }
+      .bg-destructive-foreground { background-color: var(--pm-destructive-foreground); }
+      .text-destructive-foreground { color: var(--pm-destructive-foreground); }
+      .border-destructive-foreground { border-color: var(--pm-destructive-foreground); }
+      .ring-destructive-foreground { --tw-ring-color: var(--pm-destructive-foreground); }
+      .bg-border { background-color: var(--pm-border); }
+      .text-border { color: var(--pm-border); }
+      .border-border { border-color: var(--pm-border); }
+      .ring-border { --tw-ring-color: var(--pm-border); }
+      .bg-input { background-color: var(--pm-input); }
+      .text-input { color: var(--pm-input); }
+      .border-input { border-color: var(--pm-input); }
+      .ring-input { --tw-ring-color: var(--pm-input); }
+      .bg-ring { background-color: var(--pm-ring); }
+      .text-ring { color: var(--pm-ring); }
+      .border-ring { border-color: var(--pm-ring); }
+      .ring-ring { --tw-ring-color: var(--pm-ring); }
+    </style>
+    <style>
+      .no-scrollbar::-webkit-scrollbar { display: none; }
+      .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      [data-icon] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        -webkit-mask-size: contain;
+        mask-size: contain;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-position: center;
+        background-color: currentColor;
+      }
+    </style>
+</head>
+<body>
+
+<div class="app-window" data-viewport-mode="app-shell">
+  <!-- Titlebar -->
+  <div class="app-titlebar">
+    <div class="traffic-lights">
+      <button class="traffic-light traffic-close" aria-label="close"></button>
+      <button class="traffic-light traffic-min" aria-label="minimize"></button>
+      <button class="traffic-light traffic-max" aria-label="maximize"></button>
+    </div>
+    <button class="pm-icon-btn pm-icon-btn-sm" id="security-back" data-dom-id="security-back" style="margin-left: 8px;" aria-label="back">
+      <i data-lucide="arrow-left" style="width:14px;height:14px;"></i>
+    </button>
+    <div class="titlebar-title">安全中心</div>
+    <div class="titlebar-right">
+      <button class="pm-btn pm-btn-secondary h-24">
+        <i data-lucide="shield-check" style="width:14px;height:14px;"></i>
+        <span>立即扫描</span>
+      </button>
+      <button class="pm-icon-btn pm-icon-btn-sm" aria-label="settings">
+        <i data-lucide="settings" style="width:14px;height:14px;"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Body -->
+  <div class="app-body">
+    <div class="security-content pm-scroll overflow-y-auto" data-scroll-region="primary">
+
+      <!-- 1. Score Hero -->
+      <div class="score-hero">
+        <!-- Score ring + text -->
+        <div style="display:flex;align-items:center;gap:20px;flex:1;min-width:0;">
+          <div class="score-ring-wrap">
+            <svg width="120" height="120" viewBox="0 0 120 120">
+              <!-- Background ring -->
+              <circle cx="60" cy="60" r="50" stroke="var(--pm-neutral-200)" stroke-width="10" fill="none"/>
+              <!-- Progress arc: circumference = 2*pi*50 ~= 314; 78% = ~245 -->
+              <circle cx="60" cy="60" r="50" stroke="var(--pm-state-success)" stroke-width="10" fill="none"
+                stroke-linecap="round" stroke-dasharray="245 314" stroke-dashoffset="0"/>
+            </svg>
+            <div class="score-ring-center">
+              <span class="pm-text-xl pm-font-semibold" style="color:var(--pm-ink);line-height:1;">78</span>
+              <span class="pm-text-xs" style="color:var(--pm-ink-3);margin-top:2px;">安全评分</span>
+            </div>
+          </div>
+          <div class="score-info">
+            <div class="pm-text-lg pm-font-semibold" style="color:var(--pm-state-success);">良好</div>
+            <div class="pm-text-sm" style="color:var(--pm-ink-2);margin-top:4px;">你的密码库整体安全，但仍有 5 项需要关注</div>
+            <div class="pm-text-xs" style="color:var(--pm-ink-3);margin-top:8px;">上次扫描：今天 14:32 · 共 47 条密码</div>
+          </div>
+        </div>
+
+        <!-- Right side: 4 status badges -->
+        <div class="status-badges">
+          <div class="status-badge">
+            <div class="badge-icon" style="color:var(--pm-state-success);">
+              <i data-lucide="shield-check" style="width:20px;height:20px;"></i>
+            </div>
+            <div style="min-width:0;">
+              <div class="pm-text-xs" style="color:var(--pm-ink-2);">主密码强度</div>
+              <div class="pm-text-sm pm-font-medium" style="color:var(--pm-ink);margin-top:1px;white-space:nowrap;">强 · 破解需 2 万亿年</div>
+            </div>
+          </div>
+          <div class="status-badge">
+            <div class="badge-icon" style="color:var(--pm-state-success);">
+              <i data-lucide="database" style="width:20px;height:20px;"></i>
+            </div>
+            <div style="min-width:0;">
+              <div class="pm-text-xs" style="color:var(--pm-ink-2);">数据库加密</div>
+              <div class="pm-text-sm pm-font-medium" style="color:var(--pm-ink);margin-top:1px;white-space:nowrap;">AES-256-GCM · 600,000 次迭代</div>
+            </div>
+          </div>
+          <div class="status-badge">
+            <div class="badge-icon" style="color:var(--pm-state-warning);">
+              <i data-lucide="lock" style="width:20px;height:20px;"></i>
+            </div>
+            <div style="min-width:0;">
+              <div class="pm-text-xs" style="color:var(--pm-ink-2);">暴力破解防护</div>
+              <div class="pm-text-sm pm-font-medium" style="color:var(--pm-ink);margin-top:1px;white-space:nowrap;">已启用 · 5次失败锁定</div>
+            </div>
+          </div>
+          <div class="status-badge">
+            <div class="badge-icon" style="color:var(--pm-state-warning);">
+              <i data-lucide="clock-3" style="width:20px;height:20px;"></i>
+            </div>
+            <div style="min-width:0;">
+              <div class="pm-text-xs" style="color:var(--pm-ink-2);">自动锁定</div>
+              <div class="pm-text-sm pm-font-medium" style="color:var(--pm-ink);margin-top:1px;white-space:nowrap;">闲置 5 分钟自动锁定</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Issues Section -->
+      <div class="issues-section" style="margin-top:24px;">
+        <div class="section-header">
+          <div class="title-group">
+            <span class="pm-text-md pm-font-semibold" style="color:var(--pm-ink);">需要关注</span>
+            <span class="count-tag">5项</span>
+          </div>
+          <button class="pm-btn pm-btn-ghost pm-text-xs" style="height:22px;padding:0 6px;">忽略已修复项</button>
+        </div>
+
+        <!-- Issue 1: 弱密码 (严重) -->
+        <div class="issue-card">
+          <div class="issue-icon error">
+            <i data-lucide="alert-triangle" style="width:14px;height:14px;"></i>
+          </div>
+          <div class="issue-body">
+            <div class="pm-text-sm pm-font-medium" style="color:var(--pm-ink);">2 个密码强度较弱</div>
+            <div class="pm-text-xs" style="color:var(--pm-ink-2);margin-top:2px;">这些密码容易被暴力破解，建议立即更换。涉及账户：</div>
+            <div class="issue-tags">
+              <span class="issue-tag"><span class="dot" style="background:var(--pm-cat-shop);"></span>京东</span>
+              <span class="issue-tag"><span class="dot" style="background:var(--pm-cat-bank);"></span>招商银行</span>
+              <span class="issue-tag"><span class="dot" style="background:var(--pm-cat-cloud);"></span>12306</span>
+            </div>
+          </div>
+          <div class="issue-actions">
+            <button class="pm-btn pm-btn-secondary h-24">查看全部</button>
+            <button class="pm-icon-btn pm-icon-btn-sm" aria-label="more">
+              <i data-lucide="more-horizontal" style="width:14px;height:14px;"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Issue 2: 重复密码 (警告) -->
+        <div class="issue-card">
+          <div class="issue-icon warning">
+            <i data-lucide="alert-circle" style="width:14px;height:14px;"></i>
+          </div>
+          <div class="issue-body">
+            <div class="pm-text-sm pm-font-medium" style="color:var(--pm-ink);">3 个密码在多个网站重复使用</div>
+            <div class="pm-text-xs" style="color:var(--pm-ink-2);margin-top:2px;">重复使用密码会导致一处泄露全部受影响。涉及账户：</div>
+            <div class="issue-tags">
+              <span class="issue-tag"><span class="dot" style="background:var(--pm-cat-dev);"></span>GitHub</span>
+              <span class="issue-tag"><span class="dot" style="background:var(--pm-cat-google);"></span>Gmail</span>
+              <span class="issue-tag"><span class="dot" style="background:var(--pm-cat-mail);"></span>公司邮箱</span>
+              <span class="issue-tag"><span class="dot" style="background:var(--pm-cat-cloud);"></span>阿里云</span>
+              <span class="issue-tag"><span class="dot" style="background:var(--pm-cat-sync-webdav);"></span>腾讯云</span>
+            </div>
+          </div>
+          <div class="issue-actions">
+            <button class="pm-btn pm-btn-secondary h-24">查看全部</button>
+            <button class="pm-icon-btn pm-icon-btn-sm" aria-label="more">
+              <i data-lucide="more-horizontal" style="width:14px;height:14px;"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Issue 3: 密码泄露 (警告) -->
+        <div class="issue-card">
+          <div class="issue-icon warning">
+            <i data-lucide="alert-circle" style="width:14px;height:14px;"></i>
+          </div>
+          <div class="issue-body">
+            <div class="pm-text-sm pm-font-medium" style="color:var(--pm-ink);">1 个密码已泄露</div>
+            <div class="pm-text-xs" style="color:var(--pm-ink-2);margin-top:2px;">该密码在公开数据泄露事件中出现过。</div>
+            <div class="issue-tags">
+              <span class="issue-tag"><span class="dot" style="background:#9b59b6;"></span>旧论坛账户</span>
+            </div>
+          </div>
+          <div class="issue-actions">
+            <button class="pm-btn pm-btn-secondary h-24" style="color:var(--pm-state-error);border-color:rgba(217,52,52,0.3);">立即修改</button>
+            <button class="pm-icon-btn pm-icon-btn-sm" aria-label="more">
+              <i data-lucide="more-horizontal" style="width:14px;height:14px;"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Issue 4: 未启用两步验证 (警告) -->
+        <div class="issue-card">
+          <div class="issue-icon warning">
+            <i data-lucide="alert-circle" style="width:14px;height:14px;"></i>
+          </div>
+          <div class="issue-body">
+            <div class="pm-text-sm pm-font-medium" style="color:var(--pm-ink);">5 个账户未启用两步验证</div>
+            <div class="pm-text-xs" style="color:var(--pm-ink-2);margin-top:2px;">启用两步验证可大幅提升账户安全性。</div>
+            <div class="issue-tags">
+              <span class="issue-tag"><span class="dot" style="background:var(--pm-cat-aws);"></span>AWS</span>
+              <span class="issue-tag"><span class="dot" style="background:var(--pm-cat-cloud);"></span>阿里云</span>
+              <span class="issue-tag"><span class="dot" style="background:#1BDBDB;"></span>GoDaddy</span>
+              <span class="issue-tag"><span class="dot" style="background:var(--pm-cat-design);"></span>Figma</span>
+              <span class="issue-tag"><span class="dot" style="background:var(--pm-cat-shop);"></span>京东</span>
+            </div>
+          </div>
+          <div class="issue-actions">
+            <button class="pm-btn pm-btn-secondary h-24">查看全部</button>
+            <button class="pm-icon-btn pm-icon-btn-sm" aria-label="more">
+              <i data-lucide="more-horizontal" style="width:14px;height:14px;"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Issue 5: 密码长期未更新 (警告) -->
+        <div class="issue-card">
+          <div class="issue-icon warning">
+            <i data-lucide="alert-circle" style="width:14px;height:14px;"></i>
+          </div>
+          <div class="issue-body">
+            <div class="pm-text-sm pm-font-medium" style="color:var(--pm-ink);">2 个密码超过 2 年未更新</div>
+            <div class="pm-text-xs" style="color:var(--pm-ink-2);margin-top:2px;">建议定期更换重要账户密码。</div>
+            <div class="issue-tags">
+              <span class="issue-tag"><span class="dot" style="background:var(--pm-cat-bank);"></span>招商银行</span>
+              <span class="issue-tag"><span class="dot" style="background:var(--pm-cat-mail);"></span>公司邮箱</span>
+            </div>
+          </div>
+          <div class="issue-actions">
+            <button class="pm-btn pm-btn-secondary h-24">查看全部</button>
+            <button class="pm-icon-btn pm-icon-btn-sm" aria-label="more">
+              <i data-lucide="more-horizontal" style="width:14px;height:14px;"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Protection Section -->
+      <div class="protection-section" style="margin-top:24px;">
+        <div class="section-header">
+          <div class="title-group">
+            <span class="pm-text-md pm-font-semibold" style="color:var(--pm-ink);">防护状态</span>
+          </div>
+        </div>
+
+        <div class="protection-grid">
+          <!-- 1. 主密码保护 -->
+          <div class="protection-card">
+            <div class="protection-head">
+              <div style="width:20px;height:20px;color:var(--pm-state-success);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <i data-lucide="shield" style="width:20px;height:20px;"></i>
+              </div>
+              <span class="pm-text-sm pm-font-medium" style="color:var(--pm-ink);">主密码保护</span>
+            </div>
+            <div class="pm-text-xs" style="color:var(--pm-ink-2);margin-top:4px;">强主密码 · 破解时间 2 万亿年 · 上次修改 3 个月前</div>
+            <div class="protection-status-row">
+              <span class="status-dot success"></span>
+              <span class="pm-text-xs pm-font-medium" style="color:var(--pm-state-success);">已设置</span>
+              <a class="pm-link" style="margin-left:4px;">修改主密码</a>
+            </div>
+          </div>
+
+          <!-- 2. 暴力破解防护 -->
+          <div class="protection-card">
+            <div class="protection-head">
+              <div style="width:20px;height:20px;color:var(--pm-state-success);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <i data-lucide="shield-alert" style="width:20px;height:20px;"></i>
+              </div>
+              <span class="pm-text-sm pm-font-medium" style="color:var(--pm-ink);">暴力破解防护</span>
+              <div style="margin-left:auto;">
+                <div class="pm-switch on"><div class="knob"></div></div>
+              </div>
+            </div>
+            <div class="pm-text-xs" style="color:var(--pm-ink-2);margin-top:4px;">5 次密码错误后锁定 30 秒，锁定期间数据不可访问</div>
+          </div>
+
+          <!-- 3. 剪贴板自动清除 -->
+          <div class="protection-card">
+            <div class="protection-head">
+              <div style="width:20px;height:20px;color:var(--pm-state-success);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <i data-lucide="clipboard-copy" style="width:20px;height:20px;"></i>
+              </div>
+              <span class="pm-text-sm pm-font-medium" style="color:var(--pm-ink);">剪贴板自动清除</span>
+              <div style="margin-left:auto;">
+                <div class="pm-switch on"><div class="knob"></div></div>
+              </div>
+            </div>
+            <div class="pm-text-xs" style="color:var(--pm-ink-2);margin-top:4px;">复制密码 30 秒后自动清除剪贴板</div>
+          </div>
+
+          <!-- 4. 自动锁定 -->
+          <div class="protection-card">
+            <div class="protection-head">
+              <div style="width:20px;height:20px;color:var(--pm-state-warning);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <i data-lucide="lock" style="width:20px;height:20px;"></i>
+              </div>
+              <span class="pm-text-sm pm-font-medium" style="color:var(--pm-ink);">自动锁定</span>
+              <div style="margin-left:auto;">
+                <div class="pm-switch on"><div class="knob"></div></div>
+              </div>
+            </div>
+            <div class="pm-text-xs" style="color:var(--pm-ink-2);margin-top:4px;">闲置 5 分钟自动锁定，切换窗口后立即锁定</div>
+            <div class="protection-status-row">
+              <span class="status-dot warning"></span>
+              <span class="pm-text-xs" style="color:var(--pm-state-warning);">建议缩短到 1 分钟以提升安全性</span>
+            </div>
+          </div>
+
+          <!-- 5. 数据库加密 -->
+          <div class="protection-card">
+            <div class="protection-head">
+              <div style="width:20px;height:20px;color:var(--pm-state-success);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <i data-lucide="database" style="width:20px;height:20px;"></i>
+              </div>
+              <span class="pm-text-sm pm-font-medium" style="color:var(--pm-ink);">数据库加密</span>
+            </div>
+            <div class="pm-text-xs" style="color:var(--pm-ink-2);margin-top:4px;">AES-256-GCM 加密 · Argon2id KDF · 600,000 次迭代 · 内存 64MB</div>
+            <div class="protection-status-row">
+              <span class="status-dot success"></span>
+              <span class="pm-text-xs pm-font-medium" style="color:var(--pm-state-success);">已加密</span>
+            </div>
+          </div>
+
+          <!-- 6. 生物识别解锁 -->
+          <div class="protection-card">
+            <div class="protection-head">
+              <div style="width:20px;height:20px;color:var(--pm-state-success);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <i data-lucide="fingerprint" style="width:20px;height:20px;"></i>
+              </div>
+              <span class="pm-text-sm pm-font-medium" style="color:var(--pm-ink);">生物识别解锁</span>
+              <div style="margin-left:auto;">
+                <div class="pm-switch on"><div class="knob"></div></div>
+              </div>
+            </div>
+            <div class="pm-text-xs" style="color:var(--pm-ink-2);margin-top:4px;">使用 Windows Hello / Touch ID 快速解锁</div>
+          </div>
+        </div>
+
+        <!-- Bottom spacer -->
+        <div style="height:20px;"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>lucide.createIcons();</script>
+
+    <style id="critical-layout">
+      /* ===== Critical Layout: works without Tailwind CDN ===== */
+      html, body {
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        background: var(--pm-neutral-200);
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        padding-top: 40px;
+        font-family: var(--pm-font-sans);
+      }
+      .app-window {
+        width: 1180px;
+        height: 720px;
+        box-shadow: var(--pm-shadow-window);
+        border-radius: var(--pm-r-lg);
+        overflow: hidden;
+        background: var(--pm-surface);
+        display: flex;
+        flex-direction: column;
+        margin-bottom: 40px;
+      }
+      .app-titlebar {
+        height: 38px;
+        display: flex;
+        align-items: center;
+        padding: 0 12px;
+        background: var(--pm-titlebar-bg);
+        border-bottom: 1px solid var(--pm-line);
+        flex-shrink: 0;
+        position: relative;
+      }
+      .app-body {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+      .security-content {
+        flex: 1;
+        overflow-y: auto;
+        padding: 24px 28px;
+        background: var(--pm-surface);
+      }
+      .score-hero {
+        display: flex;
+        flex-direction: row;
+        gap: 20px;
+        align-items: center;
+      }
+      .issues-grid {
+        /* vertical list, not grid */
+      }
+      .protection-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+      .status-badges {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+        flex: 1;
+        max-width: 520px;
+        margin-left: auto;
+      }
+
+      /* ===== Page-specific styles ===== */
+      /* Traffic lights group */
+      .traffic-lights {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .titlebar-title {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: var(--pm-font-size-sm);
+        font-weight: 500;
+        color: var(--pm-ink-2);
+        white-space: nowrap;
+      }
+      .titlebar-right {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+
+      /* Score ring */
+      .score-ring-wrap {
+        position: relative;
+        width: 120px;
+        height: 120px;
+        flex-shrink: 0;
+      }
+      .score-ring-wrap svg {
+        transform: rotate(-90deg);
+      }
+      .score-ring-center {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+      }
+      .score-info {
+        flex: 0 0 auto;
+        min-width: 0;
+      }
+
+      /* Status badge card */
+      .status-badge {
+        padding: 10px 14px;
+        border-radius: var(--pm-r-md);
+        border: 1px solid var(--pm-line);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: var(--pm-surface);
+      }
+
+      /* Issue card */
+      .issue-card {
+        padding: 12px 16px;
+        border-radius: var(--pm-r-md);
+        border: 1px solid var(--pm-line);
+        margin-bottom: 8px;
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        background: var(--pm-surface);
+      }
+      .issue-icon {
+        width: 24px;
+        height: 24px;
+        border-radius: var(--pm-r-sm);
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .issue-icon.error { background: var(--pm-state-error-bg); color: var(--pm-state-error); }
+      .issue-icon.warning { background: var(--pm-state-warning-bg); color: var(--pm-state-warning); }
+      .issue-icon.success { background: var(--pm-state-success-bg); color: var(--pm-state-success); }
+      .issue-body { flex: 1; min-width: 0; }
+      .issue-actions {
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .issue-tags {
+        display: flex;
+        gap: 6px;
+        margin-top: 6px;
+        flex-wrap: wrap;
+      }
+      .issue-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 6px;
+        border-radius: var(--pm-r-sm);
+        font-size: var(--pm-font-size-xs);
+        background: var(--pm-surface-2);
+        color: var(--pm-ink-2);
+        font-weight: 500;
+      }
+      .issue-tag .dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 2px;
+        flex-shrink: 0;
+      }
+
+      /* Protection card */
+      .protection-card {
+        padding: 12px 16px;
+        border-radius: var(--pm-r-md);
+        border: 1px solid var(--pm-line);
+        background: var(--pm-surface);
+      }
+      .protection-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .protection-status-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 8px;
+      }
+      .status-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+      .status-dot.success { background: var(--pm-state-success); }
+      .status-dot.warning { background: var(--pm-state-warning); }
+
+      /* Switch (pure CSS toggle) */
+      .pm-switch {
+        width: 36px;
+        height: 20px;
+        border-radius: 999px;
+        position: relative;
+        flex-shrink: 0;
+        transition: background 150ms ease;
+        cursor: default;
+      }
+      .pm-switch.on { background: var(--pm-state-success); }
+      .pm-switch.off { background: var(--pm-neutral-300); }
+      .pm-switch .knob {
+        position: absolute;
+        top: 2px;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+        transition: left 150ms ease;
+      }
+      .pm-switch.on .knob { left: 18px; }
+      .pm-switch.off .knob { left: 2px; }
+
+      /* Section header */
+      .section-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 10px;
+      }
+      .section-header .title-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .count-tag {
+        display: inline-flex;
+        align-items: center;
+        padding: 1px 7px;
+        font-size: 11px;
+        font-weight: 500;
+        border-radius: var(--pm-r-xs);
+        background: var(--pm-state-warning-bg);
+        color: var(--pm-state-warning);
+      }
+      .count-tag.error {
+        background: var(--pm-state-error-bg);
+        color: var(--pm-state-error);
+      }
+
+      /* Inline link */
+      .pm-link {
+        font-size: var(--pm-font-size-xs);
+        color: var(--pm-primary);
+        cursor: default;
+        text-decoration: none;
+      }
+      .pm-link:hover { text-decoration: underline; }
+
+      /* Scan button small variant */
+      .pm-btn.h-24 {
+        height: 24px;
+        padding: 0 10px;
+        font-size: var(--pm-font-size-xs);
+      }
+
+      /* Status badge icon wrap */
+      .badge-icon {
+        width: 20px;
+        height: 20px;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+    </style>
+</body>
+</html>
