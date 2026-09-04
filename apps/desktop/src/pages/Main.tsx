@@ -9,6 +9,7 @@ import { ItemListItem } from "../components/ItemListItem";
 import { ItemDetail, ItemEditor } from "../components/ItemEditor";
 import { CategoryTree } from "../components/CategoryTree";
 import type { ItemSummary } from "../lib/tauri";
+import { tagColor } from "../lib/tagColors";
 
 type NavKey =
   | "all" | "favorites" | "recent" | "generator"
@@ -46,28 +47,32 @@ export function Main() {
   const lock = useVault((s) => s.lock);
   const setView = useVault((s) => s.setView);
 
-  // nav / selectedCategory / selectedTag 三态互斥：同一时刻只有一处高亮
+  // nav / selectedCategory / selectedTags 三态互斥：同一时刻只有一处高亮
   const [nav, setNav] = useState<NavKey | null>("all");
   const [filter, setFilter] = useState<FilterKey>("all");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const [selectedTag, setSelectedTag] = useState<string | null>(null);
+  // 标签多选：可同时勾选多个标签做交集过滤，再点已选标签即取消
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number; item: ItemSummary } | null>(null);
   const setItemTags = useVault((s) => s.setItemTags);
 
   const selectNav = (key: NavKey) => {
     setNav(key);
     setSelectedCategory(null);
-    setSelectedTag(null);
+    setSelectedTags([]);
   };
 
   const selectCategory = (id: string | null) => {
     setSelectedCategory(id);
     setNav(null);
-    setSelectedTag(null);
+    setSelectedTags([]);
   };
 
-  const selectTag = (tag: string | null) => {
-    setSelectedTag(tag);
+  /** 标签多选切换：已选则移除，未选则加入；进入标签模式时清空分类/导航高亮 */
+  const toggleTag = (tag: string) => {
+    setSelectedTags((prev) =>
+      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag],
+    );
     setNav(null);
     setSelectedCategory(null);
   };
@@ -82,19 +87,20 @@ export function Main() {
         if (selectedCategory) {
           if (!itemInCategory(it, selectedCategory)) return false;
         }
-        // 标签过滤：条目 tags 包含所选标签
-        if (selectedTag) {
-          if (!(it.tags ?? []).includes(selectedTag)) return false;
+        // 标签过滤（多选交集）：条目须同时包含全部所选标签
+        if (selectedTags.length > 0) {
+          const itTags = it.tags ?? [];
+          if (!selectedTags.every((t) => itTags.includes(t))) return false;
         }
         return true;
       }),
-    [items, nav, filter, selectedCategory, selectedTag],
+    [items, nav, filter, selectedCategory, selectedTags],
   );
 
   // ===== 列表窗口化虚拟渲染 =====
-  // 行高固定 44px（与 .pm-list-row 一致），只渲染可视区 ±OVERSCAN 条，
+  // 行高固定 56px（与 .pm-list-row 一致），只渲染可视区 ±OVERSCAN 条，
   // 万级条目下 DOM 节点数恒定，避免全量渲染导致卡顿与内存膨胀
-  const ROW_HEIGHT = 44;
+  const ROW_HEIGHT = 56;
   const OVERSCAN = 10;
   const listRef = useRef<HTMLDivElement | null>(null);
   const [scrollTop, setScrollTop] = useState(0);
@@ -114,7 +120,7 @@ export function Main() {
   useEffect(() => {
     setScrollTop(0);
     if (listRef.current) listRef.current.scrollTop = 0;
-  }, [nav, selectedCategory, selectedTag, searchQuery, filter]);
+  }, [nav, selectedCategory, selectedTags, searchQuery, filter]);
 
   const total = visibleItems.length;
   const start = Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - OVERSCAN);
@@ -201,8 +207,8 @@ export function Main() {
             <CategoryTree
               activeCategory={selectedCategory}
               onSelect={selectCategory}
-              activeTag={selectedTag}
-              onSelectTag={selectTag}
+              activeTags={selectedTags}
+              onToggleTag={toggleTag}
             />
 
             <div className="pm-hairline" style={{ margin: "6px 8px" }} />
@@ -251,8 +257,8 @@ export function Main() {
           <div className="list-header-row">
             <div className="list-title-group">
               <span className="list-title">
-                {selectedTag
-                  ? `# ${selectedTag}`
+                {selectedTags.length > 0
+                  ? selectedTags.map((t) => `#${t}`).join(" · ")
                   : selectedCategory
                     ? (categories.find((c) => c.id === selectedCategory)?.name ?? "分类")
                     : labelForNav(nav)}
@@ -351,6 +357,7 @@ export function Main() {
                 )}
                 {allTags.map((tag) => {
                   const has = (ctxMenu.item.tags ?? []).includes(tag);
+                  const c = tagColor(tag);
                   return (
                     <button
                       key={tag}
@@ -359,7 +366,12 @@ export function Main() {
                       onClick={() => handleToggleTag(tag)}
                     >
                       <span className="pm-context-check">{has ? "✓" : ""}</span>
-                      {tag}
+                      <span
+                        className="tag-chip is-colored"
+                        style={{ color: c.fg, background: c.bg, borderColor: c.border }}
+                      >
+                        {tag}
+                      </span>
                     </button>
                   );
                 })}

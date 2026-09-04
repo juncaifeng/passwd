@@ -1,16 +1,17 @@
 import { useMemo, useState } from "react";
 import {
-  Folder, LogIn, Bot, CreditCard, UserRound, FileText, Paperclip, Tag, Hash,
+  Folder, LogIn, Bot, CreditCard, UserRound, FileText, Paperclip, Tag,
 } from "lucide-react";
 import { useVault } from "../stores/vault";
+import { tagColor } from "../lib/tagColors";
 
 interface CategoryTreeProps {
   /** 当前选中的系统分类 ID */
   activeCategory: string | null;
   onSelect: (id: string | null) => void;
-  /** 当前选中的标签 */
-  activeTag: string | null;
-  onSelectTag: (tag: string | null) => void;
+  /** 当前选中的标签集合（多选） */
+  activeTags: string[];
+  onToggleTag: (tag: string) => void;
 }
 
 /** 系统分类图标映射（无匹配时用 Folder） */
@@ -26,9 +27,11 @@ const SYSTEM_ICONS: Record<string, React.ReactNode> = {
 /**
  * 侧边栏分类导航：
  * - 系统分类（登录/API Token 等，固定展示）
- * - 标签列表（从条目 tags 聚合，带条目计数；点击过滤，拖拽条目到标签=打标签）
+ * - 标签列表（从条目 tags 聚合，带条目计数）
+ *   · 标签多选：点击加入/移出筛选集合，无 checkbox，用色点 + 高亮指示选中态
+ *   · 拖拽条目到标签=打标签
  */
-export function CategoryTree({ activeCategory, onSelect, activeTag, onSelectTag }: CategoryTreeProps) {
+export function CategoryTree({ activeCategory, onSelect, activeTags, onToggleTag }: CategoryTreeProps) {
   const categories = useVault((s) => s.categories);
   const items = useVault((s) => s.items);
   const [tagFilter, setTagFilter] = useState("");
@@ -88,6 +91,9 @@ export function CategoryTree({ activeCategory, onSelect, activeTag, onSelectTag 
       >
         <Tag size={12} />
         <span style={{ flex: 1 }}>标签</span>
+        {activeTags.length > 0 && (
+          <span className="pm-text-xs pm-text-ink-3">已选 {activeTags.length}</span>
+        )}
       </div>
 
       {/* 标签过滤输入框（条目多时快速定位标签） */}
@@ -104,23 +110,34 @@ export function CategoryTree({ activeCategory, onSelect, activeTag, onSelectTag 
         </div>
       )}
 
-      {tagCounts.map(([tag, count]) => (
-        <div
-          key={tag}
-          className={`pm-nav-item${activeTag === tag ? " is-active" : ""}`}
-          style={{ cursor: "pointer", paddingLeft: 12 }}
-          onClick={() => onSelectTag(tag)}
-          onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); }}
-          onDrop={(e) => handleDrop(e, tag)}
-          title="点击筛选 · 拖拽条目到此处打标签"
-        >
-          <Hash size={14} />
-          <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-            {tag}
-          </span>
-          <span className="pm-text-xs pm-text-ink-3" style={{ flexShrink: 0 }}>{count}</span>
-        </div>
-      ))}
+      {tagCounts.map(([tag, count]) => {
+        const selected = activeTags.includes(tag);
+        const c = tagColor(tag);
+        return (
+          <div
+            key={tag}
+            className={`pm-nav-item${selected ? " is-active" : ""}`}
+            style={{ cursor: "pointer", paddingLeft: 12 }}
+            onClick={() => onToggleTag(tag)}
+            onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); }}
+            onDrop={(e) => handleDrop(e, tag)}
+            title="点击筛选（可多选）· 拖拽条目到此处打标签"
+          >
+            <span className="tag-dot" style={{ background: c.fg }} aria-hidden="true" />
+            <span
+              style={{
+                flex: 1, minWidth: 0, overflow: "hidden",
+                textOverflow: "ellipsis", whiteSpace: "nowrap",
+                color: selected ? c.fg : undefined,
+                fontWeight: selected ? 600 : undefined,
+              }}
+            >
+              {tag}
+            </span>
+            <span className="pm-text-xs pm-text-ink-3" style={{ flexShrink: 0 }}>{count}</span>
+          </div>
+        );
+      })}
 
       {tagCounts.length === 0 && (
         <div

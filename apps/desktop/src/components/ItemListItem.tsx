@@ -1,6 +1,7 @@
 import { type ItemSummary, isApiToken } from "../lib/tauri";
 import { Star, Bot } from "lucide-react";
 import { Favicon } from "./Favicon";
+import { tagColorSlots, colorFromSlot } from "../lib/tagColors";
 
 interface Props {
   item: ItemSummary;
@@ -16,6 +17,8 @@ export function ItemListItem({ item, selected, onClick, onContextMenu, onDragSta
   const sub = isToken
     ? "API Token"
     : (item.username || (item.url ? safeHostname(item.url) : ""));
+  // 该条目标签的配色（行内去重）
+  const tagSlots = item.tags ? tagColorSlots(item.tags.slice(0, 2)) : undefined;
 
   return (
     <button
@@ -38,9 +41,18 @@ export function ItemListItem({ item, selected, onClick, onContextMenu, onDragSta
         {sub && <div className="row-sub">{sub}</div>}
         {(item.tags?.length ?? 0) > 0 && (
           <div className="row-tags">
-            {item.tags!.slice(0, 2).map((t) => (
-              <span key={t} className="row-tag">#{t}</span>
-            ))}
+            {item.tags!.slice(0, 2).map((t) => {
+              const c = colorFromSlot(tagSlots!.get(t)!);
+              return (
+                <span
+                  key={t}
+                  className="row-tag is-colored"
+                  style={{ color: c.fg, background: c.bg, borderColor: c.border }}
+                >
+                  #{t}
+                </span>
+              );
+            })}
             {item.tags!.length > 2 && (
               <span className="row-tag row-tag-more">+{item.tags!.length - 2}</span>
             )}

@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { Tag, X, Plus } from "lucide-react";
+import { tagColor, tagColorSlots, colorFromSlot } from "../lib/tagColors";
 
 interface Props {
   /** 已选标签 */
@@ -12,7 +13,7 @@ interface Props {
 
 /**
  * 标签输入器：
- * - chips 展示已选标签，点击 × 移除
+ * - chips 展示已选标签（确定性配色，同屏不重复），点击 × 移除
  * - 输入关键字过滤已有标签，Enter/点击快速选中
  * - 无匹配时 Enter 直接创建新标签
  * - Backspace 删除最后一个已选标签
@@ -21,6 +22,12 @@ export function TagInput({ value, onChange, allTags, placeholder }: Props) {
   const [input, setInput] = useState("");
   const [focused, setFocused] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
+
+  /** 已选标签的稳定配色（同屏去重后按槽位取色） */
+  const chipColors = useMemo(() => {
+    const slots = tagColorSlots(value);
+    return (t: string) => colorFromSlot(slots.get(t) ?? 0);
+  }, [value]);
 
   const suggestions = useMemo(() => {
     const q = input.trim().toLowerCase();
@@ -57,19 +64,26 @@ export function TagInput({ value, onChange, allTags, placeholder }: Props) {
     <div className="tag-input">
       <div className="tag-input-box">
         <Tag size={13} className="tag-input-icon" />
-        {value.map((t) => (
-          <span key={t} className="tag-chip">
-            {t}
-            <button
-              type="button"
-              className="tag-chip-x"
-              aria-label={`移除标签 ${t}`}
-              onClick={() => removeTag(t)}
+        {value.map((t) => {
+          const c = chipColors(t);
+          return (
+            <span
+              key={t}
+              className="tag-chip is-colored"
+              style={{ color: c.fg, background: c.bg, borderColor: c.border }}
             >
-              <X size={10} />
-            </button>
-          </span>
-        ))}
+              {t}
+              <button
+                type="button"
+                className="tag-chip-x"
+                aria-label={`移除标签 ${t}`}
+                onClick={() => removeTag(t)}
+              >
+                <X size={10} />
+              </button>
+            </span>
+          );
+        })}
         <input
           ref={inputRef}
           className="tag-input-field"
@@ -84,18 +98,26 @@ export function TagInput({ value, onChange, allTags, placeholder }: Props) {
 
       {showDropdown && (
         <div className="tag-dropdown">
-          {suggestions.map((t) => (
-            <button
-              key={t}
-              type="button"
-              className="tag-dropdown-item"
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => addTag(t)}
-            >
-              <Tag size={11} />
-              <span>{t}</span>
-            </button>
-          ))}
+          {suggestions.map((t) => {
+            const c = tagColor(t);
+            return (
+              <button
+                key={t}
+                type="button"
+                className="tag-dropdown-item"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => addTag(t)}
+              >
+                <span
+                  className="tag-chip is-colored"
+                  style={{ color: c.fg, background: c.bg, borderColor: c.border }}
+                >
+                  <Tag size={10} />
+                  {t}
+                </span>
+              </button>
+            );
+          })}
           {input.trim() && !allTags.includes(input.trim()) && (
             <button
               type="button"
