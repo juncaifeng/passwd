@@ -51,10 +51,10 @@ export function ItemDetail({ itemId }: Props) {
     api.listCustomTypes().then(setCustomTypes).catch(() => setCustomTypes([]));
   }, []);
 
-  /** 当前条目命中的「用户自定义类型」（预置 login/api_token 走原有专属视图） */
+  /** 当前条目命中的「自定义类型」定义（含内置 login/api_token），按 field_defs 驱动详情视图 */
   const customType = useMemo(() => {
     if (!item?.type_id) return undefined;
-    return customTypes.find((t) => t.id === item.type_id && !t.builtin);
+    return customTypes.find((t) => t.id === item.type_id);
   }, [item, customTypes]);
 
   /** 详情页直接管理标签（免编辑模式） */
@@ -120,7 +120,9 @@ export function ItemDetail({ itemId }: Props) {
 
   const updatedDate = formatTime(item.updated_at);
   const createdDate = formatTime(item.created_at);
-  const token = isApiToken(item.category_id) ? (item.custom_fields || {}) as ApiTokenData : null;
+  const token = (isApiToken(item.category_id) || item.type_id === "api_token")
+    ? (item.custom_fields || {}) as ApiTokenData
+    : null;
   const preset = token?.provider ? getProviderPreset(token.provider) : undefined;
 
   return (
@@ -793,6 +795,8 @@ export function ItemEditor({ itemId }: EditorProps) {
     }
     setLoading(true);
     try {
+      // api_token 类型强制对齐 category_id（详情视图/同步按 category_id 判定 API Token）
+      const effectiveCategoryId = isBuiltinApiToken ? "api_token" : categoryId;
       // 固定列 + custom_fields 拆分
       const url = (fieldValues.url as string) || null;
       const username = (fieldValues.username as string) || null;
@@ -821,7 +825,7 @@ export function ItemEditor({ itemId }: EditorProps) {
             password,
             notes: notes || null,
             totp_secret,
-            category_id: categoryId,
+            category_id: effectiveCategoryId,
             type_id: typeId,
             tags,
             custom_fields: customFields,
@@ -835,7 +839,7 @@ export function ItemEditor({ itemId }: EditorProps) {
           password: password || undefined,
           notes: notes || undefined,
           totp_secret: totp_secret || undefined,
-          category_id: categoryId || undefined,
+          category_id: effectiveCategoryId || undefined,
           type_id: typeId,
           tags,
           custom_fields: customFields as ApiTokenData,

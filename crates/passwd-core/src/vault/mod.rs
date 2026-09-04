@@ -46,6 +46,8 @@ impl LockedVault {
         seed_builtin_custom_types(&vault);
         // 兼容旧库：自定义文件夹一次性迁移为标签（device_meta 幂等标记）
         migrate_folders_to_tags(&vault);
+        // 兼容旧库：放宽内置 api_token 的「服务商」必填（幂等标记）
+        relax_api_token_provider_required(&vault);
         Ok(vault)
     }
 
@@ -59,6 +61,8 @@ impl LockedVault {
         // 兼容旧库：解锁时补种预置自定义类型（幂等）
         seed_builtin_custom_types(&vault);
         migrate_folders_to_tags(&vault);
+        // 兼容旧库：放宽内置 api_token 的「服务商」必填（幂等标记）
+        relax_api_token_provider_required(&vault);
         Ok(vault)
     }
 
@@ -180,8 +184,9 @@ fn seed_builtin_custom_types(vault: &Vault) {
     ];
 
     // API Token：服务商 / API Key / Base URL / 默认模型 / 组织 ID / 项目 ID / API 版本
+    // 注：服务商不设为必填（用户可能直接粘贴 Key，不一定要归类服务商）
     let api_token_fields = vec![
-        fd("provider", "服务商", "TEXT", true, "plain"),
+        fd("provider", "服务商", "TEXT", false, "plain"),
         fd("api_key", "API Key", "SECRET", true, "protected"),
         fd("base_url", "Base URL", "URL", false, "plain"),
         fd("default_model", "默认模型", "TEXT", false, "plain"),
@@ -940,6 +945,37 @@ fn migrate_folders_to_tags(vault: &Vault) {
         }
     }
     let _ = security::set_device_meta(conn, "folders_migrated_v1", "1");
+}
+
+/// 放宽内置 api_token 类型的「服务商」必填（v0.1.3+ 用户反馈：不应强制归类服务商）
+///
+/// 仅把 provider 字段的 required 从 true 放宽为 false，其余字段定义与顺序不动。
+/// 幂等：device_meta 标记 `api_token_provider_optional_v1`，只执行一次。
+fn relax_api_token_provider_required(vault: &Vault) {
+    let conn = vault.db.conn();
+    if security::get_device_meta(conn, "api_token_provider_optional_v1")
+        .ok()
+        .flatten()
+        .is_some()
+    {
+        return;
+    }
+    if let Ok(Some(mut ct)) = vault.get_custom_type("api_token") {
+        let mut changed = false;
+        for f in ct.field_defs.iter_mut() {
+            if f.key == "provider" && f.required {
+                f.required = false;
+                changed = true;
+            }
+        }
+        if changed {
+            let repo = custom_type_repo::CustomTypeRepo { db: &vault.db };
+            if let Err(e) = repo.update(&ct) {
+                tracing::warn!("failed to relax api_token provider required: {}", e);
+            }
+        }
+    }
+    let _ = security::set_device_meta(conn, "api_token_provider_optional_v1", "1");
 }
 
 /// 收集某分类的所有后代分类 ID（用于删除校验与级联删除）
