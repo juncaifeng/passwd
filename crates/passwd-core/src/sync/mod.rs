@@ -21,6 +21,8 @@ use rusqlite::{Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
 use crate::storage::item_repo;
+use crate::storage::category_repo;
+use crate::storage::keyslot_repo;
 use crate::storage::op_log::{
     self, OpLogEntry, OpType, SyncOp, SyncState, TargetType,
 };
@@ -36,6 +38,11 @@ pub struct SyncStats {
     pub applied: usize,     // 实际应用到本地的 op 数
     pub skipped: usize,     // 已存在被跳过的 op 数
     pub errors: usize,      // 错误数
+    /// 密钥槽是否已同步到云端（用于新设备恢复）
+    /// false 表示上传失败，新设备将无法从云端恢复
+    pub key_slots_synced: bool,
+    /// 密钥槽同步失败原因（key_slots_synced=false 时有值）
+    pub key_slots_error: Option<String>,
 }
 
 /// 云端 op_log 文件格式
@@ -130,6 +137,36 @@ impl<'a> SyncEngine<'a> {
         Ok(op_log::append_op(self.conn, &op, self.master_key, None)?)
     }
 
+    /// 记录一条分类 upsert 操作到本地 op_log
+    pub fn record_category_upsert(&self, cat: &category_repo::Category) -> Result<OpLogEntry, SyncError> {
+        let op = SyncOp {
+            op_id: uuid::Uuid::now_v7().to_string(),
+            op_type: OpType::Upsert,
+            target_type: TargetType::Category,
+            target_id: cat.id.clone(),
+            timestamp: cat.updated_at,
+            device_id: self.device_id.clone(),
+            payload: None,
+            payload_hash: None,
+        };
+        Ok(op_log::append_category_op(self.conn, &op, self.master_key, Some(cat))?)
+    }
+
+    /// 记录一条分类 delete 操作到本地 op_log
+    pub fn record_category_delete(&self, cat_id: &str, timestamp: i64) -> Result<OpLogEntry, SyncError> {
+        let op = SyncOp {
+            op_id: uuid::Uuid::now_v7().to_string(),
+            op_type: OpType::Delete,
+            target_type: TargetType::Category,
+            target_id: cat_id.to_string(),
+            timestamp,
+            device_id: self.device_id.clone(),
+            payload: None,
+            payload_hash: None,
+        };
+        Ok(op_log::append_category_op(self.conn, &op, self.master_key, None)?)
+    }
+
     /// 获取本地未推送的 op（用于上传）
     pub fn get_unsynced_ops(&self) -> Result<Vec<SyncOp>, SyncError> {
         let entries = op_log::list_unsynced_ops(self.conn)?;
@@ -151,27 +188,77 @@ impl<'a> SyncEngine<'a> {
 
             // 写入 op_log（不重新加密 payload，使用远端传来的加密 payload）
             self.insert_remote_op(&op)?;
+            let entry = match op_log::get_op_by_op_id(self.conn, &op.op_id)? {
+                Some(e) => e,
+                None => {
+                    stats.errors += 1;
+                    continue;
+                }
+            };
 
-            // 应用到 items 表
-            match op.op_type {
-                OpType::Upsert => {
-                    if let Some(item) = self.decrypt_payload(&op)? {
-                        let result = item_repo::upsert_item(self.conn, &item, self.master_key)?;
-                        match result {
-                            item_repo::UpsertResult::Inserted | item_repo::UpsertResult::Updated => {
-                                stats.applied += 1;
-                            }
-                            item_repo::UpsertResult::Skipped => {
-                                stats.skipped += 1;
+            // 应用到 items 表 / categories 表（按 target_type 分流）
+            match op.target_type {
+                TargetType::Item => {
+                    match op.op_type {
+                        OpType::Upsert => {
+                            // 使用带 SHA-256 校验的解密；损坏/被篡改的 payload
+                            // 计入 errors 并跳过，而不是中断整个同步（DB 错误仍传播）
+                            match op_log::decrypt_payload(&entry, self.master_key) {
+                                Ok(Some(item)) => {
+                                    let result = item_repo::upsert_item(self.conn, &item, self.master_key)?;
+                                    match result {
+                                        item_repo::UpsertResult::Inserted | item_repo::UpsertResult::Updated => {
+                                            stats.applied += 1;
+                                        }
+                                        item_repo::UpsertResult::Skipped => {
+                                            stats.skipped += 1;
+                                        }
+                                    }
+                                }
+                                Ok(None) => {
+                                    stats.errors += 1;
+                                }
+                                Err(e) => {
+                                    tracing::warn!("decrypt item op {} payload failed: {}", op.op_id, e);
+                                    stats.errors += 1;
+                                }
                             }
                         }
-                    } else {
-                        stats.errors += 1;
+                        OpType::Delete => {
+                            item_repo::delete_item_at(self.conn, &op.target_id, op.timestamp)?;
+                            stats.applied += 1;
+                        }
                     }
                 }
-                OpType::Delete => {
-                    item_repo::delete_item_at(self.conn, &op.target_id, op.timestamp)?;
-                    stats.applied += 1;
+                TargetType::Category => {
+                    match op.op_type {
+                        OpType::Upsert => {
+                            match op_log::decrypt_category_payload(&entry, self.master_key) {
+                                Ok(Some(cat)) => {
+                                    let result = category_repo::upsert_category(self.conn, &cat)?;
+                                    match result {
+                                        category_repo::UpsertResult::Inserted | category_repo::UpsertResult::Updated => {
+                                            stats.applied += 1;
+                                        }
+                                        category_repo::UpsertResult::Skipped => {
+                                            stats.skipped += 1;
+                                        }
+                                    }
+                                }
+                                Ok(None) => {
+                                    stats.errors += 1;
+                                }
+                                Err(e) => {
+                                    tracing::warn!("decrypt category op {} payload failed: {}", op.op_id, e);
+                                    stats.errors += 1;
+                                }
+                            }
+                        }
+                        OpType::Delete => {
+                            category_repo::delete_category_at(self.conn, &op.target_id, op.timestamp)?;
+                            stats.applied += 1;
+                        }
+                    }
                 }
             }
             stats.downloaded += 1;
@@ -260,6 +347,37 @@ impl<'a> SyncEngine<'a> {
         Ok(added)
     }
 
+    /// 重建分类 op_log：扫描 categories 表，为每条记录补一条 upsert op
+    ///
+    /// 与 rebuild_op_log_from_items 配合，用于旧库在引入同步前的数据补齐。
+    pub fn rebuild_op_log_from_categories(&self) -> Result<usize, SyncError> {
+        let cats = category_repo::list_all_categories(self.conn)?;
+        let mut added = 0usize;
+        for cat in cats {
+            let existing: Option<String> = self.conn.query_row(
+                "SELECT op_id FROM op_log WHERE target_type = 'category' AND target_id = ?1 LIMIT 1",
+                rusqlite::params![cat.id],
+                |row| row.get(0),
+            ).optional()?;
+            if existing.is_some() {
+                continue;
+            }
+            let op = SyncOp {
+                op_id: uuid::Uuid::now_v7().to_string(),
+                op_type: OpType::Upsert,
+                target_type: TargetType::Category,
+                target_id: cat.id.clone(),
+                timestamp: cat.updated_at,
+                device_id: self.device_id.clone(),
+                payload: None,
+                payload_hash: None,
+            };
+            op_log::append_category_op(self.conn, &op, self.master_key, Some(&cat))?;
+            added += 1;
+        }
+        Ok(added)
+    }
+
     /// 读取本地所有 op（按 timestamp 升序）
     fn get_all_ops(&self) -> Result<Vec<SyncOp>, SyncError> {
         let mut stmt = self.conn.prepare(
@@ -309,18 +427,6 @@ impl<'a> SyncEngine<'a> {
         Ok(())
     }
 
-    /// 解密 payload
-    fn decrypt_payload(&self, op: &SyncOp) -> Result<Option<item_repo::Item>, SyncError> {
-        match &op.payload {
-            Some(enc) => {
-                let plain = crate::crypto::cipher::decrypt(self.master_key, enc)?;
-                let item: item_repo::Item = serde_json::from_slice(&plain)?;
-                Ok(Some(item))
-            }
-            None => Ok(None),
-        }
-    }
-
     /// 序列化 CloudOpLog 为加密的 JSON 字节
     /// 用于上传到云端
     pub fn serialize_cloud_log(
@@ -337,6 +443,51 @@ impl<'a> SyncEngine<'a> {
     pub fn deserialize_cloud_log(&self, data: &[u8]) -> Result<CloudOpLog, SyncError> {
         let cloud: CloudOpLog = serde_json::from_slice(data)?;
         Ok(cloud)
+    }
+
+    /// 上传密钥槽到云端
+    ///
+    /// 将本地 key_slots 表的内容序列化为 JSON 上传到 KEY_SLOTS_PATH。
+    /// key_slots 中的 encrypted_master_key 已被主密码派生的 KEK 加密，
+    /// 因此云端存储的是加密数据，即使云端账号泄露，没有主密码也无法解密主密钥 K。
+    ///
+    /// 调用时机：创建 vault 后、修改主密码后、添加恢复密钥后应调用本方法
+    pub fn upload_key_slots(&self, storage: &dyn CloudStorage) -> Result<(), SyncError> {
+        let collection = keyslot_repo::load_keyslots(self.conn)?;
+        let json = serde_json::to_vec(&collection)?;
+        let existing_meta = match storage.download(cloud::KEY_SLOTS_PATH) {
+            Ok((_, m)) => Some(m),
+            Err(CloudError::NotFound(_)) => None,
+            Err(_) => None,
+        };
+        storage.upload(cloud::KEY_SLOTS_PATH, &json, existing_meta.as_ref())?;
+        Ok(())
+    }
+
+    /// 从云端下载密钥槽并写入本地（用于新设备恢复）
+    ///
+    /// 流程：
+    /// 1. 下载 KEY_SLOTS_PATH 的 JSON 数据
+    /// 2. 反序列化为 KeySlotCollection
+    /// 3. 用主密码尝试解锁（验证主密码正确性）
+    /// 4. 解锁成功则将 key_slots 写入本地数据库
+    ///
+    /// 返回：解锁后的主密钥 K（调用方用于后续解密 op_log payload）
+    pub fn download_and_install_key_slots(
+        &self,
+        storage: &dyn CloudStorage,
+        master_password: &str,
+    ) -> Result<[u8; 32], SyncError> {
+        // 1. 下载
+        let (data, _meta) = storage.download(cloud::KEY_SLOTS_PATH)?;
+        // 2. 反序列化
+        let collection: crate::crypto::keyslot::KeySlotCollection =
+            serde_json::from_slice(&data)?;
+        // 3. 用主密码解锁（验证密码正确性，同时得到主密钥 K）
+        let master_key = collection.unlock_with_master_password(master_password.as_bytes())?;
+        // 4. 写入本地 key_slots 表
+        keyslot_repo::save_keyslots(self.conn, &collection)?;
+        Ok(master_key)
     }
 
     /// 完整的云同步流程：下载 → 应用远端 → 合并本地 → 上传 → 标记
@@ -371,8 +522,11 @@ impl<'a> SyncEngine<'a> {
         }
 
         // 1. 下载远端 op_log
+        //    记录云端文件是否存在，用于后续判断是否需要全量上传
+        let remote_existed: bool;
         let remote_log: CloudOpLog = match storage.download(cloud::OP_LOG_PATH) {
             Ok((data, _meta)) => {
+                remote_existed = true;
                 if data.is_empty() {
                     CloudOpLog::new()
                 } else {
@@ -380,7 +534,8 @@ impl<'a> SyncEngine<'a> {
                 }
             }
             Err(CloudError::NotFound(_)) => {
-                // 首次同步：云端无文件
+                // 首次同步或云端文件被清理
+                remote_existed = false;
                 CloudOpLog::new()
             }
             Err(e) => return Err(SyncError::Cloud(e)),
@@ -405,18 +560,29 @@ impl<'a> SyncEngine<'a> {
         let unsynced_count = unsynced_ops.len();
         merged_log.merge_ops(unsynced_ops);
 
-        // 4. 上传合并后的 CloudOpLog（仅当有本地未同步 op 时）
-        if unsynced_count > 0 {
+        // 4. 上传合并后的 CloudOpLog
+        //    条件：有未同步 op，或云端文件不存在（需全量重新上传）
+        //    场景：云端文件被手动删除/清理后，本地 op 虽标记为 synced 但云端已无数据，
+        //    此时需用 build_full_cloud_log() 构建全量 log 重新上传
+        if unsynced_count > 0 || !remote_existed {
+            // 云端文件不存在时，构建全量 log（包含所有已同步的 op）
+            if !remote_existed {
+                let full_log = self.build_full_cloud_log()?;
+                merged_log = full_log;
+            }
             let upload_data = self.serialize_cloud_log(&merged_log)?;
             // 获取远端文件 meta（如果有 sha，传给 upload 用于 Gitee 更新）
-            // 注意：步骤 1 已下载过，这里复用其 meta；为简化重新获取
             let existing_meta = match storage.download(cloud::OP_LOG_PATH) {
                 Ok((_, m)) => Some(m),
                 Err(CloudError::NotFound(_)) => None,
                 Err(_) => None,
             };
             storage.upload(cloud::OP_LOG_PATH, &upload_data, existing_meta.as_ref())?;
-            stats.uploaded = unsynced_count;
+            stats.uploaded = if !remote_existed {
+                merged_log.ops.len()
+            } else {
+                unsynced_count
+            };
         }
 
         // 5. 标记本地所有未推送 op 为已推送
@@ -425,6 +591,19 @@ impl<'a> SyncEngine<'a> {
         // 6. 更新 sync_state
         let last_seq = op_log::get_max_seq(self.conn)?;
         self.update_sync_state(provider, last_seq)?;
+
+        // 7. 同步密钥槽到云端（用于新设备恢复）
+        //    失败不中断主流程，但将结果返回给前端展示
+        match self.upload_key_slots(storage) {
+            Ok(()) => {
+                stats.key_slots_synced = true;
+            }
+            Err(e) => {
+                tracing::warn!("upload_key_slots failed: {}", e);
+                stats.key_slots_synced = false;
+                stats.key_slots_error = Some(e.to_string());
+            }
+        }
 
         Ok(stats)
     }
@@ -445,6 +624,12 @@ pub enum SyncError {
     OpLog(#[from] op_log::Error),
     #[error("item error: {0}")]
     Item(#[from] item_repo::Error),
+    #[error("category error: {0}")]
+    Category(#[from] category_repo::Error),
+    #[error("keyslot repo error: {0}")]
+    KeyslotRepo(#[from] keyslot_repo::Error),
+    #[error("keyslot error: {0}")]
+    Keyslot(#[from] crate::crypto::keyslot::Error),
     #[error("cipher error")]
     Cipher,
     #[error("json error: {0}")]
@@ -486,6 +671,9 @@ mod tests {
             totp_secret: None,
             custom_fields: None,
             category_id: None,
+            type_id: None,
+            folder_id: None,
+            tags: None,
             icon: None,
             favorite: false,
             created_at: ts,

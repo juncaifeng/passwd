@@ -14,6 +14,14 @@ pub struct Item {
     pub totp_secret: Option<String>,   // 明文, 存储前加密
     pub custom_fields: Option<serde_json::Value>,
     pub category_id: Option<String>,
+    /// 自定义类型 ID（NULL=系统分类；非空=用户自定义类型）
+    #[serde(default)]
+    pub type_id: Option<String>,
+    /// 自定义分类文件夹 ID（用户归类，NULL=未归类）
+    pub folder_id: Option<String>,
+    /// 标签（明文 JSON 数组列存储，随条目快照同步）
+    #[serde(default)]
+    pub tags: Option<Vec<String>>,
     pub icon: Option<String>,
     pub favorite: bool,
     pub created_at: i64,
@@ -31,10 +39,28 @@ pub struct EncryptedItemRow {
     pub totp_secret: Option<Vec<u8>>,
     pub custom_fields: Option<Vec<u8>>,
     pub category_id: Option<String>,
+    pub type_id: Option<String>,
+    pub folder_id: Option<String>,
+    pub tags: Option<String>,
     pub icon: Option<String>,
     pub favorite: bool,
     pub created_at: i64,
     pub updated_at: i64,
+}
+
+/// 解析 tags 列（JSON 数组字符串 → Vec）。NULL/非法 JSON → 空数组
+fn parse_tags(raw: Option<String>) -> Vec<String> {
+    raw.and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or_default()
+}
+
+/// 序列化 tags 为 JSON 字符串（空数组存 NULL，节省空间）
+fn tags_to_json(tags: &Option<Vec<String>>) -> Option<String> {
+    match tags {
+        None => None,
+        Some(v) if v.is_empty() => None,
+        Some(v) => serde_json::to_string(v).ok(),
+    }
 }
 
 pub fn insert_item(conn: &Connection, item: &Item, master_key: &[u8; 32]) -> Result<(), Error> {
@@ -52,12 +78,12 @@ pub fn insert_item(conn: &Connection, item: &Item, master_key: &[u8; 32]) -> Res
         .transpose()?;
 
     conn.execute(
-        "INSERT INTO items (id, title, url, username, password, notes, totp_secret, custom_fields, category_id, icon, favorite, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+        "INSERT INTO items (id, title, url, username, password, notes, totp_secret, custom_fields, category_id, type_id, folder_id, tags, icon, favorite, created_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
         params![
             item.id, item.title, item.url, item.username,
             enc_password, enc_notes, enc_totp, enc_custom,
-            item.category_id, item.icon, item.favorite as i32,
+            item.category_id, item.type_id, item.folder_id, tags_to_json(&item.tags), item.icon, item.favorite as i32,
             item.created_at, item.updated_at,
         ],
     )?;
@@ -83,7 +109,7 @@ pub fn decrypt_items_by_ids(
     }
     let placeholders = ids.iter().map(|_| "?").collect::<Vec<_>>().join(",");
     let sql = format!(
-        "SELECT id, title, url, username, password, notes, totp_secret, custom_fields, category_id, icon, favorite, created_at, updated_at
+        "SELECT id, title, url, username, password, notes, totp_secret, custom_fields, category_id, type_id, folder_id, tags, icon, favorite, created_at, updated_at
          FROM items WHERE deleted_at IS NULL AND id IN ({})",
         placeholders
     );
@@ -103,10 +129,13 @@ pub fn decrypt_items_by_ids(
             totp_secret: row.get(6)?,
             custom_fields: row.get(7)?,
             category_id: row.get(8)?,
-            icon: row.get(9)?,
-            favorite: row.get::<_, i32>(10)? != 0,
-            created_at: row.get(11)?,
-            updated_at: row.get(12)?,
+            type_id: row.get(9)?,
+            folder_id: row.get(10)?,
+            tags: row.get(11)?,
+            icon: row.get(12)?,
+            favorite: row.get::<_, i32>(13)? != 0,
+            created_at: row.get(14)?,
+            updated_at: row.get(15)?,
         })
     })?;
     let mut result = Vec::new();
@@ -119,7 +148,7 @@ pub fn decrypt_items_by_ids(
 
 pub fn get_item_encrypted(conn: &Connection, id: &str) -> Result<Option<EncryptedItemRow>, Error> {
     let mut stmt = conn.prepare(
-        "SELECT id, title, url, username, password, notes, totp_secret, custom_fields, category_id, icon, favorite, created_at, updated_at
+        "SELECT id, title, url, username, password, notes, totp_secret, custom_fields, category_id, type_id, folder_id, tags, icon, favorite, created_at, updated_at
          FROM items WHERE id = ?1 AND deleted_at IS NULL"
     )?;
     let mut rows = stmt.query(params![id])?;
@@ -134,10 +163,13 @@ pub fn get_item_encrypted(conn: &Connection, id: &str) -> Result<Option<Encrypte
             totp_secret: row.get(6)?,
             custom_fields: row.get(7)?,
             category_id: row.get(8)?,
-            icon: row.get(9)?,
-            favorite: row.get::<_, i32>(10)? != 0,
-            created_at: row.get(11)?,
-            updated_at: row.get(12)?,
+            type_id: row.get(9)?,
+            folder_id: row.get(10)?,
+            tags: row.get(11)?,
+            icon: row.get(12)?,
+            favorite: row.get::<_, i32>(13)? != 0,
+            created_at: row.get(14)?,
+            updated_at: row.get(15)?,
         }))
     } else {
         Ok(None)
@@ -147,7 +179,7 @@ pub fn get_item_encrypted(conn: &Connection, id: &str) -> Result<Option<Encrypte
 /// 列出所有条目 (不含敏感字段, 用于列表展示)
 pub fn list_items(conn: &Connection) -> Result<Vec<ItemSummary>, Error> {
     let mut stmt = conn.prepare(
-        "SELECT id, title, url, username, icon, favorite, updated_at, category_id
+        "SELECT id, title, url, username, icon, favorite, updated_at, category_id, type_id, folder_id, tags
          FROM items WHERE deleted_at IS NULL ORDER BY updated_at DESC"
     )?;
     let items = stmt.query_map([], |row| {
@@ -160,6 +192,9 @@ pub fn list_items(conn: &Connection) -> Result<Vec<ItemSummary>, Error> {
             favorite: row.get::<_, i32>(5)? != 0,
             updated_at: row.get(6)?,
             category_id: row.get(7)?,
+            type_id: row.get(8)?,
+            folder_id: row.get(9)?,
+            tags: parse_tags(row.get(10)?),
         })
     })?;
     let mut result = Vec::new();
@@ -177,7 +212,7 @@ pub fn list_items(conn: &Connection) -> Result<Vec<ItemSummary>, Error> {
 /// 未删除的条目；已删除条目的 delete op 由正常删除流程记录。
 pub fn list_all_items_full(conn: &Connection, master_key: &[u8; 32]) -> Result<Vec<Item>, Error> {
     let mut stmt = conn.prepare(
-        "SELECT id, title, url, username, password, notes, totp_secret, custom_fields, category_id, icon, favorite, created_at, updated_at
+        "SELECT id, title, url, username, password, notes, totp_secret, custom_fields, category_id, type_id, folder_id, tags, icon, favorite, created_at, updated_at
          FROM items WHERE deleted_at IS NULL ORDER BY updated_at ASC"
     )?;
     let rows = stmt.query_map([], |row| {
@@ -191,10 +226,13 @@ pub fn list_all_items_full(conn: &Connection, master_key: &[u8; 32]) -> Result<V
             totp_secret: row.get(6)?,
             custom_fields: row.get(7)?,
             category_id: row.get(8)?,
-            icon: row.get(9)?,
-            favorite: row.get::<_, i32>(10)? != 0,
-            created_at: row.get(11)?,
-            updated_at: row.get(12)?,
+            type_id: row.get(9)?,
+            folder_id: row.get(10)?,
+            tags: row.get(11)?,
+            icon: row.get(12)?,
+            favorite: row.get::<_, i32>(13)? != 0,
+            created_at: row.get(14)?,
+            updated_at: row.get(15)?,
         })
     })?;
     let mut result = Vec::new();
@@ -220,14 +258,29 @@ pub fn update_item(conn: &Connection, item: &Item, master_key: &[u8; 32]) -> Res
         .transpose()?;
 
     conn.execute(
-        "UPDATE items SET title=?2, url=?3, username=?4, password=?5, notes=?6, totp_secret=?7, custom_fields=?8, category_id=?9, icon=?10, favorite=?11, updated_at=?12
+        "UPDATE items SET title=?2, url=?3, username=?4, password=?5, notes=?6, totp_secret=?7, custom_fields=?8, category_id=?9, type_id=?10, folder_id=?11, tags=?12, icon=?13, favorite=?14, updated_at=?15
          WHERE id=?1",
         params![
             item.id, item.title, item.url, item.username,
             enc_password, enc_notes, enc_totp, enc_custom,
-            item.category_id, item.icon, item.favorite as i32,
+            item.category_id, item.type_id, item.folder_id, tags_to_json(&item.tags), item.icon, item.favorite as i32,
             item.updated_at,
         ],
+    )?;
+    Ok(())
+}
+
+/// 仅移动条目到指定文件夹（保留其他字段不变），并更新 updated_at。
+/// folder_id 为 None 表示"未归类"。
+pub fn move_item_to_folder(
+    conn: &Connection,
+    id: &str,
+    folder_id: Option<String>,
+    updated_at: i64,
+) -> Result<(), Error> {
+    conn.execute(
+        "UPDATE items SET folder_id=?2, updated_at=?3 WHERE id=?1",
+        params![id, folder_id, updated_at],
     )?;
     Ok(())
 }
@@ -302,8 +355,8 @@ pub fn delete_item_at(conn: &Connection, id: &str, deleted_at: i64) -> Result<()
 pub fn search_items(conn: &Connection, query: &str) -> Result<Vec<ItemSummary>, Error> {
     let pattern = format!("%{}%", query);
     let mut stmt = conn.prepare(
-        "SELECT id, title, url, username, icon, favorite, updated_at, category_id
-         FROM items WHERE deleted_at IS NULL AND (title LIKE ?1 OR url LIKE ?1 OR username LIKE ?1)
+        "SELECT id, title, url, username, icon, favorite, updated_at, category_id, type_id, folder_id, tags
+         FROM items WHERE deleted_at IS NULL AND (title LIKE ?1 OR url LIKE ?1 OR username LIKE ?1 OR tags LIKE ?1)
          ORDER BY updated_at DESC"
     )?;
     let items = stmt.query_map(params![pattern], |row| {
@@ -316,6 +369,9 @@ pub fn search_items(conn: &Connection, query: &str) -> Result<Vec<ItemSummary>, 
             favorite: row.get::<_, i32>(5)? != 0,
             updated_at: row.get(6)?,
             category_id: row.get(7)?,
+            type_id: row.get(8)?,
+            folder_id: row.get(9)?,
+            tags: parse_tags(row.get(10)?),
         })
     })?;
     let mut result = Vec::new();
@@ -334,7 +390,7 @@ pub fn search_by_url(conn: &Connection, url: &str) -> Result<Vec<ItemSummary>, E
     }
     let pattern = format!("%{}%", host);
     let mut stmt = conn.prepare(
-        "SELECT id, title, url, username, icon, favorite, updated_at, category_id
+        "SELECT id, title, url, username, icon, favorite, updated_at, category_id, type_id, folder_id, tags
          FROM items WHERE deleted_at IS NULL AND url LIKE ?1
          ORDER BY favorite DESC, updated_at DESC
          LIMIT 20"
@@ -349,6 +405,9 @@ pub fn search_by_url(conn: &Connection, url: &str) -> Result<Vec<ItemSummary>, E
             favorite: row.get::<_, i32>(5)? != 0,
             updated_at: row.get(6)?,
             category_id: row.get(7)?,
+            type_id: row.get(8)?,
+            folder_id: row.get(9)?,
+            tags: parse_tags(row.get(10)?),
         })
     })?;
     let mut result = Vec::new();
@@ -382,6 +441,14 @@ pub struct ItemSummary {
     pub updated_at: i64,
     /// 条目类型分类（"login" / "api_token" 等，None 视为 "login"）
     pub category_id: Option<String>,
+    /// 自定义类型 ID（NULL=系统分类）
+    #[serde(default)]
+    pub type_id: Option<String>,
+    /// 自定义分类文件夹 ID（用户归类，NULL=未归类）
+    pub folder_id: Option<String>,
+    /// 标签（明文）
+    #[serde(default)]
+    pub tags: Vec<String>,
 }
 
 fn decrypt_item(row: EncryptedItemRow, master_key: &[u8; 32]) -> Result<Item, Error> {
@@ -402,6 +469,8 @@ fn decrypt_item(row: EncryptedItemRow, master_key: &[u8; 32]) -> Result<Item, Er
         .transpose()?
         .and_then(|b| serde_json::from_slice(&b).ok());
 
+    let tags = parse_tags(row.tags);
+
     Ok(Item {
         id: row.id,
         title: row.title,
@@ -412,6 +481,9 @@ fn decrypt_item(row: EncryptedItemRow, master_key: &[u8; 32]) -> Result<Item, Er
         totp_secret,
         custom_fields,
         category_id: row.category_id,
+        type_id: row.type_id,
+        folder_id: row.folder_id,
+        tags: Some(tags),
         icon: row.icon,
         favorite: row.favorite,
         created_at: row.created_at,
@@ -469,6 +541,9 @@ mod tests {
             totp_secret: None,
             custom_fields: None,
             category_id: None,
+            type_id: None,
+            folder_id: None,
+            tags: None,
             icon: None,
             favorite: false,
             created_at: 1000,
@@ -497,6 +572,9 @@ mod tests {
                 totp_secret: None,
                 custom_fields: None,
                 category_id: None,
+                type_id: None,
+                folder_id: None,
+                tags: None,
                 icon: None,
                 favorite: i == 0,
                 created_at: i,
@@ -521,7 +599,7 @@ mod tests {
             url: None, username: None,
             password: Some("old-pass".into()),
             notes: None, totp_secret: None, custom_fields: None,
-            category_id: None, icon: None, favorite: false,
+            category_id: None, type_id: None, folder_id: None, tags: None, icon: None, favorite: false,
             created_at: 1000, updated_at: 1000,
         };
         insert_item(db.conn(), &item, &key).unwrap();
@@ -547,7 +625,7 @@ mod tests {
             url: None, username: None,
             password: Some("pass".into()),
             notes: None, totp_secret: None, custom_fields: None,
-            category_id: None, icon: None, favorite: false,
+            category_id: None, type_id: None, folder_id: None, tags: None, icon: None, favorite: false,
             created_at: 1000, updated_at: 1000,
         };
         insert_item(db.conn(), &item, &key).unwrap();
@@ -570,7 +648,7 @@ mod tests {
                 username: None,
                 password: Some("pass".into()),
                 notes: None, totp_secret: None, custom_fields: None,
-                category_id: None, icon: None, favorite: false,
+                category_id: None, type_id: None, folder_id: None, tags: None, icon: None, favorite: false,
                 created_at: i as i64, updated_at: i as i64,
             };
             insert_item(db.conn(), &item, &key).unwrap();

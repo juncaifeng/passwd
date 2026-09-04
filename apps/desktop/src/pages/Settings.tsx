@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import {
   Settings2, ShieldCheck, RefreshCw, Globe, Info,
   Eye, EyeOff, CircleCheck, CircleAlert, CircleDashed,
-  Trash2, Save, Plug, Clock, Activity, KeyRound,
+  Trash2, Save, Plug, Clock, Activity, KeyRound, AlertTriangle,
 } from "lucide-react";
 import { useVault } from "../stores/vault";
 import { Titlebar } from "../components/Titlebar";
@@ -216,9 +216,12 @@ function SyncSection() {
       const r = await api.runSyncNow();
       if (r.success && r.stats) {
         const s = r.stats;
+        const keySlotsInfo = s.key_slots_synced
+          ? ""
+          : ` · 密钥槽同步失败: ${s.key_slots_error ?? "未知错误"}`;
         setBanner({
-          type: "success",
-          text: `同步完成 · 下载 ${s.downloaded} · 上传 ${s.uploaded} · 应用 ${s.applied} · 跳过 ${s.skipped}${s.errors ? ` · 错误 ${s.errors}` : ""}`,
+          type: s.key_slots_synced ? "success" : "error",
+          text: `同步完成 · 下载 ${s.downloaded} · 上传 ${s.uploaded} · 应用 ${s.applied} · 跳过 ${s.skipped}${s.errors ? ` · 错误 ${s.errors}` : ""}${keySlotsInfo}`,
         });
       } else {
         setBanner({ type: "error", text: r.error ?? "同步失败" });
@@ -985,6 +988,9 @@ function RegTag({ on, label }: { on: boolean; label: string }) {
 
 function AboutSection() {
   const [diag, setDiag] = useState<DiagnosticsInfo | null>(null);
+  const resetVault = useVault((s) => s.resetVault);
+  const [resetting, setResetting] = useState(false);
+  const [resetMsg, setResetMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -996,6 +1002,41 @@ function AboutSection() {
       }
     })();
   }, []);
+
+  const handleReset = async () => {
+    setResetMsg(null);
+    const confirmed = window.confirm(
+      "确定要重置密码库吗？\n\n" +
+      "此操作将删除本地所有数据：\n" +
+      "• vault.db（密码库及所有条目）\n" +
+      "• 同步配置\n" +
+      "• 锁定状态与防护设置\n\n" +
+      "云端数据不受影响。\n" +
+      "重置后需要重新设置主密码或从云端恢复。"
+    );
+    if (!confirmed) return;
+
+    const secondConfirm = window.confirm(
+      "再次确认：本地所有密码条目将被永久删除！\n" +
+      "如果未同步到云端，将无法恢复。\n\n" +
+      "点击「确定」继续重置，点击「取消」放弃。"
+    );
+    if (!secondConfirm) return;
+
+    setResetting(true);
+    try {
+      const r = await resetVault();
+      if (r.success) {
+        setResetMsg({ type: "success", text: "密码库已重置，即将返回首次设置页面" });
+      } else {
+        setResetMsg({ type: "error", text: r.error ?? "重置失败" });
+      }
+    } catch (e: any) {
+      setResetMsg({ type: "error", text: `重置异常：${e?.message ?? e}` });
+    } finally {
+      setResetting(false);
+    }
+  };
 
   return (
     <>
@@ -1107,6 +1148,51 @@ function AboutSection() {
             </div>
           </FormRow>
         )}
+      </div>
+
+      {/* 危险操作区 */}
+      <div className="sync-panel" style={{ marginTop: 16, borderColor: "var(--pm-state-error, #ef4444)" }}>
+        <div className="info-tip" style={{ background: "rgba(239,68,68,0.08)" }}>
+          <AlertTriangle className="tip-icon" size={14} style={{ color: "var(--pm-state-error)" }} />
+          <div className="tip-body">
+            <b style={{ color: "var(--pm-state-error)" }}>重置密码库</b>
+            <div className="tip-hint">
+              删除本地所有数据（vault.db、同步配置等），回到首次设置页面。适用于：
+              <br />• 在此设备上错误地手动设置了主密码，想改为从云端恢复
+              <br />• 卸载后残留数据未清理干净，需要重新初始化
+              <br />• 云端数据不受影响，重置后可从云端恢复
+            </div>
+          </div>
+        </div>
+
+        {resetMsg && (
+          <div style={{
+            marginTop: 12,
+            padding: "8px 12px",
+            borderRadius: "var(--pm-r-sm)",
+            fontSize: "var(--pm-text-sm)",
+            background: resetMsg.type === "success" ? "rgba(34,197,94,0.1)" : "rgba(239,68,68,0.1)",
+            color: resetMsg.type === "success" ? "var(--pm-state-success)" : "var(--pm-state-error)",
+          }}>
+            {resetMsg.text}
+          </div>
+        )}
+
+        <div style={{ marginTop: 12 }}>
+          <button
+            type="button"
+            className="pm-btn"
+            onClick={handleReset}
+            disabled={resetting}
+            style={{
+              color: "var(--pm-state-error)",
+              borderColor: "var(--pm-state-error, #ef4444)",
+            }}
+          >
+            <Trash2 size={16} />
+            <span>{resetting ? "重置中…" : "重置密码库"}</span>
+          </button>
+        </div>
       </div>
     </>
   );

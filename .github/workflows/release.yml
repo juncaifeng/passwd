@@ -1,0 +1,77 @@
+name: Build & Release
+
+on:
+  push:
+    branches: [master]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-desktop:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install frontend deps
+        run: pnpm install --frozen-lockfile
+
+      - name: Run core tests
+        run: cargo test --release -p passwd-core
+
+      - name: Build frontend
+        run: pnpm --filter @passwd/desktop build
+
+      - name: Build desktop app (MSI)
+        run: pnpm --filter @passwd/desktop tauri build
+
+      - name: Resolve version / release channel
+        id: ver
+        shell: bash
+        run: |
+          VER=$(grep -m1 '^version' Cargo.toml | sed 's/.*"\(.*\)".*/\1/')
+          SHA="${GITHUB_SHA::7}"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            TAG="${GITHUB_REF#refs/tags/}"
+            NAME="Passwd_${TAG}_x64"
+            PRERELEASE=false
+          else
+            TAG="dev"
+            NAME="Passwd_${VER}-dev.${SHA}_x64"
+            PRERELEASE=true
+          fi
+          echo "tag=$TAG"       >> "$GITHUB_OUTPUT"
+          echo "name=$NAME"     >> "$GITHUB_OUTPUT"
+          echo "prerelease=$PRERELEASE" >> "$GITHUB_OUTPUT"
+
+      - name: Stage installer
+        shell: bash
+        run: |
+          mkdir -p dist-out
+          cp target/release/bundle/msi/*.msi "dist-out/${{ steps.ver.outputs.name }}.msi"
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: ${{ steps.ver.outputs.tag == 'dev' && 'Dev builds (rolling)' || steps.ver.outputs.tag }}
+          prerelease: ${{ steps.ver.outputs.prerelease }}
+          make_latest: ${{ steps.ver.outputs.tag == 'dev' && 'false' || 'true' }}
+          files: dist-out/*.msi

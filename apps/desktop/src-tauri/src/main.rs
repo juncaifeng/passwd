@@ -115,6 +115,7 @@ fn run_window_mode() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::create_vault,
+            commands::restore_from_cloud,
             commands::unlock_with_password,
             commands::unlock_with_mnemonic,
             commands::is_vault_initialized,
@@ -122,10 +123,18 @@ fn run_window_mode() {
             commands::is_unlocked,
             commands::add_item,
             commands::list_items,
+            commands::get_vault_revision,
             commands::get_item,
             commands::search_items,
             commands::delete_item,
             commands::update_item,
+            commands::move_item_to_folder,
+            commands::set_item_tags,
+            commands::add_quick_note,
+            commands::list_categories,
+            commands::create_category,
+            commands::update_category,
+            commands::delete_category,
             commands::generate_password,
             commands::get_native_messaging_host_info,
             commands::register_native_messaging_host,
@@ -136,6 +145,7 @@ fn run_window_mode() {
             commands::get_sync_status,
             commands::get_sync_config,
             commands::clear_sync_config,
+            commands::reset_vault,
             commands::get_diagnostics,
             commands::get_close_behavior,
             commands::set_close_behavior,
@@ -151,6 +161,11 @@ fn run_window_mode() {
             commands::generate_totp_code,
             commands::touch_totp_used,
             commands::parse_totp_uri,
+            // 自定义密码类型（M1+M2 最小可用）
+            commands::list_custom_types,
+            commands::get_custom_type,
+            commands::upsert_custom_type,
+            commands::delete_custom_type,
             // 安全中心：防护设置与主密码管理
             commands::set_protection_setting,
             commands::change_master_password,
@@ -233,7 +248,13 @@ fn run_window_mode() {
                     };
                     if Some(current_mtime) != last_mtime {
                         last_mtime = Some(current_mtime);
-                        // 发送事件通知前端刷新
+                        // 外部进程（NM host 等）写入了 vault.db：
+                        // 先清空后端解密 LRU 缓存（防止 get_item 读到过期明文），
+                        // 再通知前端刷新列表（前端会先比对 revision 决定是否重拉）
+                        let state = app_handle.state::<AppState>();
+                        if let Some(vault) = state.vault.lock().unwrap().as_ref() {
+                            vault.clear_item_cache();
+                        }
                         let _ = app_handle.emit("vault-changed", ());
                     }
                 }

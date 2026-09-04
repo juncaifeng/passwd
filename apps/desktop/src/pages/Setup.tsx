@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { ShieldCheck, Eye, EyeOff, Copy, Check } from "lucide-react";
+import { ShieldCheck, Eye, EyeOff, Copy, Check, CloudDownload } from "lucide-react";
 import { useVault } from "../stores/vault";
 import { Titlebar } from "../components/Titlebar";
 
 export function Setup() {
   const createVault = useVault((s) => s.createVault);
+  const gotoRestore = useVault((s) => s.gotoRestore);
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -158,6 +159,23 @@ export function Setup() {
           <p className="unlock-hint">
             主密码无法找回，请同时妥善保管恢复密钥
           </p>
+
+          <div className="setup-restore-entry">
+            <div className="setup-restore-divider">
+              <span>或</span>
+            </div>
+            <button
+              type="button"
+              className="pm-btn pm-btn-secondary setup-restore-btn"
+              onClick={gotoRestore}
+            >
+              <CloudDownload size={16} />
+              <span>从云端恢复密码库</span>
+            </button>
+            <p className="setup-restore-hint">
+              已在其他设备设置过？用相同主密码从坚果云/Gitee 拉取已有数据
+            </p>
+          </div>
         </div>
       </div>
     </div>

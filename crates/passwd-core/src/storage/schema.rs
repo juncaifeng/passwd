@@ -8,7 +8,10 @@ CREATE TABLE IF NOT EXISTS items (
     notes         BLOB,
     totp_secret   BLOB,
     custom_fields BLOB,
-    category_id   TEXT,
+    category_id   TEXT,          -- 系统类型（登录/API Token等，决定字段）
+    type_id       TEXT,          -- 自定义类型 ID（NULL=系统分类；非空=用户自定义类型）
+    folder_id     TEXT,          -- 自定义分类文件夹（用户归类，NULL=未归类）
+    tags          TEXT,          -- 标签 JSON 数组（明文，如 ["工作","github"]）
     icon          TEXT,
     favorite      INTEGER DEFAULT 0,
     created_at    INTEGER NOT NULL,
@@ -19,9 +22,11 @@ CREATE TABLE IF NOT EXISTS items (
 
 CREATE TABLE IF NOT EXISTS categories (
     id          TEXT PRIMARY KEY,
+    parent_id   TEXT,                -- 父分类 ID，NULL 表示顶级分类
     name        TEXT NOT NULL,
     icon        TEXT,
     sort_order  INTEGER DEFAULT 0,
+    is_system   INTEGER DEFAULT 0,   -- 1=系统分类（登录/API Token等），不可删除/改父级
     created_at  INTEGER NOT NULL,
     updated_at  INTEGER NOT NULL,
     deleted_at  INTEGER
@@ -61,6 +66,8 @@ CREATE TABLE IF NOT EXISTS op_log (
 );
 
 CREATE INDEX IF NOT EXISTS idx_items_category ON items(category_id) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_items_folder ON items(folder_id) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_categories_parent ON categories(parent_id) WHERE deleted_at IS NULL;
 CREATE INDEX IF NOT EXISTS idx_items_updated ON items(updated_at);
 CREATE INDEX IF NOT EXISTS idx_op_log_target ON op_log(target_type, target_id);
 CREATE INDEX IF NOT EXISTS idx_op_log_synced ON op_log(synced) WHERE synced = 0;
@@ -95,4 +102,22 @@ CREATE TABLE IF NOT EXISTS totp_entries (
 
 CREATE INDEX IF NOT EXISTS idx_totp_issuer ON totp_entries(issuer) WHERE deleted_at IS NULL;
 CREATE INDEX IF NOT EXISTS idx_totp_updated ON totp_entries(updated_at);
+
+-- 自定义密码类型（用户像 Notion 一样自由定义字段）
+-- 与系统分类（categories）并存：item.category_id 非空=系统分类；item.type_id 非空=自定义类型
+CREATE TABLE IF NOT EXISTS custom_types (
+    id          TEXT PRIMARY KEY,
+    name        TEXT NOT NULL,           -- 显示名（如 "服务器 SSH"）
+    icon        TEXT NOT NULL DEFAULT 'box',  -- lucide 图标名
+    color       TEXT NOT NULL DEFAULT '#888888',
+    field_defs  TEXT NOT NULL,           -- JSON: FieldDef[]（字段定义数组）
+    builtin     INTEGER DEFAULT 0,      -- 1=内置预设（不可删，可编辑副本）
+    sort_order  INTEGER DEFAULT 0,
+    created_at  INTEGER NOT NULL,
+    updated_at  INTEGER NOT NULL,
+    deleted_at  INTEGER
+);
+
+CREATE INDEX IF NOT EXISTS idx_custom_types_updated ON custom_types(updated_at) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_items_type ON items(type_id) WHERE deleted_at IS NULL;
 "#;

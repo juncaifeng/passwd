@@ -1,18 +1,20 @@
 import { create } from "zustand";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { api, type ItemSummary } from "../lib/tauri";
+import { api, type ItemSummary, type Category } from "../lib/tauri";
 
 type AppState =
   | { phase: "loading" }
   | { phase: "setup" }
+  | { phase: "restore" }
   | { phase: "unlock" }
   | { phase: "unlocked" };
 
-type View = "main" | "settings" | "security" | "totp";
+type View = "main" | "settings" | "security" | "totp" | "types";
 
 interface VaultStore {
   appState: AppState;
   items: ItemSummary[];
+  categories: Category[];
   initialized: boolean;
   view: View;
   selectedId: string | null;
@@ -21,9 +23,25 @@ interface VaultStore {
 
   init: () => Promise<void>;
   createVault: (password: string) => Promise<string | null>;
+  /** 进入"从云端恢复"页面 */
+  gotoRestore: () => void;
+  /** 返回创建密码库页面（从恢复页面返回） */
+  gotoSetup: () => void;
+  /** 从云端恢复密码库（新设备/重装首次设置） */
+  restoreFromCloud: (password: string, config: import("../lib/tauri").SyncConfigInput) => Promise<{ success: boolean; itemsRestored: number | null; error: string | null }>;
+  /** 重置密码库：删除本地所有数据，回到首次设置页面 */
+  resetVault: () => Promise<{ success: boolean; error: string | null }>;
   unlock: (password: string) => Promise<boolean>;
   unlockWithMnemonic: (mnemonic: string) => Promise<boolean>;
   refreshItems: () => Promise<void>;
+  refreshCategories: () => Promise<void>;
+  createCategory: (name: string, parentId: string | null) => Promise<{ success: boolean; error: string | null }>;
+  updateCategory: (id: string, patch: { name?: string | null; parent_id?: string | null }) => Promise<boolean>;
+  deleteCategory: (id: string) => Promise<boolean>;
+  /** 移动条目到指定文件夹（自定义分类），folderId 为 null 表示未归类 */
+  moveItemToFolder: (id: string, folderId: string | null) => Promise<boolean>;
+  /** 设置条目标签（全量替换） */
+  setItemTags: (id: string, tags: string[]) => Promise<boolean>;
   lock: () => Promise<void>;
   search: (q: string) => Promise<void>;
 
@@ -46,9 +64,16 @@ interface VaultStore {
   _focusHandler: (() => void) | null;
 }
 
+// ===== 变更感知刷新（模块级状态，不触发组件重渲染） =====
+// 最近一次已同步的后端数据修订号；空串/不匹配则全量重拉
+let lastRevision = "";
+// items 当前是否为"全量列表"（false = 搜索结果子集，refreshItems 必须重拉）
+let itemsIsFullList = true;
+
 export const useVault = create<VaultStore>((set, get) => ({
   appState: { phase: "loading" },
   items: [],
+  categories: [],
   initialized: false,
   view: "main",
   selectedId: null,
@@ -76,9 +101,46 @@ export const useVault = create<VaultStore>((set, get) => ({
     if (result.success && result.mnemonic) {
       set({ initialized: true, appState: { phase: "unlocked" } });
       await get().refreshItems();
+      await get().refreshCategories();
       return result.mnemonic;
     }
     return null;
+  },
+
+  gotoRestore: () => set({ appState: { phase: "restore" } }),
+  gotoSetup: () => set({ appState: { phase: "setup" } }),
+
+  restoreFromCloud: async (password, config) => {
+    const result = await api.restoreFromCloud(password, config);
+    if (result.success) {
+      set({ initialized: true, appState: { phase: "unlocked" } });
+      await get().refreshItems();
+      await get().refreshCategories();
+      return { success: true, itemsRestored: result.items_restored, error: null };
+    }
+    return { success: false, itemsRestored: null, error: result.error };
+  },
+
+  resetVault: async () => {
+    const result = await api.resetVault();
+    if (result.success) {
+      // 重置后强制下次全量拉取
+      lastRevision = "";
+      set({
+        initialized: false,
+        appState: { phase: "setup" },
+        view: "main",
+        selectedId: null,
+        editing: false,
+        items: [],
+        categories: [],
+        searchQuery: "",
+        lastUnlockError: null,
+        lockoutStatus: null,
+      });
+      return { success: true, error: null };
+    }
+    return { success: false, error: result.error };
   },
 
   unlock: async (password) => {
@@ -93,6 +155,7 @@ export const useVault = create<VaultStore>((set, get) => ({
         lastUnlockError: null,
       });
       await get().refreshItems();
+      await get().refreshCategories();
       return true;
     }
     set({ lastUnlockError: result.error });
@@ -111,6 +174,7 @@ export const useVault = create<VaultStore>((set, get) => ({
         lastUnlockError: null,
       });
       await get().refreshItems();
+      await get().refreshCategories();
       return true;
     }
     set({ lastUnlockError: result.error });
@@ -127,12 +191,63 @@ export const useVault = create<VaultStore>((set, get) => ({
   },
 
   refreshItems: async () => {
+    // 索引常驻 + 变更感知：修订号未变且当前是全量列表时，跳过全量 IPC 重拉
+    if (itemsIsFullList) {
+      try {
+        const rev = await api.getVaultRevision();
+        if (rev && rev === lastRevision) return;
+        lastRevision = rev;
+      } catch {
+        // 修订号查询失败则退化为全量拉取
+      }
+    }
     const items = await api.listItems();
+    itemsIsFullList = true;
     set({ items });
+  },
+
+  refreshCategories: async () => {
+    const categories = await api.listCategories();
+    set({ categories });
+  },
+
+  createCategory: async (name, parentId) => {
+    const result = await api.createCategory({ name, parent_id: parentId });
+    if (result.success) {
+      await get().refreshCategories();
+      return { success: true, error: null };
+    }
+    return { success: false, error: result.error };
+  },
+
+  updateCategory: async (id, patch) => {
+    const ok = await api.updateCategory({ id, ...patch });
+    if (ok) await get().refreshCategories();
+    return ok;
+  },
+
+  deleteCategory: async (id) => {
+    const ok = await api.deleteCategory(id);
+    if (ok) await get().refreshCategories();
+    return ok;
+  },
+
+  moveItemToFolder: async (id, folderId) => {
+    const ok = await api.moveItemToFolder(id, folderId);
+    if (ok) await get().refreshItems();
+    return ok;
+  },
+
+  setItemTags: async (id, tags) => {
+    const ok = await api.setItemTags(id, tags);
+    if (ok) await get().refreshItems();
+    return ok;
   },
 
   lock: async () => {
     await api.lock();
+    // 锁定时重置修订号：下次解锁后强制全量拉取（跨会话数据可能已变化）
+    lastRevision = "";
     // 锁定时刷新一次锁定状态（前端可能从锁定页直接看到上次失败次数）
     let lockout: import("../lib/tauri").LockoutStatus | null = null;
     try {
@@ -143,6 +258,7 @@ export const useVault = create<VaultStore>((set, get) => ({
     set({
       appState: { phase: "unlock" },
       items: [],
+      categories: [],
       view: "main",
       selectedId: null,
       editing: false,
@@ -155,6 +271,8 @@ export const useVault = create<VaultStore>((set, get) => ({
     set({ searchQuery: q });
     if (q.trim()) {
       const results = await api.searchItems(q);
+      // 当前 items 是搜索子集，清空搜索后必须重拉全量
+      itemsIsFullList = false;
       set({ items: results });
     } else {
       await get().refreshItems();

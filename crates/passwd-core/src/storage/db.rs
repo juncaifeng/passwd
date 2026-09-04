@@ -64,6 +64,16 @@ fn migrate(conn: &Connection) -> Result<(), rusqlite::Error> {
         }
     }
 
+    // ---- categories 表：补齐 parent_id / is_system 列（分类树迁移） ----
+    if table_exists(conn, "categories")? {
+        if !column_exists(conn, "categories", "parent_id")? {
+            conn.execute("ALTER TABLE categories ADD COLUMN parent_id TEXT", [])?;
+        }
+        if !column_exists(conn, "categories", "is_system")? {
+            conn.execute("ALTER TABLE categories ADD COLUMN is_system INTEGER DEFAULT 0", [])?;
+        }
+    }
+
     // ---- items 表：补齐 totp_secret / custom_fields / version 列（极早期版本兼容） ----
     if table_exists(conn, "items")? {
         if !column_exists(conn, "items", "totp_secret")? {
@@ -78,6 +88,12 @@ fn migrate(conn: &Connection) -> Result<(), rusqlite::Error> {
         if !column_exists(conn, "items", "category_id")? {
             conn.execute("ALTER TABLE items ADD COLUMN category_id TEXT", [])?;
         }
+        if !column_exists(conn, "items", "folder_id")? {
+            conn.execute("ALTER TABLE items ADD COLUMN folder_id TEXT", [])?;
+        }
+        if !column_exists(conn, "items", "tags")? {
+            conn.execute("ALTER TABLE items ADD COLUMN tags TEXT", [])?;
+        }
         if !column_exists(conn, "items", "icon")? {
             conn.execute("ALTER TABLE items ADD COLUMN icon TEXT", [])?;
         }
@@ -87,6 +103,16 @@ fn migrate(conn: &Connection) -> Result<(), rusqlite::Error> {
         if !column_exists(conn, "items", "deleted_at")? {
             conn.execute("ALTER TABLE items ADD COLUMN deleted_at INTEGER", [])?;
         }
+        // 自定义类型关联列（v0.1.3 引入）：旧库补齐后，把 login/api_token
+        // 系统分类的条目一次性绑定到同 ID 的预置自定义类型（幂等）
+        if !column_exists(conn, "items", "type_id")? {
+            conn.execute("ALTER TABLE items ADD COLUMN type_id TEXT", [])?;
+        }
+        conn.execute(
+            "UPDATE items SET type_id = category_id
+             WHERE type_id IS NULL AND category_id IN ('login', 'api_token')",
+            [],
+        )?;
     }
 
     Ok(())

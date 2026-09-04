@@ -18,6 +18,7 @@ use sha2::{Digest, Sha256};
 
 use crate::crypto::cipher;
 use crate::storage::item_repo::Item;
+use crate::storage::category_repo::Category;
 
 /// 操作类型
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -167,6 +168,57 @@ pub fn append_op(
     })
 }
 
+/// 追加一条分类操作日志（payload 为加密的 Category JSON）
+pub fn append_category_op(
+    conn: &Connection,
+    op: &SyncOp,
+    master_key: &[u8; 32],
+    category: Option<&Category>,
+) -> Result<OpLogEntry, Error> {
+    let (payload, payload_hash) = match category {
+        Some(cat) => {
+            let json = serde_json::to_vec(cat)?;
+            let encrypted = cipher::encrypt(master_key, &json)?;
+            let hash = sha256_hex(&encrypted);
+            (Some(encrypted), Some(hash))
+        }
+        None => (None, None),
+    };
+
+    if let Some(existing) = get_op_by_op_id(conn, &op.op_id)? {
+        return Ok(existing);
+    }
+
+    conn.execute(
+        "INSERT INTO op_log (op_id, op_type, target_type, target_id, timestamp, device_id, payload, payload_hash, synced)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 0)",
+        params![
+            op.op_id,
+            op.op_type.as_str(),
+            op.target_type.as_str(),
+            op.target_id,
+            op.timestamp,
+            op.device_id,
+            payload,
+            payload_hash,
+        ],
+    )?;
+
+    let seq = conn.last_insert_rowid();
+    Ok(OpLogEntry {
+        seq,
+        op_id: op.op_id.clone(),
+        op_type: op.op_type,
+        target_type: op.target_type,
+        target_id: op.target_id.clone(),
+        timestamp: op.timestamp,
+        device_id: op.device_id.clone(),
+        payload,
+        payload_hash,
+        synced: false,
+    })
+}
+
 /// 按 op_id 查询
 pub fn get_op_by_op_id(conn: &Connection, op_id: &str) -> Result<Option<OpLogEntry>, Error> {
     let mut stmt = conn.prepare(
@@ -261,6 +313,27 @@ pub fn decrypt_payload(entry: &OpLogEntry, master_key: &[u8; 32]) -> Result<Opti
             let plain = cipher::decrypt(master_key, enc)?;
             let item: Item = serde_json::from_slice(&plain)?;
             Ok(Some(item))
+        }
+        None => Ok(None),
+    }
+}
+
+/// 解密 payload 得到 Category
+pub fn decrypt_category_payload(
+    entry: &OpLogEntry,
+    master_key: &[u8; 32],
+) -> Result<Option<Category>, Error> {
+    match &entry.payload {
+        Some(enc) => {
+            if let Some(hash) = &entry.payload_hash {
+                let actual = sha256_hex(enc);
+                if &actual != hash {
+                    return Err(Error::PayloadHashMismatch);
+                }
+            }
+            let plain = cipher::decrypt(master_key, enc)?;
+            let cat: Category = serde_json::from_slice(&plain)?;
+            Ok(Some(cat))
         }
         None => Ok(None),
     }
@@ -419,6 +492,9 @@ mod tests {
             totp_secret: None,
             custom_fields: None,
             category_id: None,
+            type_id: None,
+            folder_id: None,
+            tags: None,
             icon: None,
             favorite: false,
             created_at: 1000,

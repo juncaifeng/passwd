@@ -43,6 +43,12 @@ export interface ItemSummary {
   updated_at: number;
   /** 条目类型分类（"login" / "api_token" 等，null 视为 "login"） */
   category_id: string | null;
+  /** 自定义类型 ID（与预置类型同 ID 时为 "login"/"api_token"） */
+  type_id: string | null;
+  /** 自定义分类文件夹 ID（用户归类，null 视为未归类） */
+  folder_id: string | null;
+  /** 标签 */
+  tags: string[];
 }
 
 export interface Item {
@@ -53,8 +59,13 @@ export interface Item {
   password: string | null;
   notes: string | null;
   totp_secret: string | null;
-  custom_fields: ApiTokenData | null;
+  custom_fields: ApiTokenData | Record<string, unknown> | null;
   category_id: string | null;
+  /** 自定义类型 ID */
+  type_id: string | null;
+  folder_id: string | null;
+  /** 标签 */
+  tags: string[] | null;
   icon: string | null;
   favorite: boolean;
   created_at: number;
@@ -63,6 +74,19 @@ export interface Item {
 
 /** 条目类型 */
 export type ItemCategory = "login" | "api_token";
+
+/** 分类（树状结构，parent_id 为空表示顶级） */
+export interface Category {
+  id: string;
+  parent_id: string | null;
+  name: string;
+  icon: string | null;
+  sort_order: number;
+  /** 系统分类（登录/API Token等），不可删除/改父级 */
+  is_system: boolean;
+  created_at: number;
+  updated_at: number;
+}
 
 /**
  * API Token 扩展字段，存储在 Item.custom_fields 中（加密 BLOB）
@@ -203,7 +227,11 @@ export interface AddItemRequest {
   notes?: string;
   totp_secret?: string;
   category_id?: string;
-  custom_fields?: ApiTokenData;
+  /** 自定义类型 ID（type_id 优先于 category_id 推断类型） */
+  type_id?: string;
+  folder_id?: string | null;
+  tags?: string[];
+  custom_fields?: ApiTokenData | Record<string, unknown>;
 }
 
 /** 工具：判断条目是否为 API Token 类型 */
@@ -468,12 +496,29 @@ export interface TestConnectionResult {
   error: string | null;
 }
 
+/** 从云端恢复密码库的结果 */
+export interface RestoreFromCloudResult {
+  success: boolean;
+  items_restored: number | null;
+  error: string | null;
+}
+
+/** 重置密码库的结果 */
+export interface ResetVaultResult {
+  success: boolean;
+  error: string | null;
+}
+
 export interface SyncStats {
   downloaded: number;
   uploaded: number;
   applied: number;
   skipped: number;
   errors: number;
+  /** 密钥槽是否已同步到云端（用于新设备恢复） */
+  key_slots_synced: boolean;
+  /** 密钥槽同步失败原因 */
+  key_slots_error: string | null;
 }
 
 export interface SyncResult {
@@ -590,9 +635,324 @@ export interface CloseBehavior {
   remember: boolean;
 }
 
+// ===== 自定义密码类型（M1+M2 最小可用） =====
+
+/**
+ * 字段类型（9 种 + REF_ITEM）：
+ * - TEXT         短文本（单行）
+ * - EMAIL        邮箱
+ * - URL          网址
+ * - PHONE        电话
+ * - PASSWORD     密码（明文但建议加密存储；用户可决定 display=protected）
+ * - SECRET       私密（默认 display=protected，列表中脱敏）
+ * - NUMBER       数字
+ * - DATE         日期
+ * - BOOLEAN      布尔（开关）
+ * - SELECT       单选下拉
+ * - MULTISELECT  多选标签
+ * - REF_ITEM     引用另一类型条目（占位，M3 实现）
+ */
+export type FieldType =
+  | "TEXT"
+  | "EMAIL"
+  | "URL"
+  | "PHONE"
+  | "PASSWORD"
+  | "SECRET"
+  | "NUMBER"
+  | "DATE"
+  | "DATETIME"
+  | "BOOLEAN"
+  | "SELECT"
+  | "MULTISELECT"
+  | "REF_ITEM";
+
+/** 字段展示方式：plain 明文 / protected 脱敏（••••） */
+export type FieldDisplay = "plain" | "protected";
+
+/** 单个字段定义 */
+export interface FieldDef {
+  /** 字段唯一标识（英文短词，如 username、host），条目实例数据按 key 存储 */
+  key: string;
+  /** 字段显示名（中文） */
+  label: string;
+  type: FieldType;
+  /** 是否必填 */
+  required?: boolean;
+  /** 输入框占位文本 */
+  placeholder?: string | null;
+  /** 默认值（JSON 值） */
+  default_value?: unknown;
+  /** SELECT/MULTISELECT 的候选项 */
+  options?: string[] | null;
+  /** REF_ITEM 引用的目标类型 ID */
+  ref_type_id?: string | null;
+  /** 展示方式：plain 明文 / protected 脱敏（默认 plain） */
+  display?: FieldDisplay;
+}
+
+/** 自定义密码类型 */
+export interface CustomType {
+  id: string;
+  name: string;
+  /** lucide 图标名（在前端用 lucide-react 渲染） */
+  icon: string;
+  /** 主色调（HEX 字符串，如 #6366f1） */
+  color: string;
+  field_defs: FieldDef[];
+  /** 是否内置预设（M1 阶段都为 false，留作未来扩展） */
+  builtin?: boolean;
+  sort_order?: number;
+  created_at: number;
+  updated_at: number;
+}
+
+/** 自定义类型 + 关联条目数（侧边栏列表用） */
+export interface CustomTypeWithCount extends CustomType {
+  item_count: number;
+}
+
+/** 创建/更新自定义类型请求（id 为空表示新建） */
+export interface UpsertCustomTypeRequest {
+  id: string;
+  name: string;
+  icon: string;
+  color: string;
+  /** FieldDef 数组的 JSON 字符串（避免 Tauri 序列化歧义） */
+  field_defs_json: string;
+  sort_order: number;
+}
+
+export interface UpsertCustomTypeResult {
+  success: boolean;
+  custom_type: CustomType | null;
+  error: string | null;
+}
+
+export interface DeleteCustomTypeResult {
+  success: boolean;
+  error: string | null;
+}
+
+/** 字段类型元数据（前端 UI 用） */
+export interface FieldTypeMeta {
+  type: FieldType;
+  label: string;
+  description: string;
+  /** 该类型是否需要配置 options 候选项 */
+  needsOptions: boolean;
+  /** 该类型是否允许 protected 脱敏展示 */
+  canProtect: boolean;
+  /** 默认 display */
+  defaultDisplay: FieldDisplay;
+}
+
+export const FIELD_TYPE_META: Record<FieldType, FieldTypeMeta> = {
+  TEXT: {
+    type: "TEXT",
+    label: "文本",
+    description: "单行短文本（用户名、备注摘要等）",
+    needsOptions: false,
+    canProtect: false,
+    defaultDisplay: "plain",
+  },
+  EMAIL: {
+    type: "EMAIL",
+    label: "邮箱",
+    description: "电子邮箱地址",
+    needsOptions: false,
+    canProtect: false,
+    defaultDisplay: "plain",
+  },
+  URL: {
+    type: "URL",
+    label: "网址",
+    description: "网址链接",
+    needsOptions: false,
+    canProtect: false,
+    defaultDisplay: "plain",
+  },
+  PHONE: {
+    type: "PHONE",
+    label: "电话",
+    description: "电话号码",
+    needsOptions: false,
+    canProtect: false,
+    defaultDisplay: "plain",
+  },
+  PASSWORD: {
+    type: "PASSWORD",
+    label: "密码",
+    description: "密码字段（可脱敏展示）",
+    needsOptions: false,
+    canProtect: true,
+    defaultDisplay: "protected",
+  },
+  SECRET: {
+    type: "SECRET",
+    label: "私密",
+    description: "私密信息（API Key、Token），默认脱敏",
+    needsOptions: false,
+    canProtect: true,
+    defaultDisplay: "protected",
+  },
+  NUMBER: {
+    type: "NUMBER",
+    label: "数字",
+    description: "整数或浮点数",
+    needsOptions: false,
+    canProtect: false,
+    defaultDisplay: "plain",
+  },
+  DATE: {
+    type: "DATE",
+    label: "日期",
+    description: "日期（YYYY-MM-DD）",
+    needsOptions: false,
+    canProtect: false,
+    defaultDisplay: "plain",
+  },
+  DATETIME: {
+    type: "DATETIME",
+    label: "日期时间",
+    description: "日期 + 时间",
+    needsOptions: false,
+    canProtect: false,
+    defaultDisplay: "plain",
+  },
+  BOOLEAN: {
+    type: "BOOLEAN",
+    label: "布尔",
+    description: "开关（是/否）",
+    needsOptions: false,
+    canProtect: false,
+    defaultDisplay: "plain",
+  },
+  SELECT: {
+    type: "SELECT",
+    label: "单选",
+    description: "从候选列表中选择一项",
+    needsOptions: true,
+    canProtect: false,
+    defaultDisplay: "plain",
+  },
+  MULTISELECT: {
+    type: "MULTISELECT",
+    label: "多选",
+    description: "从候选列表中选择多项（标签形式）",
+    needsOptions: true,
+    canProtect: false,
+    defaultDisplay: "plain",
+  },
+  REF_ITEM: {
+    type: "REF_ITEM",
+    label: "引用条目",
+    description: "引用另一类型的条目（M3 阶段实现）",
+    needsOptions: false,
+    canProtect: false,
+    defaultDisplay: "plain",
+  },
+};
+
+/** 9 种字段类型显示顺序（REF_ITEM 暂不放在主列表） */
+export const FIELD_TYPE_ORDER: FieldType[] = [
+  "TEXT",
+  "EMAIL",
+  "URL",
+  "PHONE",
+  "PASSWORD",
+  "SECRET",
+  "NUMBER",
+  "DATE",
+  "DATETIME",
+  "BOOLEAN",
+  "SELECT",
+  "MULTISELECT",
+  "REF_ITEM",
+];
+
+/** 类型图标候选（lucide-react 提供的图标名） */
+export const CUSTOM_TYPE_ICONS: string[] = [
+  "box",
+  "key",
+  "server",
+  "database",
+  "cloud",
+  "credit-card",
+  "globe",
+  "shield",
+  "lock",
+  "mail",
+  "phone",
+  "user",
+  "users",
+  "building",
+  "briefcase",
+  "gamepad-2",
+  "music",
+  "video",
+  "book",
+  "bookmark",
+  "tag",
+  "star",
+  "heart",
+  "wifi",
+  "router",
+  "monitor",
+  "smartphone",
+  "camera",
+  "file-text",
+  "folder",
+  "package",
+  "truck",
+  "train",
+  "plane",
+];
+
+/** 候选颜色（HEX） */
+export const CUSTOM_TYPE_COLORS: string[] = [
+  "#6366f1",
+  "#8b5cf6",
+  "#ec4899",
+  "#f43f5e",
+  "#f97316",
+  "#eab308",
+  "#22c55e",
+  "#10b981",
+  "#14b8a6",
+  "#06b6d4",
+  "#0ea5e9",
+  "#3b82f6",
+  "#64748b",
+  "#78716c",
+];
+
+/** 工具：生成稳定的字段 key（英文小写+下划线） */
+export function slugifyFieldKey(input: string): string {
+  return input
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, "_")
+    .replace(/[^a-z0-9_]/g, "")
+    .replace(/_+/g, "_")
+    .replace(/^_|_$/g, "");
+}
+
+/** 工具：基于 label 推测默认 key（label → snake_case） */
+export function suggestFieldKey(label: string): string {
+  // 中文 label 直接返回时间戳后缀，避免出现奇怪的拼音
+  if (/[\u4e00-\u9fa5]/.test(label)) {
+    return `field_${Date.now().toString(36)}`;
+  }
+  return slugifyFieldKey(label) || `field_${Date.now().toString(36)}`;
+}
+
 export const api = {
   // ===== Vault =====
   createVault: (password: string) => invoke<CreateVaultResult>("create_vault", { password }),
+  restoreFromCloud: (password: string, config: SyncConfigInput) =>
+    invoke<RestoreFromCloudResult>("restore_from_cloud", { password, config }),
+  resetVault: () => invoke<ResetVaultResult>("reset_vault"),
   unlockWithPassword: (password: string) => invoke<UnlockResult>("unlock_with_password", { password }),
   unlockWithMnemonic: (mnemonic: string) => invoke<UnlockResult>("unlock_with_mnemonic", { mnemonic }),
   getLockoutStatus: () => invoke<LockoutStatus>("get_lockout_status"),
@@ -603,10 +963,29 @@ export const api = {
   // ===== Items =====
   addItem: (req: AddItemRequest) => invoke<AddItemResult>("add_item", { req }),
   listItems: () => invoke<ItemSummary[]>("list_items"),
+  /** 数据修订号：未变化时前端可跳过全量 listItems 重拉 */
+  getVaultRevision: () => invoke<string>("get_vault_revision"),
   getItem: (id: string) => invoke<Item | null>("get_item", { id }),
   searchItems: (query: string) => invoke<ItemSummary[]>("search_items", { query }),
   deleteItem: (id: string) => invoke<boolean>("delete_item", { id }),
   updateItem: (item: Item) => invoke<boolean>("update_item", { item }),
+  /** 移动条目到指定文件夹（folderId 为 null 表示未归类） */
+  moveItemToFolder: (id: string, folderId: string | null) =>
+    invoke<boolean>("move_item_to_folder", { id, folderId }),
+  /** 设置条目标签（全量替换） */
+  setItemTags: (id: string, tags: string[]) =>
+    invoke<boolean>("set_item_tags", { id, tags }),
+  /** 快速追加备注（免编辑模式），timestampLabel 为本地化时间文本 */
+  addQuickNote: (id: string, note: string, timestampLabel: string) =>
+    invoke<boolean>("add_quick_note", { id, note, timestampLabel }),
+
+  // ===== 分类（树状） =====
+  listCategories: () => invoke<Category[]>("list_categories"),
+  createCategory: (req: { name: string; parent_id: string | null; icon?: string | null }) =>
+    invoke<{ success: boolean; category: Category | null; error: string | null }>("create_category", { req }),
+  updateCategory: (req: { id: string; name?: string | null; parent_id?: string | null; icon?: string | null }) =>
+    invoke<boolean>("update_category", { req }),
+  deleteCategory: (id: string) => invoke<boolean>("delete_category", { id }),
 
   // ===== 密码生成 =====
   generatePassword: (req: GeneratePasswordRequest) => invoke<GeneratePasswordResult>("generate_password", { req }),
@@ -659,4 +1038,13 @@ export const api = {
   touchTotpUsed: (id: string, url: string | null) =>
     invoke<boolean>("touch_totp_used", { id, url }),
   parseTotpUri: (uri: string) => invoke<TotpEntry>("parse_totp_uri", { uri }),
+
+  // ===== 自定义密码类型（M1+M2 最小可用） =====
+  listCustomTypes: () => invoke<CustomTypeWithCount[]>("list_custom_types"),
+  getCustomType: (id: string) =>
+    invoke<CustomType | null>("get_custom_type", { id }),
+  upsertCustomType: (req: UpsertCustomTypeRequest) =>
+    invoke<UpsertCustomTypeResult>("upsert_custom_type", { req }),
+  deleteCustomType: (id: string) =>
+    invoke<DeleteCustomTypeResult>("delete_custom_type", { id }),
 };

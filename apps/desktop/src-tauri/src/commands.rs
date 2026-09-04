@@ -1,6 +1,7 @@
 use passwd_core::vault::{self, Vault, LockedVault, TotpCodeResult};
 use passwd_core::security::SecurityAuditReport;
 use passwd_core::storage::item_repo::{Item, ItemSummary};
+use passwd_core::storage::custom_type_repo::{CustomType, CustomTypeWithCount};
 use passwd_core::storage::totp_repo::{TotpEntry, TotpEntrySummary};
 use passwd_core::sync::{
     cloud::{
@@ -56,6 +57,156 @@ pub struct UnlockResult {
     /// 锁定状态（无论成功失败都返回，供前端实时展示）
     #[serde(skip_serializing_if = "Option::is_none")]
     pub lockout: Option<passwd_core::lockout::LockoutStatus>,
+}
+
+#[derive(Serialize)]
+pub struct RestoreFromCloudResult {
+    pub success: bool,
+    /// 恢复的 items 数量
+    pub items_restored: Option<usize>,
+    pub error: Option<String>,
+}
+
+/// 从云端恢复密码库（用于新设备/重装后首次设置）
+///
+/// 流程：
+/// 1. 如果本地已存在 vault.db，检查是否为空库（0 条 items）
+///    - 空库：自动删除并继续恢复（处理卸载残留或错误创建的空库）
+///    - 非空库：拒绝，提示用户先备份或重置
+/// 2. 从云端下载 key_slots，用主密码解锁得到云端主密钥
+/// 3. 从云端下载 op_log，用云端主密钥解密 payload 并 replay 到本地 items 表
+#[tauri::command]
+pub fn restore_from_cloud(
+    password: String,
+    config: SyncConfigInput,
+    state: State<'_, AppState>,
+) -> RestoreFromCloudResult {
+    let vault_path = state.vault_path.lock().unwrap().clone();
+
+    // 先清除内存中的 vault（关闭 SQLite 连接，释放文件锁）
+    *state.vault.lock().unwrap() = None;
+
+    // 1. 构造云端存储并测试连接（任何失败都不触碰本地文件）
+    let provider_config = match config.to_provider_config() {
+        Ok(c) => c,
+        Err(e) => return RestoreFromCloudResult {
+            success: false,
+            items_restored: None,
+            error: Some(e),
+        },
+    };
+    let storage = match cloud::create_storage(&provider_config) {
+        Ok(s) => s,
+        Err(e) => return RestoreFromCloudResult {
+            success: false,
+            items_restored: None,
+            error: Some(e.to_string()),
+        },
+    };
+    if let Err(e) = storage.test_connection() {
+        return RestoreFromCloudResult {
+            success: false,
+            items_restored: None,
+            error: Some(format!("云端连接失败: {}", e)),
+        };
+    }
+
+    // 2. 先验证云端凭据：下载 key_slots 并用主密码解锁（只读，不写本地）。
+    //    主密码错误或云端无备份时立即返回，本地数据保持原样。
+    if let Err(e) = Vault::verify_cloud_credentials(storage.as_ref(), &password) {
+        let msg = match &e {
+            passwd_core::vault::VaultError::KeySlot(_) => {
+                "主密码与云端不匹配，无法解锁云端密钥槽".into()
+            }
+            passwd_core::vault::VaultError::Sync(sync_err) => match sync_err {
+                passwd_core::sync::SyncError::Cloud(cloud_err)
+                    if matches!(cloud_err, passwd_core::sync::cloud::CloudError::NotFound(_)) =>
+                {
+                    "云端还没有备份数据（未找到 key_slots.json），请先在原设备上执行一次同步".into()
+                }
+                _ => format!("云端凭据验证失败: {}", e),
+            },
+            _ => format!("云端凭据验证失败: {}", e),
+        };
+        return RestoreFromCloudResult {
+            success: false,
+            items_restored: None,
+            error: Some(msg),
+        };
+    }
+
+    // 3. 检查本地是否已存在密码库
+    if vault_path.exists() {
+        match LockedVault::open(&vault_path) {
+            Ok(locked) => {
+                let is_empty = match locked.is_empty_vault() {
+                    Ok(b) => b,
+                    Err(e) => return RestoreFromCloudResult {
+                        success: false,
+                        items_restored: None,
+                        error: Some(format!("检查本地密码库失败: {}", e)),
+                    },
+                };
+                if locked.is_initialized() && !is_empty {
+                    // 非空库，拒绝恢复（保护用户数据）
+                    return RestoreFromCloudResult {
+                        success: false,
+                        items_restored: None,
+                        error: Some("本地已存在密码库且有数据，无法从云端恢复。请先在设置→关于中「重置密码库」".into()),
+                    };
+                }
+                // 空库或已初始化但无数据：删除 vault.db 及相关文件，继续恢复
+                drop(locked);
+                let related_files = [
+                    vault_path.clone(),
+                    vault_path.with_extension("db-shm"),
+                    vault_path.with_extension("db-wal"),
+                    vault_path.with_extension("db.lockout.json"),
+                    vault_path.with_extension("db.protection.json"),
+                ];
+                for f in &related_files {
+                    if f.exists() {
+                        let _ = std::fs::remove_file(f);
+                    }
+                }
+            }
+            Err(_) => {
+                // vault.db 损坏或无法打开，直接删除
+                let _ = std::fs::remove_file(&vault_path);
+                let _ = std::fs::remove_file(vault_path.with_extension("db-shm"));
+                let _ = std::fs::remove_file(vault_path.with_extension("db-wal"));
+            }
+        }
+    }
+
+    // 4. 执行恢复（本地库已确认可覆盖；恢复失败时 restore_from_cloud 会自行清理残留文件）
+    match Vault::restore_from_cloud(&vault_path, &password, storage.as_ref()) {
+        Ok(vault) => {
+            // 统计恢复的 items 数量
+            let items_count = passwd_core::storage::item_repo::list_items(vault.conn()).map(|v| v.len()).unwrap_or(0);
+            *state.vault.lock().unwrap() = Some(vault);
+            // 保存同步配置，方便后续自动同步
+            let config_path = state.sync_config_path.lock().unwrap().clone();
+            let provider = config.provider_name().to_string();
+            let config_json = serde_json::to_value(&config).unwrap_or(serde_json::Value::Null);
+            let stored = StoredSyncConfig {
+                provider,
+                config: config_json,
+            };
+            let _ = save_sync_config(&config_path, &stored);
+
+            RestoreFromCloudResult {
+                success: true,
+                items_restored: Some(items_count),
+                error: None,
+            }
+        }
+        Err(e) => RestoreFromCloudResult {
+            success: false,
+            items_restored: None,
+            error: Some(e.to_string()),
+        },
+    }
 }
 
 /// 读取暴力破解防护是否启用
@@ -261,6 +412,14 @@ pub struct AddItemRequest {
     pub totp_secret: Option<String>,
     /// 条目类型分类（"login" / "api_token" 等）。None 视为 "login"
     pub category_id: Option<String>,
+    /// 自定义类型 ID（None 表示未关联自定义类型，仍是系统分类）
+    #[serde(default)]
+    pub type_id: Option<String>,
+    /// 自定义分类文件夹 ID（用户归类，None=未归类）
+    pub folder_id: Option<String>,
+    /// 标签（明文）
+    #[serde(default)]
+    pub tags: Option<Vec<String>>,
     /// 自定义字段（加密 JSON BLOB）。API Token 类型的扩展信息存这里
     pub custom_fields: Option<serde_json::Value>,
 }
@@ -286,6 +445,9 @@ pub fn add_item(req: AddItemRequest, state: State<'_, AppState>) -> AddItemResul
             totp_secret: req.totp_secret,
             custom_fields: req.custom_fields,
             category_id: req.category_id,
+            type_id: req.type_id,
+            folder_id: req.folder_id,
+            tags: req.tags,
             icon: None,
             favorite: false,
             created_at: 0,
@@ -307,6 +469,18 @@ pub fn list_items(state: State<'_, AppState>) -> Vec<ItemSummary> {
         vault.list_items().unwrap_or_default()
     } else {
         vec![]
+    }
+}
+
+/// 数据修订号（items + categories 聚合哈希）。
+/// 前端 focus / vault-changed 时先查此值，未变化则跳过全量 list_items IPC。
+#[tauri::command]
+pub fn get_vault_revision(state: State<'_, AppState>) -> String {
+    let guard = state.vault.lock().unwrap();
+    if let Some(vault) = guard.as_ref() {
+        vault.revision().unwrap_or_default()
+    } else {
+        String::new()
     }
 }
 
@@ -345,6 +519,110 @@ pub fn update_item(item: Item, state: State<'_, AppState>) -> bool {
     let guard = state.vault.lock().unwrap();
     if let Some(vault) = guard.as_ref() {
         vault.update_item(item).is_ok()
+    } else {
+        false
+    }
+}
+
+/// 移动条目到指定文件夹（右键菜单 / 拖拽），保留其他字段不变。
+/// folder_id 为 None 表示移动到"未归类"。
+#[tauri::command]
+pub fn move_item_to_folder(id: String, folder_id: Option<String>, state: State<'_, AppState>) -> bool {
+    let guard = state.vault.lock().unwrap();
+    if let Some(vault) = guard.as_ref() {
+        vault.move_item_to_folder(&id, folder_id).is_ok()
+    } else {
+        false
+    }
+}
+
+/// 设置条目标签（全量替换）
+#[tauri::command]
+pub fn set_item_tags(id: String, tags: Vec<String>, state: State<'_, AppState>) -> bool {
+    let guard = state.vault.lock().unwrap();
+    if let Some(vault) = guard.as_ref() {
+        vault.set_item_tags(&id, tags).is_ok()
+    } else {
+        false
+    }
+}
+
+/// 快速追加备注（详情页免编辑模式）。timestamp_label 为前端本地化格式化的时间文本
+#[tauri::command]
+pub fn add_quick_note(id: String, note: String, timestamp_label: String, state: State<'_, AppState>) -> bool {
+    let guard = state.vault.lock().unwrap();
+    if let Some(vault) = guard.as_ref() {
+        vault.add_quick_note(&id, &note, &timestamp_label).is_ok()
+    } else {
+        false
+    }
+}
+
+// ===== 分类管理（树状分类） =====
+
+/// 列出所有分类（flat 列表，前端组装树）
+#[tauri::command]
+pub fn list_categories(state: State<'_, AppState>) -> Vec<passwd_core::storage::category_repo::Category> {
+    let guard = state.vault.lock().unwrap();
+    if let Some(vault) = guard.as_ref() {
+        vault.list_categories().unwrap_or_default()
+    } else {
+        vec![]
+    }
+}
+
+#[derive(Deserialize)]
+pub struct CreateCategoryRequest {
+    pub name: String,
+    pub parent_id: Option<String>,
+    pub icon: Option<String>,
+}
+
+#[derive(Serialize)]
+pub struct CreateCategoryResult {
+    pub success: bool,
+    pub category: Option<passwd_core::storage::category_repo::Category>,
+    pub error: Option<String>,
+}
+
+#[tauri::command]
+pub fn create_category(req: CreateCategoryRequest, state: State<'_, AppState>) -> CreateCategoryResult {
+    let guard = state.vault.lock().unwrap();
+    match guard.as_ref() {
+        Some(vault) => match vault.create_category(&req.name, req.parent_id, req.icon, false) {
+            Ok(cat) => CreateCategoryResult { success: true, category: Some(cat), error: None },
+            Err(e) => CreateCategoryResult { success: false, category: None, error: Some(e.to_string()) },
+        },
+        None => CreateCategoryResult { success: false, category: None, error: Some("vault is locked".into()) },
+    }
+}
+
+#[derive(Deserialize)]
+pub struct UpdateCategoryRequest {
+    pub id: String,
+    pub name: Option<String>,
+    /// 修改父级。Some(Some(...)) 移到某父级下，Some(None) 移到顶级，None 不修改
+    pub parent_id: Option<Option<String>>,
+    pub icon: Option<Option<String>>,
+}
+
+#[tauri::command]
+pub fn update_category(req: UpdateCategoryRequest, state: State<'_, AppState>) -> bool {
+    let guard = state.vault.lock().unwrap();
+    if let Some(vault) = guard.as_ref() {
+        vault
+            .update_category(&req.id, req.name, req.parent_id, req.icon)
+            .is_ok()
+    } else {
+        false
+    }
+}
+
+#[tauri::command]
+pub fn delete_category(id: String, state: State<'_, AppState>) -> bool {
+    let guard = state.vault.lock().unwrap();
+    if let Some(vault) = guard.as_ref() {
+        vault.delete_category(&id).is_ok()
     } else {
         false
     }
@@ -1067,6 +1345,81 @@ pub fn clear_sync_config(state: State<'_, AppState>) -> bool {
     !path.exists()
 }
 
+#[derive(Serialize)]
+pub struct ResetVaultResult {
+    pub success: bool,
+    pub error: Option<String>,
+}
+
+/// 重置密码库：删除本地所有数据（vault.db、锁定状态、同步配置等）
+///
+/// 用于：
+/// - 卸载后残留数据清理不干净，需要重新初始化
+/// - 在另一台机器上错误地手动设置了主密码，想改为从云端恢复
+/// - 测试/调试需要回到初始状态
+///
+/// 删除的文件：
+/// - vault.db, vault.db-shm, vault.db-wal
+/// - vault.db.lockout.json, vault.db.protection.json
+/// - sync_config.json
+/// - close_behavior.json
+///
+/// 不删除：
+/// - native_messaging_host.json / passwd-nm-host.bat（浏览器扩展注册，需手动卸载）
+/// - 云端数据（只清本地）
+#[tauri::command]
+pub fn reset_vault(state: State<'_, AppState>) -> ResetVaultResult {
+    // 1. 清除内存中的 vault
+    *state.vault.lock().unwrap() = None;
+
+    // 2. 删除 vault.db 及其关联文件
+    let vault_path = state.vault_path.lock().unwrap().clone();
+    let files_to_delete = [
+        vault_path.clone(),
+        vault_path.with_extension("db-shm"),
+        vault_path.with_extension("db-wal"),
+        vault_path.with_extension("db.lockout.json"),
+        vault_path.with_extension("db.protection.json"),
+    ];
+
+    let mut errors = Vec::new();
+    for f in &files_to_delete {
+        if f.exists() {
+            if let Err(e) = std::fs::remove_file(f) {
+                errors.push(format!("{}: {}", f.display(), e));
+            }
+        }
+    }
+
+    // 3. 删除 sync_config.json
+    let sync_config_path = state.sync_config_path.lock().unwrap().clone();
+    if sync_config_path.exists() {
+        if let Err(e) = std::fs::remove_file(&sync_config_path) {
+            errors.push(format!("{}: {}", sync_config_path.display(), e));
+        }
+    }
+
+    // 4. 删除 close_behavior.json
+    let close_behavior_path = state.close_behavior_path.lock().unwrap().clone();
+    if close_behavior_path.exists() {
+        if let Err(e) = std::fs::remove_file(&close_behavior_path) {
+            errors.push(format!("{}: {}", close_behavior_path.display(), e));
+        }
+    }
+
+    if errors.is_empty() {
+        ResetVaultResult {
+            success: true,
+            error: None,
+        }
+    } else {
+        ResetVaultResult {
+            success: false,
+            error: Some(format!("部分文件删除失败: {}", errors.join("; "))),
+        }
+    }
+}
+
 // ===== 关闭行为设置 =====
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -1285,6 +1638,183 @@ pub fn touch_totp_used(id: String, url: Option<String>, state: State<'_, AppStat
 #[tauri::command]
 pub fn parse_totp_uri(uri: String) -> Result<TotpEntry, String> {
     Vault::parse_totp_uri(&uri).map_err(|e| e.to_string())
+}
+
+// ===== 自定义密码类型（M1+M2 最小可用） =====
+
+/// 列出所有自定义类型（含条目数）。空 vault 时返回空数组。
+#[tauri::command]
+pub fn list_custom_types(state: State<'_, AppState>) -> Vec<CustomTypeWithCount> {
+    let guard = state.vault.lock().unwrap();
+    guard
+        .as_ref()
+        .and_then(|v| v.list_custom_types_with_counts().ok())
+        .unwrap_or_default()
+}
+
+/// 获取单个自定义类型（按 ID）
+#[tauri::command]
+pub fn get_custom_type(id: String, state: State<'_, AppState>) -> Option<CustomType> {
+    let guard = state.vault.lock().unwrap();
+    guard
+        .as_ref()
+        .and_then(|v| v.get_custom_type(&id).ok().flatten())
+}
+
+/// 创建或更新自定义类型（id 为空表示新建）。
+/// 字段定义通过 JSON 字符串传入，避免 serde derive 与 Tauri 序列化的歧义。
+#[derive(Deserialize)]
+pub struct UpsertCustomTypeRequest {
+    /// 为空表示新建
+    pub id: String,
+    pub name: String,
+    pub icon: String,
+    pub color: String,
+    /// FieldDef 数组的 JSON 字符串
+    pub field_defs_json: String,
+    pub sort_order: i64,
+}
+
+#[derive(Serialize)]
+pub struct UpsertCustomTypeResult {
+    pub success: bool,
+    pub custom_type: Option<CustomType>,
+    pub error: Option<String>,
+}
+
+#[tauri::command]
+pub fn upsert_custom_type(
+    req: UpsertCustomTypeRequest,
+    state: State<'_, AppState>,
+) -> UpsertCustomTypeResult {
+    use passwd_core::storage::custom_type_repo::FieldDef;
+
+    let field_defs: Vec<FieldDef> = match serde_json::from_str(&req.field_defs_json) {
+        Ok(v) => v,
+        Err(e) => {
+            return UpsertCustomTypeResult {
+                success: false,
+                custom_type: None,
+                error: Some(format!("字段定义 JSON 解析失败: {}", e)),
+            }
+        }
+    };
+
+    // 基础校验
+    if req.name.trim().is_empty() {
+        return UpsertCustomTypeResult {
+            success: false,
+            custom_type: None,
+            error: Some("类型名称不能为空".into()),
+        };
+    }
+    if field_defs.is_empty() {
+        return UpsertCustomTypeResult {
+            success: false,
+            custom_type: None,
+            error: Some("至少需要一个字段".into()),
+        };
+    }
+    // key 必填且唯一
+    let mut seen_keys = std::collections::HashSet::new();
+    for fd in &field_defs {
+        if fd.key.trim().is_empty() {
+            return UpsertCustomTypeResult {
+                success: false,
+                custom_type: None,
+                error: Some("字段 key 不能为空".into()),
+            };
+        }
+        if !seen_keys.insert(fd.key.clone()) {
+            return UpsertCustomTypeResult {
+                success: false,
+                custom_type: None,
+                error: Some(format!("字段 key 重复: {}", fd.key)),
+            };
+        }
+    }
+
+    let guard = state.vault.lock().unwrap();
+    let vault = match guard.as_ref() {
+        Some(v) => v,
+        None => {
+            return UpsertCustomTypeResult {
+                success: false,
+                custom_type: None,
+                error: Some("vault is locked".into()),
+            }
+        }
+    };
+
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0);
+
+    let ct = CustomType {
+        id: req.id.clone(),
+        name: req.name.trim().to_string(),
+        icon: req.icon,
+        color: req.color,
+        field_defs,
+        builtin: false,
+        sort_order: req.sort_order,
+        created_at: now,
+        updated_at: now,
+    };
+
+    let result = if req.id.is_empty() {
+        vault.create_custom_type(ct)
+    } else {
+        vault.update_custom_type(ct)
+    };
+
+    match result {
+        Ok(ct) => UpsertCustomTypeResult {
+            success: true,
+            custom_type: Some(ct),
+            error: None,
+        },
+        Err(e) => UpsertCustomTypeResult {
+            success: false,
+            custom_type: None,
+            error: Some(e.to_string()),
+        },
+    }
+}
+
+/// 删除自定义类型。若仍有条目关联，后端返回错误。
+#[derive(Serialize)]
+pub struct DeleteCustomTypeResult {
+    pub success: bool,
+    pub error: Option<String>,
+}
+
+#[tauri::command]
+pub fn delete_custom_type(
+    id: String,
+    state: State<'_, AppState>,
+) -> DeleteCustomTypeResult {
+    let guard = state.vault.lock().unwrap();
+    let vault = match guard.as_ref() {
+        Some(v) => v,
+        None => {
+            return DeleteCustomTypeResult {
+                success: false,
+                error: Some("vault is locked".into()),
+            }
+        }
+    };
+    match vault.delete_custom_type(&id) {
+        Ok(()) => DeleteCustomTypeResult {
+            success: true,
+            error: None,
+        },
+        Err(e) => DeleteCustomTypeResult {
+            success: false,
+            error: Some(e.to_string()),
+        },
+    }
 }
 
 // ===== 诊断信息 =====

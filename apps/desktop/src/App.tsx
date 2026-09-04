@@ -3,11 +3,13 @@ import { listen } from "@tauri-apps/api/event";
 import { ShieldCheck } from "lucide-react";
 import { useVault } from "./stores/vault";
 import { Setup } from "./pages/Setup";
+import { RestoreFromCloud } from "./pages/RestoreFromCloud";
 import { Unlock } from "./pages/Unlock";
 import { Main } from "./pages/Main";
 import { Settings } from "./pages/Settings";
 import { SecurityAudit } from "./pages/SecurityAudit";
 import { Totp } from "./pages/Totp";
+import { TypeManager } from "./pages/TypeManager";
 import { CloseConfirmDialog } from "./components/CloseConfirmDialog";
 
 function App() {
@@ -54,6 +56,9 @@ function App() {
     case "setup":
       page = <Setup />;
       break;
+    case "restore":
+      page = <RestoreFromCloud />;
+      break;
     case "unlock":
       page = <Unlock />;
       break;
@@ -61,6 +66,7 @@ function App() {
       page = view === "settings" ? <Settings />
         : view === "security" ? <SecurityAudit />
         : view === "totp" ? <Totp />
+        : view === "types" ? <TypeManager />
         : <Main />;
       break;
   }

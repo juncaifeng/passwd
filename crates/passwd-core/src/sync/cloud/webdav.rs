@@ -73,15 +73,18 @@ impl JianguoClient {
 
     /// 确保父目录存在（递归 MKCOL，已存在则忽略 405）
     fn ensure_parent_dirs(&self, path: &str) -> Result<(), CloudError> {
+        // 总是先确保 base_dir 存在（即使 path 只是一个文件名）
+        let base = self.config.base_dir.trim_start_matches('/');
+        self.mkcol_if_not_exists(base)?;
+
+        // 然后确保 path 中的子目录存在
         let p = path.trim_start_matches('/');
         let parts: Vec<&str> = p.split('/').collect();
         if parts.len() < 2 {
-            return Ok(());
+            return Ok(()); // path 只是文件名，base_dir 已确保存在
         }
         // 累积创建每一级目录（最后一段是文件名，跳过）
-        let mut current = self.config.base_dir.trim_start_matches('/').to_string();
-        // 先确保 base_dir 存在
-        self.mkcol_if_not_exists(&current)?;
+        let mut current = base.to_string();
         for seg in &parts[..parts.len() - 1] {
             if !current.is_empty() {
                 current.push('/');
@@ -154,6 +157,9 @@ impl CloudStorage for JianguoClient {
         self.ensure_parent_dirs(path)?;
 
         let url = self.file_url(path);
+
+        // 坚果云 WebDAV PUT 覆盖已存在文件时可能返回 409 Conflict
+        // 处理策略：先尝试 PUT，409 时先 DELETE 再 PUT 重试
         let resp = self
             .client
             .put(&url)
@@ -161,10 +167,29 @@ impl CloudStorage for JianguoClient {
             .header("Content-Type", "application/octet-stream")
             .body(data.to_vec())
             .send()?;
+
+        let resp = match resp.status().as_u16() {
+            409 => {
+                // Conflict: 文件已存在且不允许直接覆盖，先 DELETE 再 PUT
+                let _ = self
+                    .client
+                    .delete(&url)
+                    .header("Authorization", &self.auth_header)
+                    .send();
+                // 重试 PUT
+                self.client
+                    .put(&url)
+                    .header("Authorization", &self.auth_header)
+                    .header("Content-Type", "application/octet-stream")
+                    .body(data.to_vec())
+                    .send()?
+            }
+            _ => resp,
+        };
+
         let status = resp.status();
         match status.as_u16() {
             200 | 201 | 204 => {
-                // PUT 通常无 body，从响应 header 解析 modified
                 let modified = resp
                     .headers()
                     .get(reqwest::header::LAST_MODIFIED)

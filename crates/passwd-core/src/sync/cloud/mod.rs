@@ -56,9 +56,16 @@ pub trait CloudStorage: Send + Sync {
     fn test_connection(&self) -> Result<(), CloudError>;
 }
 
-/// 同步使用的云端文件路径常量
-pub const OP_LOG_PATH: &str = "passwd-sync/op_log.json";
-pub const DEVICE_META_PATH: &str = "passwd-sync/device_meta.json";
+/// 同步使用的云端文件路径常量（相对路径，不含 base_dir/sub_dir 前缀）
+///
+/// 注意：WebDAV 客户端会将此路径拼接到 base_url（已含 base_dir）之后；
+/// Gitee 客户端会在 repo_path() 中自动拼接 sub_dir 前缀。
+/// 因此这里的路径不应包含 "passwd-sync/" 前缀，否则会导致路径重复。
+pub const OP_LOG_PATH: &str = "op_log.json";
+pub const DEVICE_META_PATH: &str = "device_meta.json";
+/// 密钥槽云端文件（含 encrypted_master_key，本身已被主密码派生的 KEK 加密）
+/// 用于新设备恢复：下载后写入本地 key_slots 表，用主密码即可解锁
+pub const KEY_SLOTS_PATH: &str = "key_slots.json";
 
 #[derive(Debug, thiserror::Error)]
 pub enum CloudError {
