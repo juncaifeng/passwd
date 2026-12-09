@@ -126,6 +126,8 @@ jobs:
   # 运行时冒烟：debug 构建自带 Rune headless tooling（--snap）。
   # GitHub runner 没有 GPU，Rune 的 offscreen 渲染需要一个适配器，
   # 所以装 Mesa 的软件 Vulkan（lavapipe）让它能出图。
+  # 中文界面需要 CJK 字体：Rune 从系统字体自动注册 CJK script fallback，
+  # runner 默认没有，装 fonts-noto-cjk 才能验证汉字渲染。
   smoke-linux:
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -144,7 +146,7 @@ jobs:
         working-directory: .
         run: |
           sudo apt-get update
-          sudo apt-get install -y libxkbcommon-dev libwayland-dev libxkbcommon-x11-0 libvulkan1 mesa-vulkan-drivers
+          sudo apt-get install -y libxkbcommon-dev libwayland-dev libxkbcommon-x11-0 libvulkan1 mesa-vulkan-drivers fonts-noto-cjk
 
       - name: Headless snapshot
         run: cargo run --locked -- --snap smoke.png
@@ -153,6 +155,32 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: rune-snapshot-linux
+          path: apps/desktop-rune/smoke.png
+          if-no-files-found: warn
+          retention-days: 7
+
+  # 目标平台冒烟：Windows runner 自带系统 CJK 字体，验证真实用户环境下的中文渲染。
+  smoke-windows:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@1.99.1
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop-rune
+
+      - name: Headless snapshot
+        run: cargo run --locked -- --snap smoke.png
+
+      - name: Upload snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: rune-snapshot-windows
           path: apps/desktop-rune/smoke.png
           if-no-files-found: warn
           retention-days: 7
