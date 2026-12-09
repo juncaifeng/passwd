@@ -20,6 +20,9 @@ permissions:
 env:
   # Rune 是 git 依赖；用 git CLI 拉取比 libgit2 快
   CARGO_NET_GIT_FETCH_WITH_CLI: 'true'
+  # headless runner 没有桌面和托盘宿主：冒烟走 rune::run，不建托盘、不 keep_running。
+  # 托盘与关闭行为只做编译级验证，行为需在真实 Windows 上手动确认。
+  PASSWD_HEADLESS: '1'
 
 defaults:
   run:
