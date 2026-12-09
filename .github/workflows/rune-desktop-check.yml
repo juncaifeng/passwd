@@ -243,6 +243,8 @@ jobs:
         env:
           PASSWD_DATA_DIR: ${{ runner.temp }}/passwd-smoke
           PASSWD_MASTER_PASSWORD: smoke-pass
+          # --snap 是单帧快照，后台线程可能赶不上；冒烟用同步加载保证确定性。
+          PASSWD_SYNC_LOAD: '1'
         run: cargo run --locked --bin passwd-desktop-rune -- --snap smoke.png
 
       - name: Upload snapshot
@@ -287,6 +289,8 @@ jobs:
         env:
           PASSWD_DATA_DIR: ${{ runner.temp }}/passwd-smoke
           PASSWD_MASTER_PASSWORD: smoke-pass
+          # --snap 是单帧快照，后台线程可能赶不上；冒烟用同步加载保证确定性。
+          PASSWD_SYNC_LOAD: '1'
         run: cargo run --locked --bin passwd-desktop-rune -- --snap smoke.png
 
       - name: Upload snapshot

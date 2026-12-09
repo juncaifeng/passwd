@@ -14,6 +14,10 @@
 //!
 //! 主密码目前从环境变量 `PASSWD_MASTER_PASSWORD` 读取（B2 只验证数据通路；
 //! 输入框解锁在 B3 用 `rune_kit::TextInput` 做）。
+//!
+//! `PASSWD_SYNC_LOAD=1`（仅 CI headless 冒烟用）：在 `init` 里同步加载一次。
+//! 原因：`--snap` 是单帧快照（固定虚拟时钟），后台线程 + waker + poll 可能
+//! 赶不上，截图会停在"正在读取…"。init 不在帧循环里，同步 I/O 是允许的。
 
 #![forbid(unsafe_code)]
 
@@ -55,6 +59,8 @@ struct State {
     /// 后台线程写、`poll` 读。
     inbox: Arc<Mutex<Option<Msg>>>,
     waker: Option<Waker>,
+    /// init 已同步加载过（headless 冒烟），不再发起后台加载。
+    sync_loaded: bool,
 }
 
 impl State {
@@ -64,7 +70,8 @@ impl State {
         let initialized = LockedVault::open(&vault_path)
             .map(|locked| locked.is_initialized())
             .unwrap_or(false);
-        Self {
+
+        let mut state = Self {
             vault_path,
             status: if initialized {
                 "已初始化，正在读取条目…".to_string()
@@ -74,11 +81,29 @@ impl State {
             items: Vec::new(),
             inbox: Arc::new(Mutex::new(None)),
             waker: None,
+            sync_loaded: false,
+        };
+
+        if std::env::var("PASSWD_SYNC_LOAD").is_ok() {
+            let password = std::env::var("PASSWD_MASTER_PASSWORD").ok();
+            match load_items(&state.vault_path, password.as_deref()) {
+                Msg::Loaded { items } => {
+                    state.status = format!("已解锁，共 {} 条", items.len());
+                    state.items = items;
+                }
+                Msg::Failed(reason) => state.status = reason,
+            }
+            state.sync_loaded = true;
         }
+
+        state
     }
 
     /// 在后台线程打开 vault、解锁、读取条目；完成后写 inbox 并唤醒 UI。
     fn start_load(&mut self) {
+        if self.sync_loaded {
+            return;
+        }
         let Some(waker) = self.waker.clone() else {
             return;
         };
