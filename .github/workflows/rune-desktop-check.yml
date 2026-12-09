@@ -1,0 +1,68 @@
+name: Rune Desktop Check
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/rune-desktop]
+    paths:
+      - 'apps/desktop-rune/**'
+      - 'crates/passwd-core/**'
+      - '.github/workflows/rune-desktop-check.yml'
+  pull_request:
+    paths:
+      - 'apps/desktop-rune/**'
+      - 'crates/passwd-core/**'
+      - '.github/workflows/rune-desktop-check.yml'
+
+permissions:
+  contents: read
+
+env:
+  # Rune 是 git 依赖；用 git CLI 拉取比 libgit2 快
+  CARGO_NET_GIT_FETCH_WITH_CLI: 'true'
+
+defaults:
+  run:
+    # 让 rustup 命中 apps/desktop-rune/rust-toolchain.toml（钉 1.99.1）
+    working-directory: apps/desktop-rune
+
+jobs:
+  check-linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@1.99.1
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop-rune
+
+      - name: Install Linux system packages
+        working-directory: .
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libwayland-dev
+
+      - name: cargo check (Rune desktop scaffold)
+        run: cargo check
+
+  check-windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@1.99.1
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop-rune
+
+      - name: cargo check (Rune desktop scaffold)
+        run: cargo check
