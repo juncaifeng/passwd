@@ -27,7 +27,56 @@ defaults:
     working-directory: apps/desktop-rune
 
 jobs:
+  # 解析当前 manifest 的依赖，产出 Cargo.lock artifact。
+  # 其余 job 用它构建，这样改依赖时不必先在本地生成 lock（本地禁止构建）。
+  lock-refresh:
+    name: Resolve Cargo.lock
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@1.99.1
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop-rune
+
+      - name: Resolve lock
+        run: cargo generate-lockfile
+
+      - name: Upload resolved Cargo.lock
+        uses: actions/upload-artifact@v4
+        with:
+          name: cargo-lock-resolved
+          path: apps/desktop-rune/Cargo.lock
+          if-no-files-found: error
+          retention-days: 7
+
+  # 仓库里提交的 Cargo.lock 必须是当前 manifest 的解析结果。
+  # 改依赖后这个 job 会红，把 artifact 里的 lock 提交回来即可。
+  lock-check:
+    name: Committed Cargo.lock is current
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@1.99.1
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop-rune
+
+      - name: cargo metadata --locked
+        run: cargo metadata --locked --format-version 1 > /dev/null
+
   check-linux:
+    needs: lock-refresh
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -41,6 +90,12 @@ jobs:
         with:
           workspaces: apps/desktop-rune
 
+      - name: Use resolved Cargo.lock
+        uses: actions/download-artifact@v4
+        with:
+          name: cargo-lock-resolved
+          path: apps/desktop-rune
+
       - name: Install Linux system packages
         working-directory: .
         run: |
@@ -51,6 +106,7 @@ jobs:
         run: cargo check --locked
 
   check-windows:
+    needs: lock-refresh
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
@@ -64,10 +120,17 @@ jobs:
         with:
           workspaces: apps/desktop-rune
 
+      - name: Use resolved Cargo.lock
+        uses: actions/download-artifact@v4
+        with:
+          name: cargo-lock-resolved
+          path: apps/desktop-rune
+
       - name: cargo check (locked)
         run: cargo check --locked
 
   build-linux:
+    needs: lock-refresh
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -80,6 +143,12 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: apps/desktop-rune
+
+      - name: Use resolved Cargo.lock
+        uses: actions/download-artifact@v4
+        with:
+          name: cargo-lock-resolved
+          path: apps/desktop-rune
 
       - name: Install Linux system packages
         working-directory: .
@@ -99,6 +168,7 @@ jobs:
           retention-days: 7
 
   build-windows:
+    needs: lock-refresh
     runs-on: windows-latest
     timeout-minutes: 90
     steps:
@@ -111,6 +181,12 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: apps/desktop-rune
+
+      - name: Use resolved Cargo.lock
+        uses: actions/download-artifact@v4
+        with:
+          name: cargo-lock-resolved
+          path: apps/desktop-rune
 
       - name: cargo build (real link, locked)
         run: cargo build --locked
@@ -129,6 +205,7 @@ jobs:
   # 中文界面需要 CJK 字体：Rune 从系统字体自动注册 CJK script fallback，
   # runner 默认没有，装 fonts-noto-cjk 才能验证汉字渲染。
   smoke-linux:
+    needs: lock-refresh
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -141,6 +218,12 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: apps/desktop-rune
+
+      - name: Use resolved Cargo.lock
+        uses: actions/download-artifact@v4
+        with:
+          name: cargo-lock-resolved
+          path: apps/desktop-rune
 
       - name: Install Linux system packages
         working-directory: .
@@ -161,6 +244,7 @@ jobs:
 
   # 目标平台冒烟：Windows runner 自带系统 CJK 字体，验证真实用户环境下的中文渲染。
   smoke-windows:
+    needs: lock-refresh
     runs-on: windows-latest
     timeout-minutes: 90
     steps:
@@ -173,6 +257,12 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: apps/desktop-rune
+
+      - name: Use resolved Cargo.lock
+        uses: actions/download-artifact@v4
+        with:
+          name: cargo-lock-resolved
+          path: apps/desktop-rune
 
       - name: Headless snapshot
         run: cargo run --locked -- --snap smoke.png
