@@ -239,19 +239,24 @@ jobs:
           cargo run --locked --bin devtool -- add smoke-pass "GitHub" "user@example.com"
           cargo run --locked --bin devtool -- add smoke-pass "Gitee" "dev@example.com"
 
-      - name: Headless snapshot
+      - name: Headless snapshot (unlocked)
         env:
           PASSWD_DATA_DIR: ${{ runner.temp }}/passwd-smoke
           PASSWD_MASTER_PASSWORD: smoke-pass
-          # --snap 是单帧快照，后台线程可能赶不上；冒烟用同步加载保证确定性。
+          # --snap 是单帧快照，后台线程可能赶不上；冒烟用同步解锁保证确定性。
           PASSWD_SYNC_LOAD: '1'
         run: cargo run --locked --bin passwd-desktop-rune -- --snap smoke.png
+
+      - name: Headless snapshot (locked)
+        env:
+          PASSWD_DATA_DIR: ${{ runner.temp }}/passwd-smoke
+        run: cargo run --locked --bin passwd-desktop-rune -- --snap smoke-locked.png
 
       - name: Upload snapshot
         uses: actions/upload-artifact@v4
         with:
           name: rune-snapshot-linux
-          path: apps/desktop-rune/smoke.png
+          path: apps/desktop-rune/smoke*.png
           if-no-files-found: warn
           retention-days: 7
 
@@ -285,18 +290,23 @@ jobs:
           cargo run --locked --bin devtool -- add smoke-pass "GitHub" "user@example.com"
           cargo run --locked --bin devtool -- add smoke-pass "Gitee" "dev@example.com"
 
-      - name: Headless snapshot
+      - name: Headless snapshot (unlocked)
         env:
           PASSWD_DATA_DIR: ${{ runner.temp }}/passwd-smoke
           PASSWD_MASTER_PASSWORD: smoke-pass
-          # --snap 是单帧快照，后台线程可能赶不上；冒烟用同步加载保证确定性。
+          # --snap 是单帧快照，后台线程可能赶不上；冒烟用同步解锁保证确定性。
           PASSWD_SYNC_LOAD: '1'
         run: cargo run --locked --bin passwd-desktop-rune -- --snap smoke.png
+
+      - name: Headless snapshot (locked)
+        env:
+          PASSWD_DATA_DIR: ${{ runner.temp }}/passwd-smoke
+        run: cargo run --locked --bin passwd-desktop-rune -- --snap smoke-locked.png
 
       - name: Upload snapshot
         uses: actions/upload-artifact@v4
         with:
           name: rune-snapshot-windows
-          path: apps/desktop-rune/smoke.png
+          path: apps/desktop-rune/smoke*.png
           if-no-files-found: warn
           retention-days: 7
