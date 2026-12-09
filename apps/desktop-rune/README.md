@@ -26,4 +26,4 @@ gh run watch
 
 - 只读展示 vault 路径与初始化状态；未迁移 `commands.rs` 的命令，未实现任何 UI 页面。
 - 未接入系统托盘、窗口关闭行为、vault.db 监视、NM host 注册。
-- 首次 `cargo check` 由 CI 生成 `Cargo.lock`（本地不构建）。
+- `Cargo.lock` 已入库（由 CI 生成，559 个 package），CI 一律用 `--locked` 校验。

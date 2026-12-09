@@ -47,16 +47,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libxkbcommon-dev libwayland-dev
 
-      - name: cargo check
-        run: cargo check
-
-      - name: Upload Cargo.lock
-        uses: actions/upload-artifact@v4
-        with:
-          name: cargo-lock-linux
-          path: apps/desktop-rune/Cargo.lock
-          if-no-files-found: error
-          retention-days: 7
+      - name: cargo check (locked)
+        run: cargo check --locked
 
   check-windows:
     runs-on: windows-latest
@@ -72,8 +64,8 @@ jobs:
         with:
           workspaces: apps/desktop-rune
 
-      - name: cargo check
-        run: cargo check
+      - name: cargo check (locked)
+        run: cargo check --locked
 
   build-linux:
     runs-on: ubuntu-latest
@@ -95,8 +87,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libxkbcommon-dev libwayland-dev
 
-      - name: cargo build (real link)
-        run: cargo build
+      - name: cargo build (real link, locked)
+        run: cargo build --locked
 
       - name: Upload binary
         uses: actions/upload-artifact@v4
@@ -120,8 +112,8 @@ jobs:
         with:
           workspaces: apps/desktop-rune
 
-      - name: cargo build (real link)
-        run: cargo build
+      - name: cargo build (real link, locked)
+        run: cargo build --locked
 
       - name: Upload binary
         uses: actions/upload-artifact@v4
@@ -131,7 +123,9 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # 运行时冒烟：debug 构建自带 Rune headless tooling，--snap 无需显示服务器
+  # 运行时冒烟：debug 构建自带 Rune headless tooling（--snap）。
+  # GitHub runner 没有 GPU，Rune 的 offscreen 渲染需要一个适配器，
+  # 所以装 Mesa 的软件 Vulkan（lavapipe）让它能出图。
   smoke-linux:
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -150,10 +144,10 @@ jobs:
         working-directory: .
         run: |
           sudo apt-get update
-          sudo apt-get install -y libxkbcommon-dev libwayland-dev
+          sudo apt-get install -y libxkbcommon-dev libwayland-dev libxkbcommon-x11-0 libvulkan1 mesa-vulkan-drivers
 
       - name: Headless snapshot
-        run: cargo run -- --snap smoke.png
+        run: cargo run --locked -- --snap smoke.png
 
       - name: Upload snapshot
         uses: actions/upload-artifact@v4
