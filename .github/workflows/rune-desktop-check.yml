@@ -47,8 +47,16 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libxkbcommon-dev libwayland-dev
 
-      - name: cargo check (Rune desktop scaffold)
+      - name: cargo check
         run: cargo check
+
+      - name: Upload Cargo.lock
+        uses: actions/upload-artifact@v4
+        with:
+          name: cargo-lock-linux
+          path: apps/desktop-rune/Cargo.lock
+          if-no-files-found: error
+          retention-days: 7
 
   check-windows:
     runs-on: windows-latest
@@ -64,5 +72,93 @@ jobs:
         with:
           workspaces: apps/desktop-rune
 
-      - name: cargo check (Rune desktop scaffold)
+      - name: cargo check
         run: cargo check
+
+  build-linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@1.99.1
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop-rune
+
+      - name: Install Linux system packages
+        working-directory: .
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libwayland-dev
+
+      - name: cargo build (real link)
+        run: cargo build
+
+      - name: Upload binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: passwd-desktop-rune-linux-debug
+          path: apps/desktop-rune/target/debug/passwd-desktop-rune
+          if-no-files-found: error
+          retention-days: 7
+
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@1.99.1
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop-rune
+
+      - name: cargo build (real link)
+        run: cargo build
+
+      - name: Upload binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: passwd-desktop-rune-windows-debug
+          path: apps/desktop-rune/target/debug/passwd-desktop-rune.exe
+          if-no-files-found: error
+          retention-days: 7
+
+  # 运行时冒烟：debug 构建自带 Rune headless tooling，--snap 无需显示服务器
+  smoke-linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@1.99.1
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop-rune
+
+      - name: Install Linux system packages
+        working-directory: .
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libwayland-dev
+
+      - name: Headless snapshot
+        run: cargo run -- --snap smoke.png
+
+      - name: Upload snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: rune-snapshot-linux
+          path: apps/desktop-rune/smoke.png
+          if-no-files-found: warn
+          retention-days: 7
