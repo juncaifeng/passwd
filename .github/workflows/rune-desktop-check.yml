@@ -231,8 +231,19 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libxkbcommon-dev libwayland-dev libxkbcommon-x11-0 libvulkan1 mesa-vulkan-drivers fonts-noto-cjk
 
+      - name: Seed vault and items
+        env:
+          PASSWD_DATA_DIR: ${{ runner.temp }}/passwd-smoke
+        run: |
+          cargo run --locked --bin devtool -- init smoke-pass
+          cargo run --locked --bin devtool -- add smoke-pass "GitHub" "user@example.com"
+          cargo run --locked --bin devtool -- add smoke-pass "Gitee" "dev@example.com"
+
       - name: Headless snapshot
-        run: cargo run --locked -- --snap smoke.png
+        env:
+          PASSWD_DATA_DIR: ${{ runner.temp }}/passwd-smoke
+          PASSWD_MASTER_PASSWORD: smoke-pass
+        run: cargo run --locked --bin passwd-desktop-rune -- --snap smoke.png
 
       - name: Upload snapshot
         uses: actions/upload-artifact@v4
@@ -264,8 +275,19 @@ jobs:
           name: cargo-lock-resolved
           path: apps/desktop-rune
 
+      - name: Seed vault and items
+        env:
+          PASSWD_DATA_DIR: ${{ runner.temp }}/passwd-smoke
+        run: |
+          cargo run --locked --bin devtool -- init smoke-pass
+          cargo run --locked --bin devtool -- add smoke-pass "GitHub" "user@example.com"
+          cargo run --locked --bin devtool -- add smoke-pass "Gitee" "dev@example.com"
+
       - name: Headless snapshot
-        run: cargo run --locked -- --snap smoke.png
+        env:
+          PASSWD_DATA_DIR: ${{ runner.temp }}/passwd-smoke
+          PASSWD_MASTER_PASSWORD: smoke-pass
+        run: cargo run --locked --bin passwd-desktop-rune -- --snap smoke.png
 
       - name: Upload snapshot
         uses: actions/upload-artifact@v4
