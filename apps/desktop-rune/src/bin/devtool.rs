@@ -170,14 +170,33 @@ fn main() {
                 eprintln!("用法: devtool write-interaction <主密码> <out.json> <drag|menu|edit|delete|ask|ask-cancel>");
                 std::process::exit(2);
             };
+            use serde_json::json;
+            let mut events: Vec<serde_json::Value> = Vec::new();
+            // 初始化脚本跑在空目录上，不能先解锁。
+            if mode.as_str() == "init" || mode.as_str() == "init-pending" {
+                events.push(json!({"t":0.2,"type":"click","key":"setup-password"}));
+                events.push(json!({"t":0.4,"type":"type","text":"Passwd-Demo-123"}));
+                events.push(json!({"t":0.9,"type":"click","key":"setup-confirm"}));
+                events.push(json!({"t":1.1,"type":"type","text":"Passwd-Demo-123"}));
+                events.push(json!({"t":1.5,"type":"click","key":"setup-create"}));
+                if mode.as_str() == "init" {
+                    events.push(json!({"t":2.2,"type":"click","key":"setup-continue"}));
+                }
+                if let Some(parent) = std::path::Path::new(out).parent() {
+                    let _ = std::fs::create_dir_all(parent);
+                }
+                let text = serde_json::to_string_pretty(&events).unwrap_or_default();
+                if let Err(e) = std::fs::write(out, text) {
+                    fail("写入脚本失败", e);
+                }
+                println!("wrote: {out} ({} events)", events.len());
+            } else {
             let vault = match LockedVault::open(&path)
                 .and_then(|l| l.unlock_with_password(password))
             {
                 Ok(v) => v,
                 Err(e) => fail("解锁失败", e),
             };
-            use serde_json::json;
-            let mut events: Vec<serde_json::Value> = Vec::new();
             let pick_item = || {
                 vault
                     .list_items()
@@ -248,6 +267,7 @@ fn main() {
                 fail("写入脚本失败", e);
             }
             println!("wrote: {out} ({} events)", events.len());
+            }
         }
         Some("seed-favicon") => {
             let (Some(host), Some(file)) = (args.get(2), args.get(3)) else {

@@ -176,6 +176,12 @@ pub fn setup_page(s: &State, t: Theme, k: &Kit) -> El {
                     .radius(8.0)
                     .fill(t.control_off)
                     .child(text(mnemonic.as_str()).font(type_::BODY).color(t.text)),
+            )
+            .child(
+                Button::new("我已抄好，进入密码库")
+                    .on_press(|s: &mut State| s.finish_setup())
+                    .build(k)
+                    .key("setup-continue"),
             );
     } else {
         card = card
@@ -187,7 +193,8 @@ pub fn setup_page(s: &State, t: Theme, k: &Kit) -> El {
                             .secure()
                             .placeholder("主密码")
                             .on_edit(|s: &mut State| &mut s.setup_password_edit)
-                            .build(k),
+                            .build(k)
+                            .key("setup-password"),
                     )
                     .build(k),
             )
@@ -199,14 +206,16 @@ pub fn setup_page(s: &State, t: Theme, k: &Kit) -> El {
                             .secure()
                             .placeholder("再次输入")
                             .on_edit(|s: &mut State| &mut s.setup_confirm_edit)
-                            .build(k),
+                            .build(k)
+                            .key("setup-confirm"),
                     )
                     .build(k),
             )
             .child(
                 Button::new("创建密码库")
                     .on_press(|s: &mut State| s.create_vault())
-                    .build(k),
+                    .build(k)
+                    .key("setup-create"),
             );
     }
     card = card.child(text(s.status.as_str()).font(type_::LABEL).color(t.text_secondary));

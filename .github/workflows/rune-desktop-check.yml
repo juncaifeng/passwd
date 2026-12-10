@@ -406,6 +406,30 @@ jobs:
           cargo run --locked --bin devtool -- write-interaction smoke-pass scripts/ask.json ask
           cargo run --locked --bin devtool -- write-interaction smoke-pass scripts/ask-cancel.json ask-cancel
 
+      - name: Write first-run setup scripts
+        run: |
+          cargo run --locked --bin devtool -- write-interaction smoke-pass scripts/init-pending.json init-pending
+          cargo run --locked --bin devtool -- write-interaction smoke-pass scripts/init.json init
+
+      - name: Scripted first-run setup (mnemonic page)
+        env:
+          PASSWD_DATA_DIR: ${{ runner.temp }}/passwd-init-pending
+          PASSWD_HEADLESS: '1'
+        run: cargo run --locked --bin passwd-desktop-rune -- --script scripts/init-pending.json --snap page-init-pending.png --tree tree-init-pending.json
+
+      - name: Scripted first-run setup (continue into vault)
+        env:
+          PASSWD_DATA_DIR: ${{ runner.temp }}/passwd-init-done
+          PASSWD_HEADLESS: '1'
+        run: cargo run --locked --bin passwd-desktop-rune -- --script scripts/init.json --snap page-init-done.png --tree tree-init-done.json
+
+      - name: Assert first-run flow leaves the mnemonic page
+        shell: bash
+        run: |
+          grep -q 'setup-continue' tree-init-pending.json
+          grep -q '"items"' tree-init-done.json
+          echo "mnemonic continue button present; continue reaches the vault"
+
       - name: Right-click menu, edit and ask overlay snapshots
         env:
           PASSWD_DATA_DIR: ${{ runner.temp }}/passwd-interaction

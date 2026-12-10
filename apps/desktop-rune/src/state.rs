@@ -717,6 +717,17 @@ impl State {
         }
     }
 
+    /// 助记词页「我已抄好」：进入主界面。
+    ///
+    /// 创建成功后先停在 setup_page 展示助记词（此时 initialized 仍为 false），
+    /// 确认后置位，否则会一直停在初始化页且没有任何出口。
+    pub fn finish_setup(&mut self) {
+        self.initialized = true;
+        self.new_mnemonic = None;
+        self.page = Page::List;
+        self.status = "密码库已创建，助记词请离线保存".to_string();
+    }
+
     pub fn unlock(&mut self) {
         if self.busy {
             return;
