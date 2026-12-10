@@ -1,7 +1,7 @@
 //! 页面：初始化、解锁、列表/详情、条目编辑器。
 use rune::tok::{self, type_, Theme};
 use rune::{El, ScrollSpec, Tx, col, el, row, text};
-use rune_kit::{Button, Field, Kit, TextInput};
+use rune_kit::{Button, Field, Kit, Markdown, TextInput};
 
 use crate::state::{Page, State};
 
@@ -328,6 +328,12 @@ pub fn list_page(s: &State, t: Theme, k: &Kit) -> El {
             .or_else(|| item.url.clone())
             .unwrap_or_else(|| "—".to_string());
         let active = s.selected.as_deref() == Some(item.id.as_str());
+        let initial = item
+            .title
+            .chars()
+            .next()
+            .map(|c| c.to_string())
+            .unwrap_or_default();
         list = list.child(
             row()
                 .key(format!("item-{}", item.id))
@@ -342,7 +348,19 @@ pub fn list_page(s: &State, t: Theme, k: &Kit) -> El {
                     s.menu_item = Some(menu.clone());
                     s.menu_point = Some(p);
                 })
-                .child(el().size(34.0, 34.0).radius(9.0).fill(tok::accent(0, false)))
+                // favicon 占位：分类色块 + 标题首字母。
+                .child(
+                    el().size(34.0, 34.0)
+                        .radius(9.0)
+                        .fill(tok::accent(0, false))
+                        .child(
+                            col()
+                                .w_full()
+                                .h_full()
+                                .center()
+                                .child(text(initial.as_str()).font(type_::LABEL).color(t.text)),
+                        ),
+                )
                 .child(
                     col()
                         .grow(1.0)
@@ -394,7 +412,12 @@ pub fn detail_pane(s: &State, t: Theme, k: &Kit) -> El {
                 .child(text("密码").font(type_::LABEL).color(t.text_secondary))
                 .child(text(password).font(type_::BODY).color(t.text))
                 .child(text("备注").font(type_::LABEL).color(t.text_secondary))
-                .child(text(notes.as_str()).font(type_::LABEL).color(t.text))
+                .child(if notes == "—" {
+                    text("—").font(type_::LABEL).color(t.text)
+                } else {
+                    // 安全笔记按 Markdown 渲染（rune-kit 的 markdown feature）。
+                    Markdown::new(notes.clone()).build(k)
+                })
                 .child(
                     row()
                         .gap(8.0)
