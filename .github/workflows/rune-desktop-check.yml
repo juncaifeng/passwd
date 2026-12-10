@@ -313,3 +313,49 @@ jobs:
           path: apps/desktop-rune/smoke*.png
           if-no-files-found: warn
           retention-days: 7
+
+  # Windows release 构建 + NSIS 安装包（用户级安装，无需管理员）。
+  # Rune release 编译较慢，单独一个 job；timeout 放宽到 120 分钟。
+  package-windows:
+    name: Windows installer (release)
+    needs: lock-refresh
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@1.99.1
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop-rune
+
+      - name: Use resolved Cargo.lock
+        uses: actions/download-artifact@v4
+        with:
+          name: cargo-lock-resolved
+          path: apps/desktop-rune
+
+      - name: cargo build --release (locked)
+        run: cargo build --release --locked
+
+      - name: Install NSIS
+        working-directory: .
+        run: choco install nsis -y --no-progress
+
+      - name: Build installer
+        run: |
+          Copy-Item "target\release\passwd-desktop-rune.exe" "installer\passwd-desktop-rune.exe" -Force
+          Set-Location installer
+          & "C:\Program Files (x86)\NSIS\makensis.exe" "passwd.nsi"
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: passwd-rune-windows-installer
+          path: apps/desktop-rune/installer/Passwd_*_x64_setup.exe
+          if-no-files-found: error
+          retention-days: 7
+
