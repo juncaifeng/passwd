@@ -223,13 +223,14 @@ fn main() {
                     };
                     let key = format!("item-{}", item.id);
                     events.push(json!({"t":0.3,"type":"secondary-click","key":key}));
-                    let label = match mode.as_str() {
-                        "edit" => Some("编辑"),
-                        "delete" => Some("删除"),
+                    // rune-kit 菜单行的稳定 key：{"查看详情","编辑",分隔,"删除"}。
+                    let row = match mode.as_str() {
+                        "edit" => Some("item-menu-item1"),
+                        "delete" => Some("item-menu-item3"),
                         _ => None,
                     };
-                    if let Some(label) = label {
-                        events.push(json!({"t":0.9,"menu":label}));
+                    if let Some(row) = row {
+                        events.push(json!({"t":0.9,"type":"click","key":row}));
                     }
                 }
                 "ask" => events.push(json!({"t":0.4,"close_request":true})),
