@@ -139,7 +139,9 @@ pub fn page_frame(s: &State, content: El, t: Theme, k: &Kit) -> El {
         .fill(t.bg)
         .child(sidebar(s, t, k))
         .child(el().w(1.0).h_full().fill(t.control_off))
-        .child(content)
+        // 内容放进「剩余宽度」容器：直接放 w_full 的页面会按整窗宽度排版，
+        // 右侧按钮（如审计页的「重新审计」）会被推出窗口。
+        .child(col().grow(1.0).h_full().child(content))
 }
 
 /// 初始化：创建密码库（主密码 + 确认），成功后展示助记词。
