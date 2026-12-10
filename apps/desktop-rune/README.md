@@ -13,11 +13,11 @@
 
 | 模块 | 内容 |
 |---|---|
-| 初始化 / 解锁 | 主密码 + BIP39 助记词展示；密码或助记词解锁；云端恢复 |
+| 初始化 / 解锁 | 主密码 + BIP39 助记词展示，抄写后可点「我已抄好，进入密码库」；密码或助记词解锁；云端恢复 |
 | 条目 | 三栏列表、搜索、分类/标签过滤、详情解密、右键菜单（查看/编辑/删除）、增删改 |
 | 自定义类型 | 类型选择器；编辑器按 `custom_types.field_defs` 渲染动态字段；保存写 `type_id` + `custom_fields`（`api_key` 双写固定列）；详情页按 field_defs 展示，`protected` 字段脱敏 |
 | 类型编辑器 | 增删字段、改 key/label、循环切换字段类型（TEXT/PASSWORD/SECRET/URL/MULTISELECT/BOOLEAN）、必填开关、明文/脱敏开关 |
-| TOTP | 列表 + 实时验证码、添加/删除、`otpauth://` URI 导入 |
+| TOTP | 列表 + 实时验证码（添加/导入/删除后自动重算）、添加/删除、`otpauth://` URI 导入 |
 | 安全审计 | 评分、弱密码、重复密码、过期密码、未启用 MFA、主密码强度 |
 | 设置 | 改主密码、防护开关、同步配置（Gitee/坚果云）测试与执行、诊断、关闭行为、重置、Native Messaging 注册 |
 | 分类树 | 增删、层级缩进、过滤、自定义分类拖拽排序（同级换位，写回 `sort_order`） |
@@ -71,6 +71,20 @@ gh run watch
 `src/bin/devtool.rs` 是 CI 工具：`init`、`add`（用户名/备注/网址）、`add-typed`（写 `type_id` + `custom_fields`）、
 `seed-favicon` / `fetch-favicon`（缓存或联网抓取图标）、`set-close`（关闭行为）、
 `write-interaction`（生成 drag/menu/edit/delete/ask 脚本）、`order` / `titles`（断言分类顺序与条目列表）。
+
+## 真实桌面验证（opencode computer-use）
+
+除 headless CI 外，发布包在真实 Windows 上用 opencode computer-use 跑过：
+
+- 首启创建密码库 → 助记词页「我已抄好，进入密码库」→ 主界面
+- 主密码解锁、助记词解锁、锁定
+- 新建登录条目（https://github.com）→ 在线抓取并显示真实 favicon，重启后仍从缓存显示
+- 新建 API Token 条目（动态字段）、详情按 field_defs 展示
+- 自定义分类真实鼠标拖拽排序，重启后顺序保持
+- 安全审计「重新审计」生成报告（100 / excellent）
+- TOTP 添加条目并生成 6 位验证码
+- 自定义类型编辑器：字段 key/label、SECRET / 必填 / 脱敏 控件保存后回显
+- 关闭窗口触发 ask 确认层，点「取消」返回
 
 ## 已知限制
 
