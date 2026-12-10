@@ -44,7 +44,24 @@ pub fn totp_page(s: &State, t: Theme, k: &Kit) -> El {
                         .build(k),
                 ),
         )
-        .child(line(s.status.as_str(), t));
+        .child(line(s.status.as_str(), t))
+        .child(
+            row()
+                .gap(8.0)
+                .center_y()
+                .child(
+                    TextInput::new(&s.totp_uri)
+                        .width(Some(360.0))
+                        .placeholder("otpauth://totp/...")
+                        .on_edit(|s: &mut State| &mut s.totp_uri)
+                        .build(k),
+                )
+                .child(
+                    Button::new("从 URI 导入")
+                        .on_press(|s: &mut State| s.import_totp_uri())
+                        .build(k),
+                ),
+        );
 
     if let Some(form) = &s.totp_form {
         body = body
@@ -246,6 +263,35 @@ pub fn settings_page(s: &State, t: Theme, k: &Kit) -> El {
                 .child(Button::new("测试连接").on_press(|s: &mut State| s.test_sync()).build(k))
                 .child(Button::new("立即同步").on_press(|s: &mut State| s.sync_run()).build(k)),
         )
+        .child(line("关闭按钮行为", t))
+        .child(
+            row()
+                .gap(8.0)
+                .child(
+                    Button::new("最小化到托盘")
+                        .on_press(|s: &mut State| s.set_close_mode(false))
+                        .build(k),
+                )
+                .child(
+                    Button::new("直接退出")
+                        .on_press(|s: &mut State| s.set_close_mode(true))
+                        .build(k),
+                ),
+        )
+        .child(line("诊断", t))
+        .child(
+            Button::new("刷新诊断")
+                .on_press(|s: &mut State| s.load_diagnostics())
+                .build(k),
+        )
+        .child(line(s.diagnostics.as_str(), t))
+        .child(line(
+            &format!(
+                "新主密码强度：{}",
+                crate::state::password_strength(&s.new_pw.text)
+            ),
+            t,
+        ))
         .child(line("Native Messaging Host（浏览器扩展）", t))
         .child(Field::new().label("扩展 ID（逗号分隔）").control(
             TextInput::new(&s.ext_id_edit).on_edit(|s: &mut State| &mut s.ext_id_edit).build(k),

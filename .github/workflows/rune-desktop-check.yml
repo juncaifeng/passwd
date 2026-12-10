@@ -242,7 +242,8 @@ jobs:
           cargo run --locked --bin devtool -- add smoke-pass "GitHub" "user@example.com"
           cargo run --locked --bin devtool -- add smoke-pass "Gitee" "dev@example.com"
 
-      - name: Headless snapshot (unlocked)
+      - name: Headless snapshot (unlocked + all pages)
+        shell: bash
         env:
           PASSWD_DATA_DIR: ${{ runner.temp }}/passwd-smoke
           PASSWD_MASTER_PASSWORD: smoke-pass
@@ -250,7 +251,11 @@ jobs:
           PASSWD_SYNC_LOAD: '1'
           # 自动选中第一条，让截图展示详情面板。
           PASSWD_SELECT_FIRST: '1'
-        run: cargo run --locked --bin passwd-desktop-rune -- --snap smoke.png
+        run: |
+          cargo run --locked --bin passwd-desktop-rune -- --snap smoke.png
+          for p in totp audit settings types restore; do
+            PASSWD_SNAP_PAGE="$p" cargo run --locked --bin passwd-desktop-rune -- --snap "page-$p.png"
+          done
 
       - name: Headless snapshot (locked)
         env:
@@ -261,7 +266,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: rune-snapshot-linux
-          path: apps/desktop-rune/smoke*.png
+          path: |
+            apps/desktop-rune/smoke*.png
+            apps/desktop-rune/page-*.png
           if-no-files-found: warn
           retention-days: 7
 
@@ -295,7 +302,8 @@ jobs:
           cargo run --locked --bin devtool -- add smoke-pass "GitHub" "user@example.com"
           cargo run --locked --bin devtool -- add smoke-pass "Gitee" "dev@example.com"
 
-      - name: Headless snapshot (unlocked)
+      - name: Headless snapshot (unlocked + all pages)
+        shell: bash
         env:
           PASSWD_DATA_DIR: ${{ runner.temp }}/passwd-smoke
           PASSWD_MASTER_PASSWORD: smoke-pass
@@ -303,7 +311,11 @@ jobs:
           PASSWD_SYNC_LOAD: '1'
           # 自动选中第一条，让截图展示详情面板。
           PASSWD_SELECT_FIRST: '1'
-        run: cargo run --locked --bin passwd-desktop-rune -- --snap smoke.png
+        run: |
+          cargo run --locked --bin passwd-desktop-rune -- --snap smoke.png
+          for p in totp audit settings types restore; do
+            PASSWD_SNAP_PAGE="$p" cargo run --locked --bin passwd-desktop-rune -- --snap "page-$p.png"
+          done
 
       - name: Headless snapshot (locked)
         env:
@@ -314,7 +326,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: rune-snapshot-windows
-          path: apps/desktop-rune/smoke*.png
+          path: |
+            apps/desktop-rune/smoke*.png
+            apps/desktop-rune/page-*.png
           if-no-files-found: warn
           retention-days: 7
 

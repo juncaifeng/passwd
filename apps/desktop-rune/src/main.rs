@@ -110,6 +110,11 @@ fn tray_icon() -> TrayIcon {
 }
 
 fn on_close_request(_s: &mut State, _tx: &mut Tx) -> CloseResponse {
+    if state::CLOSE_MODE.load(Ordering::SeqCst) == 1 {
+        // exit 模式：关闭即退出进程。
+        std::process::exit(0);
+    }
+    // tray 模式：配合 keep_running() 隐藏窗口。
     CloseResponse::Close
 }
 

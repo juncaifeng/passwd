@@ -1,6 +1,6 @@
 //! 应用状态、后台任务与业务操作。
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -46,6 +46,9 @@ pub enum Msg {
     Synced(String),
     Restored(String),
 }
+
+/// 关闭行为：0 = 关闭到托盘，1 = 直接退出。由 on_close_request 读取。
+pub static CLOSE_MODE: AtomicU8 = AtomicU8::new(0);
 
 /// 已解锁的 Vault 的共享槽。
 pub type VaultSlot = Arc<Mutex<Option<Vault>>>;
@@ -247,6 +250,10 @@ pub struct State {
     // 右键菜单：目标条目 id 与弹出点
     pub menu_item: Option<String>,
     pub menu_point: Option<PointerPress>,
+    // TOTP URI 导入
+    pub totp_uri: TextEdit,
+    // 诊断信息
+    pub diagnostics: String,
 }
 
 impl State {
@@ -298,6 +305,8 @@ impl State {
             nm_status: String::new(),
             menu_item: None,
             menu_point: None,
+            totp_uri: TextEdit::new(""),
+            diagnostics: String::new(),
         };
 
         if std::env::var("PASSWD_SYNC_LOAD").is_ok() {
@@ -319,6 +328,51 @@ impl State {
                                 }
                             }
                         }
+                    }
+                }
+            }
+        }
+        // 关闭行为（持久化文件）
+        if let Ok(v) = std::fs::read_to_string(close_path(&s.vault_path)) {
+            if v.trim() == "exit" {
+                CLOSE_MODE.store(1, Ordering::SeqCst);
+            }
+        }
+        // 同步配置回填
+        if let Some((provider, a, b, c, d)) = read_sync_config(&sync_config_path(&s.vault_path)) {
+            s.sync_form.provider = provider;
+            s.sync_form.a = TextEdit::new(a);
+            s.sync_form.b = TextEdit::new(b);
+            s.sync_form.c = TextEdit::new(c);
+            s.sync_form.d = TextEdit::new(d);
+        }
+        // CI：指定页面截图
+        if let Ok(page) = std::env::var("PASSWD_SNAP_PAGE") {
+            s.page = match page.as_str() {
+                "totp" => Page::Totp,
+                "audit" => Page::Audit,
+                "settings" => Page::Settings,
+                "types" => Page::Types,
+                "restore" => Page::Restore,
+                _ => Page::List,
+            };
+            s.load_diagnostics();
+            if let Ok(guard) = s.vault.lock() {
+                if let Some(v) = guard.as_ref() {
+                    match s.page {
+                        Page::Totp => {
+                            s.totp = v.list_totp().unwrap_or_default();
+                            for e in &s.totp {
+                                if let Ok(c) = v.generate_totp_code(&e.id) {
+                                    s.totp_codes.push((e.id.clone(), c.code));
+                                }
+                            }
+                        }
+                        Page::Audit => s.audit = v.security_audit().ok(),
+                        Page::Types => {
+                            s.types = v.list_custom_types_with_counts().unwrap_or_default()
+                        }
+                        _ => {}
                     }
                 }
             }
@@ -789,8 +843,125 @@ impl State {
     }
 
     pub fn close_menu(&mut self) {
-        // 菜单状态由页面层管理；这里保留方法占位。
+        self.menu_item = None;
+        self.menu_point = None;
     }
+
+    /// 切换关闭行为（tray / exit），持久化到 close_behavior.txt。
+    pub fn set_close_mode(&mut self, exit: bool) {
+        CLOSE_MODE.store(if exit { 1 } else { 0 }, Ordering::SeqCst);
+        let _ = std::fs::write(
+            close_path(&self.vault_path),
+            if exit { "exit" } else { "tray" },
+        );
+        self.status = if exit {
+            "关闭按钮将直接退出".to_string()
+        } else {
+            "关闭按钮将最小化到托盘".to_string()
+        };
+    }
+
+    /// 保存同步配置到 sync_config.txt。
+    pub fn save_sync_config(&self) {
+        let f = &self.sync_form;
+        let body = format!(
+            "provider={}
+a={}
+b={}
+c={}
+d={}
+",
+            f.provider, f.a.text, f.b.text, f.c.text, f.d.text
+        );
+        let _ = std::fs::write(sync_config_path(&self.vault_path), body);
+    }
+
+    /// 诊断信息（路径、文件大小、条目/分类/类型数量）。
+    pub fn load_diagnostics(&mut self) {
+        let size = std::fs::metadata(&self.vault_path)
+            .map(|m| m.len())
+            .unwrap_or(0);
+        let mut lines = vec![
+            format!("vault: {}", self.vault_path.display()),
+            format!("大小: {} KB", size / 1024),
+            format!("条目: {} · 分类: {}", self.items.len(), self.categories.len()),
+        ];
+        if let Ok(guard) = self.vault.lock() {
+            if let Some(v) = guard.as_ref() {
+                let unsynced = v.unsynced_count().unwrap_or(0);
+                lines.push(format!("未同步操作: {unsynced}"));
+                if let Ok(types) = v.list_custom_types_with_counts() {
+                    lines.push(format!("自定义类型: {}", types.len()));
+                }
+            }
+        }
+        self.diagnostics = lines.join("\n");
+    }
+
+    /// 从 otpauth:// URI 导入 TOTP。
+    pub fn import_totp_uri(&mut self) {
+        let uri = self.totp_uri.text.trim().to_string();
+        if uri.is_empty() {
+            self.status = "请粘贴 otpauth:// URI".to_string();
+            return;
+        }
+        self.totp_uri.replace_text("");
+        let vault = Arc::clone(&self.vault);
+        self.spawn("passwd-totp-uri", move || {
+            let entry = match Vault::parse_totp_uri(&uri) {
+                Ok(e) => e,
+                Err(e) => return Msg::Error(format!("URI 解析失败: {e}")),
+            };
+            let Ok(guard) = vault.lock() else { return Msg::Error("密码库忙".into()) };
+            let Some(v) = guard.as_ref() else { return Msg::Error("尚未解锁".into()) };
+            if let Err(e) = v.add_totp(entry) {
+                return Msg::Error(format!("导入失败: {e}"));
+            }
+            match v.list_totp() {
+                Ok(entries) => Msg::Totp(entries),
+                Err(e) => Msg::Error(format!("读取失败: {e}")),
+            }
+        });
+    }
+}
+
+/// 密码强度标签（长度 + 字符类别）。
+pub fn password_strength(p: &str) -> &'static str {
+    let mut classes = 0;
+    if p.chars().any(|c| c.is_lowercase()) { classes += 1; }
+    if p.chars().any(|c| c.is_uppercase()) { classes += 1; }
+    if p.chars().any(|c| c.is_ascii_digit()) { classes += 1; }
+    if p.chars().any(|c| !c.is_alphanumeric()) { classes += 1; }
+    let score = p.len() + classes * 4;
+    if score >= 24 { "强" } else if score >= 16 { "中" } else { "弱" }
+}
+
+pub fn close_path(vault_path: &Path) -> PathBuf {
+    vault_path.with_file_name("close_behavior.txt")
+}
+
+pub fn sync_config_path(vault_path: &Path) -> PathBuf {
+    vault_path.with_file_name("sync_config.txt")
+}
+
+fn read_sync_config(path: &Path) -> Option<(usize, String, String, String, String)> {
+    let text = std::fs::read_to_string(path).ok()?;
+    let mut provider = 0usize;
+    let (mut a, mut b, mut c, mut d) = (String::new(), String::new(), String::new(), String::new());
+    for line in text.lines() {
+        if let Some(v) = line.strip_prefix("provider=") {
+            provider = v.trim().parse().unwrap_or(0);
+        } else if let Some(v) = line.strip_prefix("a=") {
+            a = v.to_string();
+        } else if let Some(v) = line.strip_prefix("b=") {
+            b = v.to_string();
+        } else if let Some(v) = line.strip_prefix("c=") {
+            c = v.to_string();
+        } else if let Some(v) = line.strip_prefix("d=") {
+            d = v.to_string();
+        }
+    }
+    Some((provider, a, b, c, d))
 }
 
 fn collect_tags(items: &[ItemSummary]) -> Vec<String> {
