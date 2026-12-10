@@ -1,6 +1,6 @@
 //! 页面：初始化、解锁、列表/详情、条目编辑器。
 use rune::tok::{self, type_, Theme};
-use rune::{El, ScrollSpec, Tx, col, el, row, text};
+use rune::{El, PointerPress, ScrollSpec, Tx, col, el, row, text};
 use rune_kit::{Button, Field, Kit, Markdown, TextInput};
 
 use crate::state::{Page, State};
@@ -388,6 +388,7 @@ pub fn list_page(s: &State, t: Theme, k: &Kit) -> El {
         list = list.child(
             row()
                 .key(format!("item-{}", item.id))
+                .focusable(true)
                 .h(56.0)
                 .px(12.0)
                 .gap(12.0)
@@ -411,6 +412,19 @@ pub fn list_page(s: &State, t: Theme, k: &Kit) -> El {
                     text(item.tags.first().map(|s| s.as_str()).unwrap_or(""))
                         .font(type_::LABEL)
                         .color(t.text_secondary),
+                )
+                // 显式菜单按钮：鼠标/触控/自动化都能打开同一右键菜单。
+                .child(
+                    Button::new("⋯")
+                        .on_press({
+                            let menu_id = item.id.clone();
+                            move |s: &mut State| {
+                                s.menu_item = Some(menu_id.clone());
+                                s.menu_point = Some(PointerPress { x: 520.0, y: 160.0 });
+                            }
+                        })
+                        .build(k)
+                        .key(format!("item-menu-btn-{}", item.id)),
                 ),
         );
     }
