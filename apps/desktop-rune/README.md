@@ -14,7 +14,7 @@
 | 模块 | 内容 |
 |---|---|
 | 初始化 / 解锁 | 主密码 + BIP39 助记词展示，抄写后可点「我已抄好，进入密码库」；密码或助记词解锁；云端恢复 |
-| 条目 | 三栏列表、搜索、分类/标签过滤、详情解密、右键菜单（查看/编辑/删除）、增删改 |
+| 条目 | 三栏列表、搜索、分类/标签过滤、详情解密、右键菜单（查看/编辑/删除，行尾「⋯」与 Shift+F10 同样可打开）、增删改 |
 | 自定义类型 | 类型选择器；编辑器按 `custom_types.field_defs` 渲染动态字段；保存写 `type_id` + `custom_fields`（`api_key` 双写固定列）；详情页按 field_defs 展示，`protected` 字段脱敏 |
 | 类型编辑器 | 增删字段、改 key/label、循环切换字段类型（TEXT/PASSWORD/SECRET/URL/MULTISELECT/BOOLEAN）、必填开关、明文/脱敏开关 |
 | TOTP | 进入页面自动加载列表与实时验证码（添加/导入/删除后自动重算）、添加/删除、`otpauth://` URI 导入 |
@@ -85,10 +85,16 @@ gh run watch
 - TOTP 添加条目并生成 6 位验证码
 - 自定义类型编辑器：字段 key/label、SECRET / 必填 / 脱敏 控件保存后回显
 - 关闭窗口触发 ask 确认层，点「取消」返回
+- 条目行尾「⋯」打开菜单，执行查看详情 / 编辑 / 删除
+- 关闭行为设为「最小化到托盘」后关窗：进程存活、Passwd 窗口隐藏（Win32 visible=False）
+- Native Messaging stdio 实测：handshake → unlock（拿到 session_token）→
+  list_passwords（URL 匹配到条目）→ get_password → lock
 
 ## 已知限制
 
 - favicon 只识别站点的 `<link rel=icon>` 与 `/favicon.ico`；SVG/AVIF 图标不解码，回落首字母。
 - 拖拽排序只在同级分类之间换位，不支持拖入/拖出父级（改父级请在分类编辑里改）。
-- 点击/右键/拖拽/关闭请求已由 `interactions-windows` 的 `--script` 在 headless 里驱动验证；
-  但托盘、关闭行为写注册表、Native Messaging、窗口管理器相关行为仍需要真实 Windows 桌面确认。
+- 点击/右键/拖拽/关闭请求已由 `interactions-windows` 的 `--script` 与真实桌面 computer-use 双重验证；
+  Native Messaging 与关闭到托盘已用真实进程/窗口验证。
+- 托盘图标本身的点击（显示/锁定/退出菜单）无法由 computer-use 在 Windows 上驱动
+  （不支持全局指针），需要手动点一次；其关闭到托盘的行为已经验证。
