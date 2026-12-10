@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use passwd_core::security::{self, SecurityAuditReport};
 use passwd_core::storage::category_repo::Category;
-use passwd_core::storage::custom_type_repo::CustomTypeWithCount;
+use passwd_core::storage::custom_type_repo::{CustomType, CustomTypeWithCount, FieldDef};
 use passwd_core::storage::item_repo::{Item, ItemSummary};
 use passwd_core::storage::totp_repo::{TotpEntry, TotpEntrySummary};
 use passwd_core::sync::cloud::gitee::GiteeConfig;
@@ -158,6 +158,44 @@ impl TotpForm {
     }
 }
 
+/// 自定义类型字段编辑项。
+pub struct FieldEdit {
+    pub key: TextEdit,
+    pub label: TextEdit,
+    pub ty: String,
+    pub required: bool,
+    pub display: String,
+}
+
+impl FieldEdit {
+    fn new() -> Self {
+        Self {
+            key: TextEdit::new(""),
+            label: TextEdit::new(""),
+            ty: "TEXT".to_string(),
+            required: false,
+            display: "plain".to_string(),
+        }
+    }
+
+    fn from_def(d: &FieldDef) -> Self {
+        Self {
+            key: TextEdit::new(d.key.clone()),
+            label: TextEdit::new(d.label.clone()),
+            ty: d.field_type.clone(),
+            required: d.required,
+            display: d.display.clone(),
+        }
+    }
+}
+
+/// 自定义类型编辑器。
+pub struct TypeEdit {
+    pub id: Option<String>,
+    pub name: TextEdit,
+    pub fields: Vec<FieldEdit>,
+}
+
 /// 同步/恢复表单（0=坚果云，1=Gitee）。
 pub struct SyncForm {
     pub provider: usize,
@@ -260,6 +298,8 @@ pub struct State {
     pub confirm_close: bool,
     // 新分类名
     pub new_category_edit: TextEdit,
+    // 自定义类型编辑器
+    pub type_edit: Option<TypeEdit>,
 }
 
 impl State {
@@ -315,6 +355,7 @@ impl State {
             diagnostics: String::new(),
             confirm_close: false,
             new_category_edit: TextEdit::new(""),
+            type_edit: None,
         };
 
         if std::env::var("PASSWD_SYNC_LOAD").is_ok() {
@@ -899,6 +940,92 @@ impl State {
         });
     }
 
+    /// 打开类型编辑器（None = 新建）。
+    pub fn start_type_edit(&mut self, ct: Option<CustomType>) {
+        self.type_edit = Some(match ct {
+            Some(ct) => TypeEdit {
+                id: Some(ct.id.clone()),
+                name: TextEdit::new(ct.name.clone()),
+                fields: ct.field_defs.iter().map(FieldEdit::from_def).collect(),
+            },
+            None => TypeEdit {
+                id: None,
+                name: TextEdit::new(""),
+                fields: Vec::new(),
+            },
+        });
+    }
+
+    pub fn add_type_field(&mut self) {
+        if let Some(edit) = self.type_edit.as_mut() {
+            edit.fields.push(FieldEdit::new());
+        }
+    }
+
+    pub fn remove_type_field(&mut self, i: usize) {
+        if let Some(edit) = self.type_edit.as_mut() {
+            if i < edit.fields.len() {
+                edit.fields.remove(i);
+            }
+        }
+    }
+
+    /// 保存自定义类型（新建或更新）。
+    pub fn save_type(&mut self) {
+        let Some(edit) = self.type_edit.take() else { return };
+        let name = edit.name.text.trim().to_string();
+        if name.is_empty() {
+            self.status = "类型名不能为空".to_string();
+            self.type_edit = Some(edit);
+            return;
+        }
+        let is_new = edit.id.is_none();
+        let now = now_ms();
+        let ct = CustomType {
+            id: edit.id.clone().unwrap_or_default(),
+            name,
+            icon: "key-round".to_string(),
+            color: "#3b82f6".to_string(),
+            field_defs: edit
+                .fields
+                .iter()
+                .filter(|f| !f.key.text.trim().is_empty())
+                .map(|f| FieldDef {
+                    key: f.key.text.trim().to_string(),
+                    label: f.label.text.trim().to_string(),
+                    field_type: f.ty.clone(),
+                    required: f.required,
+                    placeholder: None,
+                    default_value: None,
+                    options: None,
+                    ref_type_id: None,
+                    display: f.display.clone(),
+                })
+                .collect(),
+            builtin: false,
+            sort_order: 0,
+            created_at: now,
+            updated_at: now,
+        };
+        let vault = Arc::clone(&self.vault);
+        self.spawn("passwd-type-save", move || {
+            let Ok(guard) = vault.lock() else { return Msg::Error("密码库忙".into()) };
+            let Some(v) = guard.as_ref() else { return Msg::Error("尚未解锁".into()) };
+            let res = if is_new {
+                v.create_custom_type(ct)
+            } else {
+                v.update_custom_type(ct)
+            };
+            if let Err(e) = res {
+                return Msg::Error(format!("保存类型失败: {e}"));
+            }
+            match v.list_custom_types_with_counts() {
+                Ok(types) => Msg::Types(types),
+                Err(e) => Msg::Error(format!("读取失败: {e}")),
+            }
+        });
+    }
+
     /// 删除分类。
     pub fn delete_category(&mut self, id: String) {
         let vault = Arc::clone(&self.vault);
@@ -1020,6 +1147,13 @@ fn read_sync_config(path: &Path) -> Option<(usize, String, String, String, Strin
         }
     }
     Some((provider, a, b, c, d))
+}
+
+fn now_ms() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0)
 }
 
 fn collect_tags(items: &[ItemSummary]) -> Vec<String> {

@@ -336,14 +336,82 @@ pub fn types_page(s: &State, t: Theme, k: &Kit) -> El {
                     Button::new("刷新")
                         .on_press(|s: &mut State| s.load_types())
                         .build(k),
+                )
+                .child(
+                    Button::new("新建类型")
+                        .on_press(|s: &mut State| s.start_type_edit(None))
+                        .build(k),
                 ),
         )
         .child(line(s.status.as_str(), t));
+
+    if let Some(edit) = &s.type_edit {
+        let mut form = col().gap(8.0);
+        form = form.child(text_field(
+            "类型名",
+            &edit.name,
+            |s| &mut s.type_edit.as_mut().expect("type").name,
+            k,
+        ));
+        for (i, f) in edit.fields.iter().enumerate() {
+            form = form.child(
+                row()
+                    .gap(6.0)
+                    .center_y()
+                    .child(
+                        TextInput::new(&f.key)
+                            .width(Some(90.0))
+                            .placeholder("key")
+                            .on_edit(move |s: &mut State| {
+                                &mut s.type_edit.as_mut().expect("type").fields[i].key
+                            })
+                            .build(k),
+                    )
+                    .child(
+                        TextInput::new(&f.label)
+                            .width(Some(110.0))
+                            .placeholder("标签")
+                            .on_edit(move |s: &mut State| {
+                                &mut s.type_edit.as_mut().expect("type").fields[i].label
+                            })
+                            .build(k),
+                    )
+                    .child(line(f.ty.as_str(), t))
+                    .child(
+                        Button::new("删除字段")
+                            .on_press(move |s: &mut State| s.remove_type_field(i))
+                            .build(k),
+                    ),
+            );
+        }
+        form = form.child(
+            row()
+                .gap(8.0)
+                .child(
+                    Button::new("添加字段")
+                        .on_press(|s: &mut State| s.add_type_field())
+                        .build(k),
+                )
+                .child(
+                    Button::new("保存")
+                        .on_press(|s: &mut State| s.save_type())
+                        .build(k),
+                )
+                .child(
+                    Button::new("取消")
+                        .on_press(|s: &mut State| s.type_edit = None)
+                        .build(k),
+                ),
+        );
+        return page_frame(s, body.child(form).scroll(ScrollSpec::default()), t, k);
+    }
+
     if s.types.is_empty() {
         body = body.child(line("点击「刷新」加载类型", t));
     }
     for ct in &s.types {
         let id = ct.custom_type.id.clone();
+        let edit_ct = ct.custom_type.clone();
         let mut row_el = row()
             .h(44.0)
             .px(12.0)
@@ -365,6 +433,11 @@ pub fn types_page(s: &State, t: Theme, k: &Kit) -> El {
                         ),
                         t,
                     )),
+            )
+            .child(
+                Button::new("编辑")
+                    .on_press(move |s: &mut State| s.start_type_edit(Some(edit_ct.clone())))
+                    .build(k),
             );
         if !ct.custom_type.builtin {
             row_el = row_el.child(
