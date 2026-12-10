@@ -174,11 +174,12 @@ fn main() {
             let mut events: Vec<serde_json::Value> = Vec::new();
             // 初始化脚本跑在空目录上，不能先解锁。
             if mode.as_str() == "init" || mode.as_str() == "init-pending" {
-                events.push(json!({"t":0.2,"type":"click","key":"setup-password"}));
+                // 安全输入框按坐标点击聚焦（按 key 点外层容器不会把焦点交给内部编辑器）。
+                events.push(json!({"t":0.2,"type":"click","x":540.0,"y":344.0}));
                 events.push(json!({"t":0.3,"type":"type","text":"Passwd-Demo-123"}));
-                events.push(json!({"t":1.3,"type":"click","key":"setup-confirm"}));
+                events.push(json!({"t":1.3,"type":"click","x":540.0,"y":410.0}));
                 events.push(json!({"t":1.4,"type":"type","text":"Passwd-Demo-123"}));
-                events.push(json!({"t":2.4,"type":"click","key":"setup-create"}));
+                events.push(json!({"t":2.4,"type":"click","x":550.0,"y":448.0}));
                 if mode.as_str() == "init" {
                     events.push(json!({"t":3.2,"type":"click","key":"setup-continue"}));
                 }
