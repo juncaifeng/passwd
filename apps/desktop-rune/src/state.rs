@@ -643,7 +643,7 @@ impl State {
     /// 按 30pt 步长与相邻同级分类换位；仅拖动自定义分类时调用。
     pub fn drag_cat(&mut self, dy: f32) {
         let Some(drag) = self.cat_drag.as_mut() else { return };
-        const STEP: f32 = 30.0;
+        const STEP: f32 = 16.0;
         let delta = dy - drag.base_dy;
         if delta.abs() < STEP {
             return;

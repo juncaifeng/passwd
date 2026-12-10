@@ -153,7 +153,8 @@ fn main() {
     };
 
     if std::env::var("PASSWD_HEADLESS").is_ok() {
-        rune::run(spec);
+        // headless 也接关闭请求：--script 的 close_request 能走到 ask 确认层。
+        App::new(spec).on_close_request(on_close_request).run();
         return;
     }
 

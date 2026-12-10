@@ -43,6 +43,7 @@ pub fn sidebar(s: &State, t: Theme, k: &Kit) -> El {
             let dragging = s.cat_drag.as_ref().map(|d| d.id == cat.id).unwrap_or(false);
             let indent = if cat.parent_id.is_some() { 20.0 } else { 8.0 };
             let mut row_el = row()
+                .key(format!("cat-{}", cat.id))
                 .h(26.0)
                 .px(indent)
                 .gap(6.0)
@@ -692,17 +693,20 @@ pub fn confirm_close_view(s: &State, t: Theme, k: &Kit) -> El {
                                     s.confirm_close = false;
                                     s.set_close_mode(0);
                                 })
-                                .build(k),
+                                .build(k)
+                                .key("close-tray"),
                         )
                         .child(
                             Button::new("直接退出")
                                 .on_press(|_s: &mut State| std::process::exit(0))
-                                .build(k),
+                                .build(k)
+                                .key("close-exit"),
                         )
                         .child(
                             Button::new("取消")
                                 .on_press(|s: &mut State| s.confirm_close = false)
-                                .build(k),
+                                .build(k)
+                                .key("close-cancel"),
                         ),
                 )
                 .child(
