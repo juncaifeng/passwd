@@ -172,26 +172,6 @@ fn main() {
             };
             use serde_json::json;
             let mut events: Vec<serde_json::Value> = Vec::new();
-            // 初始化脚本跑在空目录上，不能先解锁。
-            if mode.as_str() == "init" || mode.as_str() == "init-pending" {
-                // 安全输入框按坐标点击聚焦（按 key 点外层容器不会把焦点交给内部编辑器）。
-                events.push(json!({"t":0.2,"type":"click","x":540.0,"y":344.0}));
-                events.push(json!({"t":0.3,"type":"type","text":"Passwd-Demo-123"}));
-                events.push(json!({"t":1.3,"type":"click","x":540.0,"y":410.0}));
-                events.push(json!({"t":1.4,"type":"type","text":"Passwd-Demo-123"}));
-                events.push(json!({"t":2.4,"type":"click","x":550.0,"y":448.0}));
-                if mode.as_str() == "init" {
-                    events.push(json!({"t":3.2,"type":"click","key":"setup-continue"}));
-                }
-                if let Some(parent) = std::path::Path::new(out).parent() {
-                    let _ = std::fs::create_dir_all(parent);
-                }
-                let text = serde_json::to_string_pretty(&events).unwrap_or_default();
-                if let Err(e) = std::fs::write(out, text) {
-                    fail("写入脚本失败", e);
-                }
-                println!("wrote: {out} ({} events)", events.len());
-            } else {
             let vault = match LockedVault::open(&path)
                 .and_then(|l| l.unlock_with_password(password))
             {
@@ -268,7 +248,6 @@ fn main() {
                 fail("写入脚本失败", e);
             }
             println!("wrote: {out} ({} events)", events.len());
-            }
         }
         Some("seed-favicon") => {
             let (Some(host), Some(file)) = (args.get(2), args.get(3)) else {

@@ -1629,7 +1629,11 @@ pub fn apply_msg(s: &mut State, msg: Msg) -> bool {
             s.status = format!("已删除，共 {} 条", s.items.len());
         }
         Msg::Mnemonic(m) => s.new_mnemonic = Some(m),
-        Msg::Totp(entries) => s.totp = entries,
+        Msg::Totp(entries) => {
+            s.totp = entries;
+            // 新增/导入/删除后立即重算验证码，不用再点「刷新」。
+            s.refresh_totp_codes();
+        }
         Msg::TotpCodes(codes) => s.totp_codes = codes,
         Msg::Audit(report) => s.audit = Some(*report),
         Msg::Types(types) => s.types = types,
