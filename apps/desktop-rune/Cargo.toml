@@ -17,6 +17,8 @@ publish = false
 passwd-core = { path = "../../crates/passwd-core" }
 dirs = "5"
 serde_json = "1"
+# favicon 拉取（阻塞调用放在 rune::task 后台线程里）
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "blocking"] }
 
 # Rune：预发布，必须 pin dev 的某个 rev
 rune = { git = "https://github.com/anomalyco/rune", rev = "618e6a19ff8af8ddd22d834013d78a833730dde8" }

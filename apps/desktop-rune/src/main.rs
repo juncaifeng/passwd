@@ -1,6 +1,7 @@
 //! Passwd 桌面端 —— Rune 版完整产品（条目 / TOTP / 审计 / 设置 / 类型 / 恢复）。
 #![forbid(unsafe_code)]
 
+mod favicon;
 mod nm;
 mod pages;
 mod pages2;

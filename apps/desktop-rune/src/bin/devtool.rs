@@ -2,7 +2,7 @@
 //!
 //! 用法：
 //!   devtool init <主密码>                   创建 vault 并打印恢复助记词
-//!   devtool add  <主密码> <标题> [用户名]   解锁并新增一条登录条目
+//!   devtool add  <主密码> <标题> [用户名] [备注] [网址]   解锁并新增一条登录条目
 //!
 //! vault 路径解析与主程序一致（`PASSWD_DATA_DIR` → 系统数据目录 → `.data`）。
 
@@ -52,7 +52,11 @@ fn main() {
                 std::process::exit(2);
             };
             let username = args.get(4).cloned();
-            let notes = args.get(5).map(|s| s.replace("\\n", "\n"));
+            let notes = args
+                .get(5)
+                .map(|s| s.replace("\\n", "\n"))
+                .filter(|s| !s.is_empty());
+            let url = args.get(6).cloned();
             let locked = match LockedVault::open(&path) {
                 Ok(locked) => locked,
                 Err(e) => fail("打开失败", e),
@@ -64,7 +68,7 @@ fn main() {
             let item = Item {
                 id: String::new(),
                 title: title.clone(),
-                url: None,
+                url,
                 username,
                 password: None,
                 notes,

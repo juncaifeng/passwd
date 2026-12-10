@@ -38,24 +38,36 @@ pub fn sidebar(s: &State, t: Theme, k: &Kit) -> El {
         side = side.child(text("分类").font(type_::LABEL).color(t.text_secondary));
         for cat in &s.categories {
             let id = cat.id.clone();
+            let drag_id = cat.id.clone();
             let active = s.category_filter.as_deref() == Some(cat.id.as_str());
+            let dragging = s.cat_drag.as_ref().map(|d| d.id == cat.id).unwrap_or(false);
             let indent = if cat.parent_id.is_some() { 20.0 } else { 8.0 };
+            let mut row_el = row()
+                .h(26.0)
+                .px(indent)
+                .gap(6.0)
+                .center_y()
+                .radius(6.0)
+                .fill(if active || dragging { t.control_off } else { t.card })
+                .on_press(move |s: &mut State| {
+                    s.category_filter = if s.category_filter.as_deref() == Some(id.as_str()) {
+                        None
+                    } else {
+                        Some(id.clone())
+                    }
+                });
+            // 系统分类不可重排；自定义分类可拖拽上下换位。
+            if !cat.is_system {
+                row_el = row_el.on_drag(move |s: &mut State, d: &mut rune::Drag, _tx: &mut Tx| {
+                    match d.phase {
+                        rune::Phase::Down => s.begin_cat_drag(drag_id.clone()),
+                        rune::Phase::Move => s.drag_cat(d.dy),
+                        rune::Phase::Up => s.end_cat_drag(d.cancelled()),
+                    }
+                });
+            }
             side = side.child(
-                row()
-                    .h(26.0)
-                    .px(indent)
-                    .gap(6.0)
-                    .center_y()
-                    .radius(6.0)
-                    .fill(if active { t.control_off } else { t.card })
-                    .on_press(move |s: &mut State| {
-                        s.category_filter = if s.category_filter.as_deref() == Some(id.as_str()) {
-                            None
-                        } else {
-                            Some(id.clone())
-                        }
-                    })
-                    .child(text(cat.name.as_str()).font(type_::LABEL).color(t.text)),
+                row_el.child(text(cat.name.as_str()).font(type_::LABEL).color(t.text)),
             );
         }
         side = side.child(
@@ -334,6 +346,27 @@ pub fn list_page(s: &State, t: Theme, k: &Kit) -> El {
             .next()
             .map(|c| c.to_string())
             .unwrap_or_default();
+        // 有缓存/已拉取的真实图标就画像素，否则回落到首字母色块。
+        let favicon = item
+            .url
+            .as_deref()
+            .and_then(crate::favicon::host_key)
+            .and_then(|key| s.favicons.get(&key))
+            .cloned();
+        let icon = match favicon {
+            Some(pixels) => el().size(34.0, 34.0).radius(9.0).pixels(&pixels),
+            None => el()
+                .size(34.0, 34.0)
+                .radius(9.0)
+                .fill(tok::accent(0, false))
+                .child(
+                    col()
+                        .w_full()
+                        .h_full()
+                        .center()
+                        .child(text(initial.as_str()).font(type_::LABEL).color(t.text)),
+                ),
+        };
         list = list.child(
             row()
                 .key(format!("item-{}", item.id))
@@ -348,19 +381,7 @@ pub fn list_page(s: &State, t: Theme, k: &Kit) -> El {
                     s.menu_item = Some(menu.clone());
                     s.menu_point = Some(p);
                 })
-                // favicon 占位：分类色块 + 标题首字母。
-                .child(
-                    el().size(34.0, 34.0)
-                        .radius(9.0)
-                        .fill(tok::accent(0, false))
-                        .child(
-                            col()
-                                .w_full()
-                                .h_full()
-                                .center()
-                                .child(text(initial.as_str()).font(type_::LABEL).color(t.text)),
-                        ),
-                )
+                .child(icon)
                 .child(
                     col()
                         .grow(1.0)

@@ -1,4 +1,5 @@
 //! 应用状态、后台任务与业务操作。
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex};
@@ -13,7 +14,9 @@ use passwd_core::sync::cloud::gitee::GiteeConfig;
 use passwd_core::sync::cloud::webdav::JianguoConfig;
 use passwd_core::sync::cloud::{self, SyncProviderConfig};
 use passwd_core::vault::{self, LockedVault, Vault};
-use rune::{PointerPress, TextEdit};
+use rune::{Pixels, PointerPress, TextEdit};
+
+use crate::favicon;
 
 /// 当前页面。
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -45,6 +48,16 @@ pub enum Msg {
     Types(Vec<CustomTypeWithCount>),
     Synced(String),
     Restored(String),
+    /// 后台线程拉到的 favicon 原始字节（空 = 拉取失败）。
+    Favicon { key: String, bytes: Vec<u8> },
+}
+
+/// 分类拖拽排序的进行中状态。
+pub struct CatDrag {
+    pub id: String,
+    /// 上一次触发换位时的累计位移，用于按 30pt 步长换位。
+    pub base_dy: f32,
+    pub moved: bool,
 }
 
 /// 关闭行为：0 = 关闭到托盘，1 = 直接退出，2 = 每次询问。由 on_close_request 读取。
@@ -371,6 +384,12 @@ pub struct State {
     pub new_category_edit: TextEdit,
     // 自定义类型编辑器
     pub type_edit: Option<TypeEdit>,
+    // favicon：host -> 已解码像素；tried 防止失败后反复请求
+    pub favicons: HashMap<String, Pixels>,
+    pub favicon_tried: HashSet<String>,
+    pub favicon_dir: PathBuf,
+    // 分类拖拽排序
+    pub cat_drag: Option<CatDrag>,
 }
 
 impl State {
@@ -379,6 +398,7 @@ impl State {
         let initialized = LockedVault::open(&vault_path)
             .map(|v| v.is_initialized())
             .unwrap_or(false);
+        let favicon_dir = favicon::dir(&vault_path);
         let mut s = Self {
             vault_path,
             status: if initialized {
@@ -427,6 +447,10 @@ impl State {
             confirm_close: false,
             new_category_edit: TextEdit::new(""),
             type_edit: None,
+            favicons: HashMap::new(),
+            favicon_tried: HashSet::new(),
+            favicon_dir,
+            cat_drag: None,
         };
 
         if std::env::var("PASSWD_SYNC_LOAD").is_ok() {
@@ -443,6 +467,8 @@ impl State {
                         s.types = v.list_custom_types_with_counts().unwrap_or_default();
                     }
                 }
+                // 离线走缓存，保证 headless 截图确定。
+                s.load_cached_favicons();
                 let select_title = std::env::var("PASSWD_SELECT_TITLE").ok();
                 let select_first = std::env::var("PASSWD_SELECT_FIRST").is_ok();
                 let target = select_title
@@ -542,6 +568,121 @@ impl State {
             }
             waker();
         });
+    }
+
+    // ===== favicon =====
+
+    /// 从本地缓存同步加载 favicon（无网络，headless 截图也确定）。
+    pub fn load_cached_favicons(&mut self) {
+        let dir = self.favicon_dir.clone();
+        let mut loaded = Vec::new();
+        for item in &self.items {
+            let Some(key) = item.url.as_deref().and_then(favicon::host_key) else {
+                continue;
+            };
+            if self.favicons.contains_key(&key) {
+                continue;
+            }
+            if let Some(bytes) = favicon::cached(&dir, &key) {
+                if let Some((w, h, rgba)) = favicon::decode(&bytes) {
+                    loaded.push((key, Pixels::from_rgba(w, h, rgba)));
+                }
+            }
+        }
+        for (key, pixels) in loaded {
+            self.favicons.insert(key, pixels);
+        }
+    }
+
+    /// 为还没有图标的条目起后台拉取任务（失败只记一次）。
+    ///
+    /// headless 冒烟只读本地缓存，避免截图受网络波动影响。
+    pub fn request_missing_favicons(&mut self) {
+        if std::env::var("PASSWD_SYNC_LOAD").is_ok() || std::env::var("PASSWD_HEADLESS").is_ok() {
+            return;
+        }
+        let dir = self.favicon_dir.clone();
+        let mut jobs: Vec<String> = Vec::new();
+        for item in &self.items {
+            let Some(key) = item.url.as_deref().and_then(favicon::host_key) else {
+                continue;
+            };
+            if self.favicons.contains_key(&key) || self.favicon_tried.contains(&key) {
+                continue;
+            }
+            self.favicon_tried.insert(key.clone());
+            jobs.push(key);
+        }
+        for key in jobs {
+            let dir = dir.clone();
+            self.spawn("favicon", move || {
+                let bytes = favicon::cached(&dir, &key)
+                    .or_else(|| {
+                        let fetched = favicon::fetch(&key);
+                        if let Some(bytes) = &fetched {
+                            favicon::store(&dir, &key, bytes);
+                        }
+                        fetched
+                    })
+                    .unwrap_or_default();
+                Msg::Favicon { key, bytes }
+            });
+        }
+    }
+
+    // ===== 分类拖拽排序 =====
+
+    pub fn begin_cat_drag(&mut self, id: String) {
+        self.cat_drag = Some(CatDrag {
+            id,
+            base_dy: 0.0,
+            moved: false,
+        });
+    }
+
+    /// 按 30pt 步长与相邻同级分类换位；仅拖动自定义分类时调用。
+    pub fn drag_cat(&mut self, dy: f32) {
+        let Some(drag) = self.cat_drag.as_mut() else { return };
+        const STEP: f32 = 30.0;
+        let delta = dy - drag.base_dy;
+        if delta.abs() < STEP {
+            return;
+        }
+        let down = delta > 0.0;
+        let id = drag.id.clone();
+        if move_category(&mut self.categories, &id, down) {
+            drag.base_dy += if down { STEP } else { -STEP };
+            drag.moved = true;
+        } else {
+            // 已经到头，跟随指针避免回拉时反向跳动。
+            drag.base_dy = dy;
+        }
+    }
+
+    /// 结束拖拽：未取消且有移动时把顺序写回 vault。
+    pub fn end_cat_drag(&mut self, cancelled: bool) {
+        let Some(drag) = self.cat_drag.take() else { return };
+        if cancelled || !drag.moved {
+            return;
+        }
+        let ids: Vec<String> = self
+            .categories
+            .iter()
+            .filter(|c| !c.is_system)
+            .map(|c| c.id.clone())
+            .collect();
+        let mut status = None;
+        if let Ok(guard) = self.vault.lock() {
+            if let Some(v) = guard.as_ref() {
+                status = Some(match v.reorder_categories(&ids) {
+                    Ok(()) => "分类顺序已保存".to_string(),
+                    Err(e) => format!("保存分类顺序失败: {e}"),
+                });
+            }
+        }
+        if let Some(text) = status {
+            self.status = text;
+        }
     }
 
     // ===== 初始化 / 解锁 =====
@@ -1424,10 +1565,19 @@ pub fn apply_msg(s: &mut State, msg: Msg) -> bool {
                     s.types = v.list_custom_types_with_counts().unwrap_or_default();
                 }
             }
+            s.load_cached_favicons();
+            s.request_missing_favicons();
             if let Some(sel) = s.selected.clone() {
                 if !s.items.iter().any(|i| i.id == sel) {
                     s.selected = None;
                     s.detail = None;
+                }
+            }
+        }
+        Msg::Favicon { key, bytes } => {
+            if !bytes.is_empty() {
+                if let Some((w, h, rgba)) = favicon::decode(&bytes) {
+                    s.favicons.insert(key, Pixels::from_rgba(w, h, rgba));
                 }
             }
         }
@@ -1456,6 +1606,28 @@ pub fn apply_msg(s: &mut State, msg: Msg) -> bool {
     true
 }
 
+/// 把分类在其同级（同 parent、非系统）中上/下移一位。返回是否真的移动了。
+pub fn move_category(cats: &mut Vec<Category>, id: &str, down: bool) -> bool {
+    let Some(pos) = cats.iter().position(|c| c.id == id) else {
+        return false;
+    };
+    if cats[pos].is_system {
+        return false;
+    }
+    let parent = cats[pos].parent_id.clone();
+    let sibling = |c: &Category| c.parent_id == parent && !c.is_system;
+    let target = if down {
+        ((pos + 1)..cats.len()).find(|&i| sibling(&cats[i]))
+    } else {
+        (0..pos).rev().find(|&i| sibling(&cats[i]))
+    };
+    let Some(target) = target else {
+        return false;
+    };
+    cats.swap(pos, target);
+    true
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1472,6 +1644,52 @@ mod tests {
             ref_type_id: None,
             display: display.to_string(),
         }
+    }
+
+    fn cat(id: &str, parent: Option<&str>, system: bool) -> Category {
+        Category {
+            id: id.to_string(),
+            parent_id: parent.map(|p| p.to_string()),
+            name: id.to_string(),
+            icon: None,
+            sort_order: 0,
+            is_system: system,
+            created_at: 0,
+            updated_at: 0,
+        }
+    }
+
+    fn ids(cats: &[Category]) -> Vec<&str> {
+        cats.iter().map(|c| c.id.as_str()).collect()
+    }
+
+    #[test]
+    fn category_drag_reorders_only_siblings() {
+        let mut cats = vec![
+            cat("login", None, true),
+            cat("a", None, false),
+            cat("b", None, false),
+            cat("c", None, false),
+            cat("child", Some("a"), false),
+            cat("child2", Some("a"), false),
+        ];
+        assert!(move_category(&mut cats, "a", true));
+        assert_eq!(
+            ids(&cats),
+            ["login", "b", "a", "c", "child", "child2"]
+        );
+        // 不能越过系统分类
+        assert!(!move_category(&mut cats, "b", false));
+        // 顶级分类不会跨过别的父级的子分类
+        assert!(!move_category(&mut cats, "c", true));
+        // 子分类只在兄弟之间移动
+        assert!(move_category(&mut cats, "child2", false));
+        assert_eq!(
+            ids(&cats),
+            ["login", "b", "a", "c", "child2", "child"]
+        );
+        // 已经到了最后
+        assert!(!move_category(&mut cats, "c", true));
     }
 
     #[test]

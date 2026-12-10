@@ -541,6 +541,30 @@ impl Vault {
         Ok(())
     }
 
+    /// 按给定顺序重写自定义分类的 sort_order（系统分类不参与）。
+    ///
+    /// 用于侧边栏拖拽排序：顺序从 100 起，避免和系统分类的 0..n 冲突。
+    pub fn reorder_categories(&self, ordered_ids: &[String]) -> Result<(), VaultError> {
+        let all = category_repo::list_categories(self.db.conn())?;
+        for (i, id) in ordered_ids.iter().enumerate() {
+            let Some(mut cat) = all.iter().find(|c| &c.id == id).cloned() else {
+                continue;
+            };
+            if cat.is_system {
+                continue;
+            }
+            let sort_order = 100 + i as i64;
+            if cat.sort_order == sort_order {
+                continue;
+            }
+            cat.sort_order = sort_order;
+            cat.updated_at = now_ms();
+            category_repo::update_category(self.db.conn(), &cat)?;
+            self.try_record_category_upsert(&cat);
+        }
+        Ok(())
+    }
+
     /// 删除分类（软删除）。若分类或子分类下仍有条目则拒绝。
     pub fn delete_category(&self, id: &str) -> Result<(), VaultError> {
         let cat = category_repo::get_category(self.db.conn(), id)?
