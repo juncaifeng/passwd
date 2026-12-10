@@ -355,8 +355,6 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-  # Windows release 构建 + NSIS 安装包（用户级安装，无需管理员）。
-  # Rune release 编译较慢，单独一个 job；timeout 放宽到 120 分钟。
   # 真实交互冒烟：用 Rune 的 --script 在虚拟时钟里点/拖/右键，
   # 覆盖拖拽排序、右键菜单、关闭确认层，并联网抓一次真实 favicon。
   interactions-windows:
@@ -416,10 +414,18 @@ jobs:
           PASSWD_HEADLESS: '1'
           PASSWD_SELECT_FIRST: '1'
         run: |
-          cargo run --locked --bin passwd-desktop-rune -- --script scripts/menu.json --snap page-menu.png
-          cargo run --locked --bin passwd-desktop-rune -- --script scripts/edit.json --snap page-menu-edit.png
-          cargo run --locked --bin passwd-desktop-rune -- --script scripts/ask.json --snap page-ask.png
+          cargo run --locked --bin passwd-desktop-rune -- --script scripts/menu.json --snap page-menu.png --tree tree-menu.json
+          cargo run --locked --bin passwd-desktop-rune -- --script scripts/edit.json --snap page-menu-edit.png --tree tree-edit.json
+          cargo run --locked --bin passwd-desktop-rune -- --script scripts/ask.json --snap page-ask.png --tree tree-ask.json
           cargo run --locked --bin passwd-desktop-rune -- --script scripts/ask-cancel.json --snap page-ask-cancelled.png
+
+      - name: Assert menu, editor and ask overlay rendered
+        shell: bash
+        run: |
+          grep -q '查看详情' tree-menu.json
+          grep -q '编辑条目' tree-edit.json
+          grep -q '关闭 Passwd' tree-ask.json
+          echo "menu / editor / ask overlay present in element trees"
 
       - name: Drag reorder and restart snapshot
         env:
@@ -462,10 +468,13 @@ jobs:
           path: |
             apps/desktop-rune/page-*.png
             apps/desktop-rune/scripts/*.json
+            apps/desktop-rune/tree-*.json
             apps/desktop-rune/favicon-fetched.bin
           if-no-files-found: error
           retention-days: 7
 
+  # Windows release 构建 + NSIS 安装包（用户级安装，无需管理员）。
+  # Rune release 编译较慢，单独一个 job；timeout 放宽到 120 分钟。
   package-windows:
     name: Windows installer (release)
     needs: lock-refresh

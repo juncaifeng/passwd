@@ -65,18 +65,25 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
         let delete_id = id.clone();
         let _ = context_menu("item-menu", el(), Some(point))
             .item(
-                MenuItem::new("查看详情")
-                    .on_select(move |s: &mut State| s.select(detail_id.clone())),
+                MenuItem::new("查看详情").on_select(move |s: &mut State| {
+                    s.close_menu();
+                    s.select(detail_id.clone());
+                }),
             )
             .item(
-                MenuItem::new("编辑")
-                    .on_select(move |s: &mut State| s.select(edit_id.clone())),
+                MenuItem::new("编辑").on_select(move |s: &mut State| {
+                    s.close_menu();
+                    s.edit_item_by_id(&edit_id);
+                }),
             )
             .separator()
             .item(
                 MenuItem::new("删除")
                     .danger(true)
-                    .on_select(move |s: &mut State| s.delete_item(delete_id.clone())),
+                    .on_select(move |s: &mut State| {
+                        s.close_menu();
+                        s.delete_item(delete_id.clone());
+                    }),
             )
             .on_close(|s: &mut State| {
                 s.menu_item = None;

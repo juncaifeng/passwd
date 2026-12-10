@@ -836,6 +836,31 @@ impl State {
         }
     }
 
+    /// 右键菜单「编辑」：不依赖异步 detail，直接取条目并打开编辑器。
+    pub fn edit_item_by_id(&mut self, id: &str) {
+        let mut item = None;
+        if let Ok(guard) = self.vault.lock() {
+            if let Some(v) = guard.as_ref() {
+                if self.types.is_empty() {
+                    self.types = v.list_custom_types_with_counts().unwrap_or_default();
+                }
+                item = v.get_item(id).ok().flatten();
+            }
+        }
+        if let Some(item) = item {
+            let defs = self.type_defs(&item.type_id);
+            self.selected = Some(item.id.clone());
+            self.editor = Some(EditorState::from_item(&item, &defs));
+            self.detail = Some(item);
+        }
+    }
+
+    /// 选中右键菜单的条目后收起菜单。
+    pub fn close_menu(&mut self) {
+        self.menu_item = None;
+        self.menu_point = None;
+    }
+
     /// 某个类型的字段定义（None 视为 login）。
     pub fn type_defs(&self, type_id: &Option<String>) -> Vec<FieldDef> {
         let id = type_id.as_deref().unwrap_or("login");
