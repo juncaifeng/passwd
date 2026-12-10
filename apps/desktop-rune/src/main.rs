@@ -433,6 +433,8 @@ fn main() {
                     "quit" => handle.quit(),
                     _ => {}
                 },
+                // TrayEvent 是 #[non_exhaustive]，外部 crate 的 match 必须留兜底分支。
+                _ => {}
             }
         },
     );
