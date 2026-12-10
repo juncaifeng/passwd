@@ -425,9 +425,10 @@ fn main() {
         {
             let handle = handle.clone();
             move |event: TrayEvent| match event {
-                TrayEvent::Activate { token } => handle.activate(token),
+                // activate 要的是 String（激活令牌）；没有令牌时传空串。
+                TrayEvent::Activate { token } => handle.activate(token.unwrap_or_default()),
                 TrayEvent::Menu(id) => match id.as_str() {
-                    "show" => handle.activate(None),
+                    "show" => handle.activate(String::new()),
                     "lock" => handle.update(|s: &mut State, _tx: &mut Tx| s.lock()),
                     "quit" => handle.quit(),
                     _ => {}
