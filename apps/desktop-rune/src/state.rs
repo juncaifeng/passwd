@@ -47,8 +47,10 @@ pub enum Msg {
     Restored(String),
 }
 
-/// 关闭行为：0 = 关闭到托盘，1 = 直接退出。由 on_close_request 读取。
+/// 关闭行为：0 = 关闭到托盘，1 = 直接退出，2 = 每次询问。由 on_close_request 读取。
 pub static CLOSE_MODE: AtomicU8 = AtomicU8::new(0);
+/// ask 模式下，on_close_request 置位，poll 读取后弹确认层。
+pub static ASK_PENDING: AtomicBool = AtomicBool::new(false);
 
 /// 已解锁的 Vault 的共享槽。
 pub type VaultSlot = Arc<Mutex<Option<Vault>>>;
@@ -254,6 +256,10 @@ pub struct State {
     pub totp_uri: TextEdit,
     // 诊断信息
     pub diagnostics: String,
+    // 关闭确认层
+    pub confirm_close: bool,
+    // 新分类名
+    pub new_category_edit: TextEdit,
 }
 
 impl State {
@@ -307,6 +313,8 @@ impl State {
             menu_point: None,
             totp_uri: TextEdit::new(""),
             diagnostics: String::new(),
+            confirm_close: false,
+            new_category_edit: TextEdit::new(""),
         };
 
         if std::env::var("PASSWD_SYNC_LOAD").is_ok() {
@@ -334,8 +342,10 @@ impl State {
         }
         // 关闭行为（持久化文件）
         if let Ok(v) = std::fs::read_to_string(close_path(&s.vault_path)) {
-            if v.trim() == "exit" {
-                CLOSE_MODE.store(1, Ordering::SeqCst);
+            match v.trim() {
+                "exit" => CLOSE_MODE.store(1, Ordering::SeqCst),
+                "ask" => CLOSE_MODE.store(2, Ordering::SeqCst),
+                _ => CLOSE_MODE.store(0, Ordering::SeqCst),
             }
         }
         // 同步配置回填
@@ -847,18 +857,66 @@ impl State {
         self.menu_point = None;
     }
 
-    /// 切换关闭行为（tray / exit），持久化到 close_behavior.txt。
-    pub fn set_close_mode(&mut self, exit: bool) {
-        CLOSE_MODE.store(if exit { 1 } else { 0 }, Ordering::SeqCst);
-        let _ = std::fs::write(
-            close_path(&self.vault_path),
-            if exit { "exit" } else { "tray" },
-        );
-        self.status = if exit {
-            "关闭按钮将直接退出".to_string()
-        } else {
-            "关闭按钮将最小化到托盘".to_string()
+    /// 切换关闭行为（0 tray / 1 exit / 2 ask），持久化到 close_behavior.txt。
+    pub fn set_close_mode(&mut self, mode: u8) {
+        CLOSE_MODE.store(mode, Ordering::SeqCst);
+        let label = match mode {
+            1 => "exit",
+            2 => "ask",
+            _ => "tray",
         };
+        let _ = std::fs::write(close_path(&self.vault_path), label);
+        self.status = match mode {
+            1 => "关闭按钮将直接退出".to_string(),
+            2 => "关闭按钮将每次询问".to_string(),
+            _ => "关闭按钮将最小化到托盘".to_string(),
+        };
+    }
+
+    /// 新增分类（顶级）。
+    pub fn add_category(&mut self) {
+        let name = self.new_category_edit.text.trim().to_string();
+        if name.is_empty() {
+            self.status = "请输入分类名".to_string();
+            return;
+        }
+        self.new_category_edit.replace_text("");
+        let vault = Arc::clone(&self.vault);
+        self.spawn("passwd-cat-add", move || {
+            let Ok(guard) = vault.lock() else { return Msg::Error("密码库忙".into()) };
+            let Some(v) = guard.as_ref() else { return Msg::Error("尚未解锁".into()) };
+            if let Err(e) = v.create_category(&name, None, None, false) {
+                return Msg::Error(format!("添加分类失败: {e}"));
+            }
+            match v.list_items() {
+                Ok(items) => Msg::Loaded {
+                    tags: collect_tags(&items),
+                    categories: v.list_categories().unwrap_or_default(),
+                    items,
+                },
+                Err(e) => Msg::Error(format!("读取失败: {e}")),
+            }
+        });
+    }
+
+    /// 删除分类。
+    pub fn delete_category(&mut self, id: String) {
+        let vault = Arc::clone(&self.vault);
+        self.spawn("passwd-cat-del", move || {
+            let Ok(guard) = vault.lock() else { return Msg::Error("密码库忙".into()) };
+            let Some(v) = guard.as_ref() else { return Msg::Error("尚未解锁".into()) };
+            if let Err(e) = v.delete_category(&id) {
+                return Msg::Error(format!("删除分类失败: {e}"));
+            }
+            match v.list_items() {
+                Ok(items) => Msg::Loaded {
+                    tags: collect_tags(&items),
+                    categories: v.list_categories().unwrap_or_default(),
+                    items,
+                },
+                Err(e) => Msg::Error(format!("读取失败: {e}")),
+            }
+        });
     }
 
     /// 保存同步配置到 sync_config.txt。

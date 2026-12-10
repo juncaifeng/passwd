@@ -269,12 +269,17 @@ pub fn settings_page(s: &State, t: Theme, k: &Kit) -> El {
                 .gap(8.0)
                 .child(
                     Button::new("最小化到托盘")
-                        .on_press(|s: &mut State| s.set_close_mode(false))
+                        .on_press(|s: &mut State| s.set_close_mode(0))
                         .build(k),
                 )
                 .child(
                     Button::new("直接退出")
-                        .on_press(|s: &mut State| s.set_close_mode(true))
+                        .on_press(|s: &mut State| s.set_close_mode(1))
+                        .build(k),
+                )
+                .child(
+                    Button::new("每次询问")
+                        .on_press(|s: &mut State| s.set_close_mode(2))
                         .build(k),
                 ),
         )

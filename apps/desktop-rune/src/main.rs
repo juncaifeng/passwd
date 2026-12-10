@@ -30,6 +30,11 @@ fn setup(s: &mut State, waker: Arc<dyn Fn() + Send + Sync>) {
 
 fn poll(s: &mut State, _t: f64, _tx: &mut Tx) -> bool {
     let mut changed = false;
+    // ask 模式：关闭请求被 Defer 后，弹出确认层。
+    if state::ASK_PENDING.swap(false, Ordering::SeqCst) {
+        s.confirm_close = true;
+        return true;
+    }
     if s.external_change.swap(false, Ordering::SeqCst) && s.unlocked && !s.busy {
         s.refresh();
         changed = true;
@@ -79,6 +84,10 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
             .build(&k, &mut layer);
     }
 
+    if s.confirm_close {
+        return root(pages::confirm_close_view(s, t, &k), layer);
+    }
+
     let body = if !s.initialized {
         pages::setup_page(s, t, &k)
     } else if !s.unlocked {
@@ -110,12 +119,19 @@ fn tray_icon() -> TrayIcon {
 }
 
 fn on_close_request(_s: &mut State, _tx: &mut Tx) -> CloseResponse {
-    if state::CLOSE_MODE.load(Ordering::SeqCst) == 1 {
-        // exit 模式：关闭即退出进程。
-        std::process::exit(0);
+    match state::CLOSE_MODE.load(Ordering::SeqCst) {
+        1 => {
+            // exit 模式：关闭即退出进程。
+            std::process::exit(0)
+        }
+        2 => {
+            // ask 模式：阻止关闭，交给 poll 弹确认层。
+            state::ASK_PENDING.store(true, Ordering::SeqCst);
+            CloseResponse::Defer
+        }
+        // tray 模式：配合 keep_running() 隐藏窗口。
+        _ => CloseResponse::Close,
     }
-    // tray 模式：配合 keep_running() 隐藏窗口。
-    CloseResponse::Close
 }
 
 fn main() {

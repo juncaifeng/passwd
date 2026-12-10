@@ -34,6 +34,43 @@ pub fn sidebar(s: &State, t: Theme, k: &Kit) -> El {
         side = side.child(nav_row(label, s.page == page, page, t));
     }
     side = side.child(el().w_full().h(1.0).fill(t.control_off));
+    if !s.categories.is_empty() {
+        side = side.child(text("分类").font(type_::LABEL).color(t.text_secondary));
+        for cat in &s.categories {
+            let id = cat.id.clone();
+            let active = s.category_filter.as_deref() == Some(cat.id.as_str());
+            let indent = if cat.parent_id.is_some() { 20.0 } else { 8.0 };
+            side = side.child(
+                row()
+                    .h(26.0)
+                    .px(indent)
+                    .gap(6.0)
+                    .center_y()
+                    .radius(6.0)
+                    .fill(if active { t.control_off } else { t.card })
+                    .on_press(move |s: &mut State| {
+                        s.category_filter = if s.category_filter.as_deref() == Some(id.as_str()) {
+                            None
+                        } else {
+                            Some(id.clone())
+                        }
+                    })
+                    .child(text(cat.name.as_str()).font(type_::LABEL).color(t.text)),
+            );
+        }
+        side = side.child(
+            row()
+                .gap(6.0)
+                .child(
+                    TextInput::new(&s.new_category_edit)
+                        .width(Some(118.0))
+                        .placeholder("新分类")
+                        .on_edit(|s: &mut State| &mut s.new_category_edit)
+                        .build(k),
+                )
+                .child(Button::new("添加").on_press(|s: &mut State| s.add_category()).build(k)),
+        );
+    }
     if !s.tags.is_empty() {
         side = side.child(text("标签").font(type_::LABEL).color(t.text_secondary));
         for tag in s.tags.iter().take(6) {
@@ -75,7 +112,11 @@ fn tag_row(tag: &str, active: bool, t: Theme) -> El {
                 Some(tag_owned.clone())
             }
         })
-        .child(text(tag).font(type_::LABEL).color(t.text_secondary))
+        .child(
+            text(tag)
+                .font(type_::LABEL)
+                .color(tok::accent(0, false)),
+        )
 }
 
 pub fn page_frame(s: &State, content: El, t: Theme, k: &Kit) -> El {
@@ -433,6 +474,57 @@ pub fn editor_pane(s: &State, t: Theme, k: &Kit) -> El {
                 ),
         );
     form
+}
+
+/// 关闭确认层（ask 模式）。
+pub fn confirm_close_view(s: &State, t: Theme, k: &Kit) -> El {
+    let _ = s;
+    col()
+        .w_full()
+        .h_full()
+        .center()
+        .fill(t.bg)
+        .child(
+            col()
+                .w(400.0)
+                .padding(24.0)
+                .gap(12.0)
+                .radius(12.0)
+                .fill(t.card)
+                .child(text("关闭 Passwd？").font(type_::TITLE).color(t.text))
+                .child(
+                    text("可以最小化到托盘继续运行，或直接退出。")
+                        .font(type_::LABEL)
+                        .color(t.text_secondary),
+                )
+                .child(
+                    row()
+                        .gap(8.0)
+                        .child(
+                            Button::new("最小化到托盘")
+                                .on_press(|s: &mut State| {
+                                    s.confirm_close = false;
+                                    s.set_close_mode(0);
+                                })
+                                .build(k),
+                        )
+                        .child(
+                            Button::new("直接退出")
+                                .on_press(|_s: &mut State| std::process::exit(0))
+                                .build(k),
+                        )
+                        .child(
+                            Button::new("取消")
+                                .on_press(|s: &mut State| s.confirm_close = false)
+                                .build(k),
+                        ),
+                )
+                .child(
+                    text("提示：可在「设置」里固定关闭行为")
+                        .font(type_::LABEL)
+                        .color(t.text_secondary),
+                ),
+        )
 }
 
 fn field<'a>(
