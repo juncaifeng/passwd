@@ -2776,6 +2776,7 @@ version = "0.1.3"
 dependencies = [
  "dirs",
  "passwd-core",
+ "reqwest",
  "rune",
  "rune-kit",
  "serde_json",

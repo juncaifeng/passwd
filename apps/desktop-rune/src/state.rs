@@ -1664,6 +1664,32 @@ mod tests {
     }
 
     #[test]
+    fn reorder_categories_persists_sort_order() {
+        let dir = std::env::temp_dir().join(format!(
+            "passwd-rune-test-{}-{}",
+            std::process::id(),
+            now_ms()
+        ));
+        std::fs::create_dir_all(&dir).expect("tmp dir");
+        let path = dir.join("vault.db");
+        let created = passwd_core::vault::create_vault(&path, "test-password").expect("vault");
+        let v = created.vault;
+        let a = v.create_category("A", None, None, false).expect("A");
+        let b = v.create_category("B", None, None, false).expect("B");
+        v.reorder_categories(&[b.id.clone(), a.id.clone()])
+            .expect("reorder");
+        let names: Vec<String> = v
+            .list_categories()
+            .expect("list")
+            .into_iter()
+            .filter(|c| !c.is_system)
+            .map(|c| c.name)
+            .collect();
+        assert_eq!(names, ["B", "A"]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn category_drag_reorders_only_siblings() {
         let mut cats = vec![
             cat("login", None, true),
