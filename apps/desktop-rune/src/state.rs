@@ -1599,6 +1599,10 @@ pub fn apply_msg(s: &mut State, msg: Msg) -> bool {
             }
             s.load_cached_favicons();
             s.request_missing_favicons();
+            // 解锁瞬间就停在 TOTP 页时，补一次加载（导航回调可能早于解锁完成）。
+            if s.page == Page::Totp {
+                s.load_totp();
+            }
             if let Some(sel) = s.selected.clone() {
                 if !s.items.iter().any(|i| i.id == sel) {
                     s.selected = None;
