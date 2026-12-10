@@ -106,7 +106,7 @@ pub fn write_registry(json_path: &Path, chrome: bool, edge: bool) -> Result<(), 
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
     let value = json_path.to_string_lossy().to_string();
 
-    for (enabled, browser) in [(chrome, "Google\Chrome"), (edge, "Microsoft\Edge")] {
+    for (enabled, browser) in [(chrome, "Google\\Chrome"), (edge, "Microsoft\\Edge")] {
         let path = reg_path(browser);
         if enabled {
             let (key, _) = hkcu
@@ -151,7 +151,7 @@ pub fn unregister(data_dir: &Path) -> Result<(), String> {
         use winreg::enums::HKEY_CURRENT_USER;
         use winreg::RegKey;
         let hkcu = RegKey::predef(HKEY_CURRENT_USER);
-        for browser in ["Google\Chrome", "Microsoft\Edge"] {
+        for browser in ["Google\\Chrome", "Microsoft\\Edge"] {
             let _ = hkcu.delete_subkey_all(reg_path(browser));
         }
     }
