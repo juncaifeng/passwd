@@ -422,10 +422,10 @@ jobs:
       - name: Assert menu, editor and ask overlay rendered
         shell: bash
         run: |
-          grep -q '查看详情' tree-menu.json
-          grep -q '编辑条目' tree-edit.json
-          grep -q '关闭 Passwd' tree-ask.json
-          echo "menu / editor / ask overlay present in element trees"
+          grep -q 'item-menu-menu' tree-menu.json
+          grep -q 'editor-pane' tree-edit.json
+          grep -q 'ask-overlay' tree-ask.json
+          echo "menu / editor / ask overlay keys present in element trees"
 
       - name: Drag reorder and restart snapshot
         env:

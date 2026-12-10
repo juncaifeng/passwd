@@ -528,6 +528,7 @@ pub fn editor_pane(s: &State, t: Theme, k: &Kit) -> El {
     let defs = s.type_defs(&edit.type_id);
 
     let mut form = col()
+        .key("editor-pane")
         .w_full()
         .h_full()
         .padding(24.0)
@@ -667,6 +668,7 @@ pub fn editor_pane(s: &State, t: Theme, k: &Kit) -> El {
 pub fn confirm_close_view(s: &State, t: Theme, k: &Kit) -> El {
     let _ = s;
     col()
+        .key("ask-overlay")
         .w_full()
         .h_full()
         .center()

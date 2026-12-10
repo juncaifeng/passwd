@@ -40,6 +40,10 @@ gh run watch
 - `check-linux` / `check-windows`：`cargo check --locked`；Windows 上额外跑 `cargo test --locked`
 - `build-linux` / `build-windows`：真实链接
 - `smoke-linux` / `smoke-windows`：headless 截图（主界面 + totp/audit/settings/types/restore/editor）
+- `interactions-windows`：用 Rune `--script` 在虚拟时钟里注入真实输入——
+  拖拽自定义分类（重启后断言顺序）、右键菜单（查看/编辑/删除，元素树断言编辑器打开）、
+  `close_request` 触发 ask 确认层（元素树断言），以及 `devtool fetch-favicon github.com`
+  真实联网抓取并渲染站点图标
 - `package-windows`：release 构建 + NSIS 安装包，发布到 `dev-rune` Release
 
 单元测试覆盖：
@@ -64,12 +68,13 @@ gh run watch
 | `PASSWD_SNAP_PAGE=<page>` | 逐页截图：`totp`/`audit`/`settings`/`types`/`restore`/`editor` |
 | `PASSWD_HEADLESS=1` | 走 `rune::run`，不建托盘 |
 
-`src/bin/devtool.rs` 是 CI 造数据工具：`init`、`add`（支持备注）、`add-typed`（写 `type_id` + `custom_fields`）。
+`src/bin/devtool.rs` 是 CI 工具：`init`、`add`（用户名/备注/网址）、`add-typed`（写 `type_id` + `custom_fields`）、
+`seed-favicon` / `fetch-favicon`（缓存或联网抓取图标）、`set-close`（关闭行为）、
+`write-interaction`（生成 drag/menu/edit/delete/ask 脚本）、`order` / `titles`（断言分类顺序与条目列表）。
 
 ## 已知限制
 
 - favicon 只识别站点的 `<link rel=icon>` 与 `/favicon.ico`；SVG/AVIF 图标不解码，回落首字母。
 - 拖拽排序只在同级分类之间换位，不支持拖入/拖出父级（改父级请在分类编辑里改）。
-- 托盘、关闭行为、Native Messaging 注册表写入、`--native-messaging` 的运行时行为，
-  以及点击/右键/拖拽的真实手感，需要真实 Windows 桌面手动验证（CI 无桌面环境，
-  只验证编译/链接/渲染/打包与纯逻辑单测）。
+- 点击/右键/拖拽/关闭请求已由 `interactions-windows` 的 `--script` 在 headless 里驱动验证；
+  但托盘、关闭行为写注册表、Native Messaging、窗口管理器相关行为仍需要真实 Windows 桌面确认。

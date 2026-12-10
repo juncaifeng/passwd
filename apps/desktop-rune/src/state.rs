@@ -855,11 +855,7 @@ impl State {
         }
     }
 
-    /// 选中右键菜单的条目后收起菜单。
-    pub fn close_menu(&mut self) {
-        self.menu_item = None;
-        self.menu_point = None;
-    }
+    // close_menu 已在上方（菜单相关方法）定义。
 
     /// 某个类型的字段定义（None 视为 login）。
     pub fn type_defs(&self, type_id: &Option<String>) -> Vec<FieldDef> {
