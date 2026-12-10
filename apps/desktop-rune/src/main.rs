@@ -36,7 +36,7 @@ use passwd_core::vault::{LockedVault, Vault};
 use rune::tok::{self, type_, Theme};
 use rune::{
     App, AppSpec, CloseResponse, Cx, El, ScrollSpec, TextEdit, Tray, TrayEvent, TrayIcon,
-    TrayItem, TraySpec, Tx, col, row, text,
+    TrayItem, TraySpec, Tx, col, el, row, text,
 };
 use rune_kit::{Button, Kit, TextInput, root};
 
