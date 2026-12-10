@@ -33,12 +33,12 @@ use std::time::Duration;
 use passwd_core::native_messaging::{self, NmState};
 use passwd_core::storage::item_repo::ItemSummary;
 use passwd_core::vault::{LockedVault, Vault};
-use rune::tok::{self, radius, type_};
+use rune::tok::{self, type_, Theme};
 use rune::{
     App, AppSpec, CloseResponse, Cx, El, ScrollSpec, TextEdit, Tray, TrayEvent, TrayIcon,
     TrayItem, TraySpec, Tx, col, row, text,
 };
-use rune_kit::{Button, Field, Kit, TextInput, root};
+use rune_kit::{Button, Kit, TextInput, root};
 
 /// 等价于 rune_core::Waker：后台线程把数据放好后调用它唤醒 UI。
 type Waker = Arc<dyn Fn() + Send + Sync>;
@@ -352,83 +352,188 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
     let t = tok::theme(dark);
     let k = Kit::neutral(dark);
 
-    let path_line = s.vault_path.display().to_string();
-    let path_field = Field::new()
-        .label("vault 路径")
-        .control(text(path_line.as_str()).color(t.text))
-        .build(&k);
+    if !s.unlocked {
+        return root(unlock_screen(s, t, &k), Vec::<El>::new());
+    }
 
-    let mut body = col()
+    // ===== 左侧边栏（200pt，原生桌面比例）=====
+    let mut side = col()
+        .w(200.0)
+        .h_full()
+        .padding(12.0)
+        .gap(4.0)
+        .fill(t.card)
+        .child(
+            row()
+                .h(40.0)
+                .gap(8.0)
+                .center_y()
+                .child(el().size(22.0, 22.0).radius(6.0).fill(tok::accent(0, dark)))
+                .child(text("Passwd").font(type_::BODY).color(t.text)),
+        )
+        .child(text("分类").font(type_::LABEL).color(t.text_secondary));
+    for label in ["全部条目", "登录", "API Token", "安全笔记"] {
+        side = side.child(side_row(label, label == "全部条目", t));
+    }
+    side = side
+        .child(el().w_full().h(1.0).fill(t.control_off))
+        .child(
+            row()
+                .gap(8.0)
+                .child(Button::new("锁定").on_press(|s: &mut State| s.lock()).build(&k))
+                .child(Button::new("重读").on_press(|s: &mut State| s.refresh()).build(&k)),
+        );
+
+    // ===== 主区：顶部栏 + 列表 + 底部 NM 注册 =====
+    let toolbar = row()
+        .h(52.0)
+        .px(16.0)
+        .gap(12.0)
+        .center_y()
+        .fill(t.card)
+        .child(text("全部条目").font(type_::BODY).color(t.text).grow(1.0))
+        .child(text(s.status.as_str()).font(type_::LABEL).color(t.text_secondary));
+
+    let mut list = col().key("items").gap(6.0).padding(16.0);
+    if s.items.is_empty() {
+        list = list.child(
+            col()
+                .w_full()
+                .padding(40.0)
+                .center()
+                .gap(8.0)
+                .child(text("暂无条目").font(type_::BODY).color(t.text_secondary))
+                .child(
+                    text("用 devtool 或后续编辑器添加")
+                        .font(type_::LABEL)
+                        .color(t.text_secondary),
+                ),
+        );
+    }
+    for item in &s.items {
+        let sub = item
+            .username
+            .clone()
+            .or_else(|| item.url.clone())
+            .unwrap_or_else(|| "—".to_string());
+        list = list.child(
+            row()
+                .key(format!("item-{}", item.id))
+                .h(56.0)
+                .px(12.0)
+                .gap(12.0)
+                .center_y()
+                .radius(8.0)
+                .fill(t.card)
+                // 分类色块占位（后续换成 favicon）
+                .child(el().size(34.0, 34.0).radius(9.0).fill(tok::accent(0, dark)))
+                .child(
+                    col()
+                        .grow(1.0)
+                        .gap(2.0)
+                        .child(text(item.title.as_str()).font(type_::BODY).color(t.text))
+                        .child(text(sub.as_str()).font(type_::LABEL).color(t.text_secondary)),
+                )
+                .child(
+                    text(item.category_id.as_deref().unwrap_or("login"))
+                        .font(type_::LABEL)
+                        .color(t.text_secondary),
+                ),
+        );
+    }
+
+    let nm = row()
+        .padding(10.0)
+        .gap(8.0)
+        .center_y()
+        .fill(t.card)
+        .child(
+            TextInput::new(&s.ext_id_edit)
+                .placeholder("扩展 ID（多个用逗号分隔）")
+                .on_edit(|s: &mut State| &mut s.ext_id_edit)
+                .build(&k),
+        )
+        .child(
+            Button::new("注册 NM Host")
+                .on_press(|s: &mut State| s.register_nm_host())
+                .build(&k),
+        )
+        .child(
+            text(s.nm_status.as_str())
+                .font(type_::LABEL)
+                .color(t.text_secondary),
+        );
+
+    let content = col()
         .w_full()
         .h_full()
-        .padding(24.0)
-        .gap(12.0)
+        .child(toolbar)
+        .child(list.scroll(ScrollSpec::default()).shrink().min_h(0.0))
+        .child(nm);
+
+    // 侧边栏与主区之间的 hairline 分割。
+    row()
+        .w_full()
+        .h_full()
         .fill(t.bg)
-        .child(text("Passwd · Rune 脚手架").font(type_::TITLE).color(t.text))
-        .child(text(s.status.as_str()).color(t.text))
-        .child(path_field);
+        .child(side)
+        .child(el().w(1.0).h_full().fill(t.control_off))
+        .child(content)
+}
 
-    if s.unlocked {
-        let refresh = Button::new(if s.busy { "读取中…" } else { "重新读取" })
-            .on_press(|s: &mut State| s.refresh())
-            .build(&k);
-        let lock = Button::new("锁定")
-            .on_press(|s: &mut State| s.lock())
-            .build(&k);
-
-        let mut list = col().key("items").gap(4.0);
-        for item in &s.items {
-            let sub = item.username.clone().unwrap_or_else(|| "—".to_string());
-            list = list.child(
-                row()
-                    .key(format!("item-{}", item.id))
-                    .h(40.0)
-                    .px(12.0)
-                    .gap(12.0)
-                    .center_y()
-                    .radius(radius::SM)
-                    .fill(t.card)
-                    .child(text(item.title.as_str()).font(type_::BODY).color(t.text).grow(1.0))
-                    .child(text(sub.as_str()).font(type_::LABEL).color(t.text_secondary)),
-            );
-        }
-
-        body = body
-            .child(row().gap(8.0).child(refresh).child(lock))
-            // 条目多时滚动；shrink + min_h(0) 让它在外层 flex 列里正确收缩。
-            .child(list.scroll(ScrollSpec::default()).shrink().min_h(0.0));
-    } else {
-        let input = TextInput::new(&s.password_edit)
-            .secure()
-            .placeholder("主密码")
-            .on_edit(|s: &mut State| &mut s.password_edit)
-            .on_submit(|s: &mut State, _tx: &mut Tx| s.submit_password())
-            .build(&k);
-        let unlock = Button::new(if s.busy { "解锁中…" } else { "解锁" })
-            .on_press(|s: &mut State| s.submit_password())
-            .build(&k);
-
-        body = body.child(input).child(unlock);
+/// 登录页：居中卡片（参考 desktop-unlock 设计稿）。
+fn unlock_screen(s: &State, t: Theme, k: &Kit) -> El {
+    let mut card = col()
+        .w(380.0)
+        .padding(32.0)
+        .gap(14.0)
+        .radius(12.0)
+        .fill(t.card)
+        .child(
+            col()
+                .center()
+                .gap(8.0)
+                .child(el().size(52.0, 52.0).radius(13.0).fill(tok::accent(0, false)))
+                .child(text("Passwd").font(type_::TITLE).color(t.text))
+                .child(
+                    text("本地优先的密码管理器")
+                        .font(type_::LABEL)
+                        .color(t.text_secondary),
+                ),
+        )
+        .child(
+            TextInput::new(&s.password_edit)
+                .secure()
+                .placeholder("主密码")
+                .on_edit(|s: &mut State| &mut s.password_edit)
+                .on_submit(|s: &mut State, _tx: &mut Tx| s.submit_password())
+                .build(k),
+        )
+        .child(
+            Button::new(if s.busy { "解锁中…" } else { "解锁" })
+                .on_press(|s: &mut State| s.submit_password())
+                .build(k),
+        );
+    if !s.status.is_empty() {
+        card = card.child(
+            text(s.status.as_str())
+                .font(type_::LABEL)
+                .color(t.text_secondary),
+        );
     }
+    col().w_full().h_full().center().fill(t.bg).child(card)
+}
 
-    // Native Messaging host 注册（浏览器扩展连桌面端用）。
-    let ext_input = TextInput::new(&s.ext_id_edit)
-        .placeholder("扩展 ID（多个用逗号分隔）")
-        .on_edit(|s: &mut State| &mut s.ext_id_edit)
-        .build(&k);
-    let register = Button::new("注册 NM Host")
-        .on_press(|s: &mut State| s.register_nm_host())
-        .build(&k);
-    body = body
-        .child(Field::new().label("浏览器扩展").control(ext_input).build(&k))
-        .child(register);
-    if !s.nm_status.is_empty() {
-        body = body.child(text(s.nm_status.as_str()).color(t.text_secondary));
-    }
-
-    // rune-kit 的浮层（Dialog/Menu/Select/Toast…）要挂在 root 上才不会被裁剪；
-    // 现在没有浮层，传空列表。
-    root(body, Vec::<El>::new())
+/// 侧边栏的一行（原生列表项：30pt 高、6pt 圆角）。
+fn side_row(label: &str, active: bool, t: Theme) -> El {
+    row()
+        .h(30.0)
+        .px(8.0)
+        .gap(8.0)
+        .center_y()
+        .radius(6.0)
+        .fill(if active { t.control_off } else { t.card })
+        .child(text(label).font(type_::LABEL).color(t.text))
 }
 
 /// 托盘图标：16×16 纯色方块（paswd 的品牌蓝 #3b82f6）。
