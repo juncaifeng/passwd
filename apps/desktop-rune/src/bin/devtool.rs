@@ -3,6 +3,7 @@
 //! 用法：
 //!   devtool init <主密码>                   创建 vault 并打印恢复助记词
 //!   devtool add  <主密码> <标题> [用户名] [备注] [网址]   解锁并新增一条登录条目
+//!   devtool seed-favicon <host> <png>      把图标写进 vault 同级的 favicons 缓存
 //!
 //! vault 路径解析与主程序一致（`PASSWD_DATA_DIR` → 系统数据目录 → `.data`）。
 
@@ -87,6 +88,28 @@ fn main() {
                 Ok(id) => println!("added: {id}"),
                 Err(e) => fail("新增失败", e),
             }
+        }
+        Some("seed-favicon") => {
+            let (Some(host), Some(file)) = (args.get(2), args.get(3)) else {
+                eprintln!("用法: devtool seed-favicon <host> <png路径>");
+                std::process::exit(2);
+            };
+            let bytes = match std::fs::read(file) {
+                Ok(bytes) => bytes,
+                Err(e) => fail("读取图标失败", e),
+            };
+            let dir = path
+                .parent()
+                .unwrap_or_else(|| std::path::Path::new("."))
+                .join("favicons");
+            if let Err(e) = std::fs::create_dir_all(&dir) {
+                fail("创建 favicon 缓存目录失败", e);
+            }
+            let target = dir.join(format!("{host}.bin"));
+            if let Err(e) = std::fs::write(&target, &bytes) {
+                fail("写入 favicon 缓存失败", e);
+            }
+            println!("seeded: {} ({} bytes)", target.display(), bytes.len());
         }
         Some("add-typed") => {
             let (Some(password), Some(title), Some(type_id)) =

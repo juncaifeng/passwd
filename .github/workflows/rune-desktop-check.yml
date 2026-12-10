@@ -247,8 +247,7 @@ jobs:
           cargo run --locked --bin devtool -- add smoke-pass "Markdown Demo" demo "# Markdown 笔记\n\n- 列表项一\n- **粗体文本**\n- [示例链接](https://example.com)"
           cargo run --locked --bin devtool -- add-typed smoke-pass "OpenAI API" api_token "provider=OpenAI;api_key=sk-demo-123456;base_url=https://api.openai.com/v1;default_model=gpt-4o"
           # 真实 favicon：把 32x32 测试图标放进缓存，截图应显示绿色 F 而不是首字母色块。
-          mkdir -p "$PASSWD_DATA_DIR/favicons"
-          cp assets/favicon-demo.png "$PASSWD_DATA_DIR/favicons/github.com.bin"
+          cargo run --locked --bin devtool -- seed-favicon github.com assets/favicon-demo.png
 
       - name: Headless snapshot (unlocked + all pages)
         shell: bash
@@ -318,8 +317,7 @@ jobs:
           cargo run --locked --bin devtool -- add smoke-pass "Markdown Demo" demo "# Markdown 笔记\n\n- 列表项一\n- **粗体文本**\n- [示例链接](https://example.com)"
           cargo run --locked --bin devtool -- add-typed smoke-pass "OpenAI API" api_token "provider=OpenAI;api_key=sk-demo-123456;base_url=https://api.openai.com/v1;default_model=gpt-4o"
           # 真实 favicon：把 32x32 测试图标放进缓存，截图应显示绿色 F 而不是首字母色块。
-          mkdir -p "$PASSWD_DATA_DIR/favicons"
-          cp assets/favicon-demo.png "$PASSWD_DATA_DIR/favicons/github.com.bin"
+          cargo run --locked --bin devtool -- seed-favicon github.com assets/favicon-demo.png
 
       - name: Headless snapshot (unlocked + all pages)
         shell: bash
