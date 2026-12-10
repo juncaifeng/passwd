@@ -517,6 +517,17 @@ impl State {
             if want_editor {
                 s.edit_selected();
             }
+            // CI：打开指定类型的字段编辑器（类型/必填/显示控件）。
+            if let Ok(tid) = std::env::var("PASSWD_TYPE_EDIT") {
+                let ct = s
+                    .types
+                    .iter()
+                    .find(|c| c.custom_type.id == tid)
+                    .map(|c| c.custom_type.clone());
+                if let Some(ct) = ct {
+                    s.start_type_edit(Some(ct));
+                }
+            }
         }
         s
     }
