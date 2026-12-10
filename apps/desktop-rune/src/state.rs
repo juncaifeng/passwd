@@ -183,10 +183,16 @@ impl EditorState {
             notes: Self::opt(&self.notes),
             totp_secret,
             custom_fields,
-            category_id: self
-                .category_id
-                .clone()
-                .or_else(|| Some(if is_login { "login" } else { "custom" }.to_string())),
+            category_id: self.category_id.clone().or_else(|| {
+                Some(
+                    match self.type_id.as_deref() {
+                        None | Some("login") => "login",
+                        Some("api_token") => "api_token",
+                        Some(_) => "custom",
+                    }
+                    .to_string(),
+                )
+            }),
             type_id: self.type_id.clone(),
             folder_id: None,
             tags: if tags.is_empty() { None } else { Some(tags) },
@@ -1417,4 +1423,107 @@ pub fn apply_msg(s: &mut State, msg: Msg) -> bool {
         Msg::Synced(text) | Msg::Restored(text) => s.status = text,
     }
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn fd(key: &str, label: &str, ty: &str, display: &str) -> FieldDef {
+        FieldDef {
+            key: key.to_string(),
+            label: label.to_string(),
+            field_type: ty.to_string(),
+            required: false,
+            placeholder: None,
+            default_value: None,
+            options: None,
+            ref_type_id: None,
+            display: display.to_string(),
+        }
+    }
+
+    #[test]
+    fn login_editor_writes_fixed_columns() {
+        let mut e = EditorState::new();
+        e.title = TextEdit::new("GitHub");
+        e.username = TextEdit::new("octocat");
+        e.password = TextEdit::new("s3cret");
+        e.url = TextEdit::new("https://github.com");
+        e.tags = TextEdit::new("dev, ci");
+        let item = e.to_item(&[]);
+        assert_eq!(item.title, "GitHub");
+        assert_eq!(item.username.as_deref(), Some("octocat"));
+        assert_eq!(item.password.as_deref(), Some("s3cret"));
+        assert_eq!(item.url.as_deref(), Some("https://github.com"));
+        assert_eq!(item.category_id.as_deref(), Some("login"));
+        assert_eq!(item.tags, Some(vec!["dev".to_string(), "ci".to_string()]));
+        assert!(item.type_id.is_none());
+        assert!(item.custom_fields.is_none());
+    }
+
+    #[test]
+    fn typed_editor_writes_type_id_and_custom_fields() {
+        let defs = vec![
+            fd("provider", "服务商", "TEXT", "plain"),
+            fd("api_key", "API Key", "SECRET", "protected"),
+            fd("base_url", "Base URL", "URL", "plain"),
+        ];
+        let mut e = EditorState::new();
+        e.title = TextEdit::new("OpenAI API");
+        e.type_id = Some("api_token".to_string());
+        e.custom = vec![
+            ("provider".to_string(), TextEdit::new("OpenAI")),
+            ("api_key".to_string(), TextEdit::new("sk-demo")),
+            (
+                "base_url".to_string(),
+                TextEdit::new("https://api.openai.com/v1"),
+            ),
+            ("organization".to_string(), TextEdit::new("")),
+        ];
+        let item = e.to_item(&defs);
+        assert_eq!(item.type_id.as_deref(), Some("api_token"));
+        assert_eq!(item.category_id.as_deref(), Some("api_token"));
+        let cf = item.custom_fields.expect("custom_fields");
+        assert_eq!(cf.get("provider").and_then(|v| v.as_str()), Some("OpenAI"));
+        assert_eq!(cf.get("api_key").and_then(|v| v.as_str()), Some("sk-demo"));
+        // 空值不写入 custom_fields
+        assert!(cf.get("organization").is_none());
+        // api_key 双写固定列，旧读取路径仍可用
+        assert_eq!(item.password.as_deref(), Some("sk-demo"));
+        assert!(item.username.is_none());
+        assert!(item.url.is_none());
+    }
+
+    #[test]
+    fn from_item_prefills_dynamic_fields() {
+        let defs = vec![
+            fd("api_key", "API Key", "SECRET", "protected"),
+            fd("provider", "服务商", "TEXT", "plain"),
+        ];
+        let item = Item {
+            id: "x".into(),
+            title: "OpenAI API".into(),
+            url: None,
+            username: None,
+            password: Some("sk-fallback".into()),
+            notes: None,
+            totp_secret: None,
+            custom_fields: Some(serde_json::json!({ "provider": "OpenAI" })),
+            category_id: Some("api_token".into()),
+            type_id: Some("api_token".into()),
+            folder_id: None,
+            tags: None,
+            icon: None,
+            favorite: false,
+            created_at: 0,
+            updated_at: 0,
+        };
+        let e = EditorState::from_item(&item, &defs);
+        assert_eq!(e.type_id.as_deref(), Some("api_token"));
+        assert_eq!(e.custom.len(), 2);
+        // custom_fields 缺失时回落到固定列（api_key <- password）
+        assert_eq!(e.custom[0].1.text, "sk-fallback");
+        assert_eq!(e.custom[1].1.text, "OpenAI");
+    }
 }

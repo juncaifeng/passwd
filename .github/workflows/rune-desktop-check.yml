@@ -132,6 +132,9 @@ jobs:
       - name: cargo check (locked)
         run: cargo check --locked
 
+      - name: cargo test (locked)
+        run: cargo test --locked
+
   build-linux:
     needs: lock-refresh
     runs-on: ubuntu-latest
