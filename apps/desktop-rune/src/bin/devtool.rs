@@ -52,7 +52,7 @@ fn main() {
                 std::process::exit(2);
             };
             let username = args.get(4).cloned();
-            let notes = args.get(5).cloned();
+            let notes = args.get(5).map(|s| s.replace("\\n", "\n"));
             let locked = match LockedVault::open(&path) {
                 Ok(locked) => locked,
                 Err(e) => fail("打开失败", e),

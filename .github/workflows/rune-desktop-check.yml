@@ -241,11 +241,7 @@ jobs:
           cargo run --locked --bin devtool -- init smoke-pass
           cargo run --locked --bin devtool -- add smoke-pass "GitHub" "user@example.com"
           cargo run --locked --bin devtool -- add smoke-pass "Gitee" "dev@example.com"
-          cargo run --locked --bin devtool -- add smoke-pass "Markdown Demo" demo "# Markdown 笔记
-
-- 列表项一
-- **粗体文本**
-- [示例链接](https://example.com)"
+          cargo run --locked --bin devtool -- add smoke-pass "Markdown Demo" demo "# Markdown 笔记\n\n- 列表项一\n- **粗体文本**\n- [示例链接](https://example.com)"
 
       - name: Headless snapshot (unlocked + all pages)
         shell: bash
@@ -306,11 +302,7 @@ jobs:
           cargo run --locked --bin devtool -- init smoke-pass
           cargo run --locked --bin devtool -- add smoke-pass "GitHub" "user@example.com"
           cargo run --locked --bin devtool -- add smoke-pass "Gitee" "dev@example.com"
-          cargo run --locked --bin devtool -- add smoke-pass "Markdown Demo" demo "# Markdown 笔记
-
-- 列表项一
-- **粗体文本**
-- [示例链接](https://example.com)"
+          cargo run --locked --bin devtool -- add smoke-pass "Markdown Demo" demo "# Markdown 笔记\n\n- 列表项一\n- **粗体文本**\n- [示例链接](https://example.com)"
 
       - name: Headless snapshot (unlocked + all pages)
         shell: bash
