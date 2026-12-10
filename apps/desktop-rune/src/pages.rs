@@ -106,7 +106,13 @@ fn nav_row(label: &str, active: bool, page: Page, t: Theme) -> El {
         .center_y()
         .radius(6.0)
         .fill(if active { t.control_off } else { t.card })
-        .on_press(move |s: &mut State| s.page = page)
+        .on_press(move |s: &mut State| {
+            s.page = page;
+            // TOTP 页进入即加载列表并生成验证码，不用先点「刷新」。
+            if page == Page::Totp {
+                s.load_totp();
+            }
+        })
         .child(text(label).font(type_::LABEL).color(t.text))
 }
 
