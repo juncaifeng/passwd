@@ -381,6 +381,8 @@ pub struct State {
     pub diagnostics: String,
     // 关闭确认层
     pub confirm_close: bool,
+    // 重置确认
+    pub confirm_reset: bool,
     // 新分类名
     pub new_category_edit: TextEdit,
     // 自定义类型编辑器
@@ -446,6 +448,7 @@ impl State {
             totp_uri: TextEdit::new(""),
             diagnostics: String::new(),
             confirm_close: false,
+            confirm_reset: false,
             new_category_edit: TextEdit::new(""),
             type_edit: None,
             favicons: HashMap::new(),
@@ -1151,7 +1154,13 @@ impl State {
         });
     }
 
+    /// 危险操作的第一步：先要一次确认。
+    pub fn request_reset(&mut self) {
+        self.confirm_reset = true;
+    }
+
     pub fn reset_vault(&mut self) {
+        self.confirm_reset = false;
         if let Ok(mut slot) = self.vault.lock() {
             *slot = None;
         }
@@ -1589,6 +1598,11 @@ pub fn apply_msg(s: &mut State, msg: Msg) -> bool {
                     s.types = v.list_custom_types_with_counts().unwrap_or_default();
                 }
             }
+            if let Some(f) = s.category_filter.clone() {
+                if !s.categories.iter().any(|c| c.id == f) {
+                    s.category_filter = None;
+                }
+            }
             s.load_cached_favicons();
             s.request_missing_favicons();
             // 解锁瞬间就停在 TOTP 页时，补一次加载（导航回调可能早于解锁完成）。
@@ -1599,6 +1613,16 @@ pub fn apply_msg(s: &mut State, msg: Msg) -> bool {
                 if !s.items.iter().any(|i| i.id == sel) {
                     s.selected = None;
                     s.detail = None;
+                }
+            }
+            // 保存/刷新后详情要跟着更新，避免列表已是新标题、详情还是旧的。
+            if let Some(id) = s.selected.clone() {
+                if let Ok(guard) = s.vault.lock() {
+                    if let Some(v) = guard.as_ref() {
+                        if let Ok(Some(item)) = v.get_item(&id) {
+                            s.detail = Some(item);
+                        }
+                    }
                 }
             }
         }

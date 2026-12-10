@@ -311,12 +311,34 @@ pub fn settings_page(s: &State, t: Theme, k: &Kit) -> El {
                 )
                 .child(line(s.nm_status.as_str(), t)),
         )
-        .child(line("危险操作", t))
-        .child(
+        .child(line("危险操作", t));
+    if s.confirm_reset {
+        body = body
+            .child(line("确认删除本地密码库？此操作不可恢复。", t))
+            .child(
+                row()
+                    .gap(8.0)
+                    .child(
+                        Button::new("确认删除")
+                            .on_press(|s: &mut State| s.reset_vault())
+                            .build(k)
+                            .key("reset-confirm"),
+                    )
+                    .child(
+                        Button::new("取消")
+                            .on_press(|s: &mut State| s.confirm_reset = false)
+                            .build(k)
+                            .key("reset-cancel"),
+                    ),
+            );
+    } else {
+        body = body.child(
             Button::new("重置密码库（删除本地数据）")
-                .on_press(|s: &mut State| s.reset_vault())
-                .build(k),
+                .on_press(|s: &mut State| s.request_reset())
+                .build(k)
+                .key("reset-request"),
         );
+    }
     page_frame(s, body.scroll(ScrollSpec::default()), t, k)
 }
 

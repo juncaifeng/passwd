@@ -57,7 +57,7 @@ pub fn sidebar(s: &State, t: Theme, k: &Kit) -> El {
                         Some(id.clone())
                     }
                 });
-            // 系统分类不可重排；自定义分类可拖拽上下换位。
+            // 系统分类不可重排/删除；自定义分类可拖拽换位、可删除。
             if !cat.is_system {
                 row_el = row_el.on_drag(move |s: &mut State, d: &mut rune::Drag, _tx: &mut Tx| {
                     match d.phase {
@@ -67,9 +67,19 @@ pub fn sidebar(s: &State, t: Theme, k: &Kit) -> El {
                     }
                 });
             }
-            side = side.child(
-                row_el.child(text(cat.name.as_str()).font(type_::LABEL).color(t.text)),
+            let mut row_el = row_el.child(
+                text(cat.name.as_str()).font(type_::LABEL).color(t.text).grow(1.0),
             );
+            if !cat.is_system {
+                let del_id = cat.id.clone();
+                row_el = row_el.child(
+                    Button::new("×")
+                        .on_press(move |s: &mut State| s.delete_category(del_id.clone()))
+                        .build(k)
+                        .key(format!("cat-del-{}", cat.id)),
+                );
+            }
+            side = side.child(row_el);
         }
         side = side.child(
             row()
