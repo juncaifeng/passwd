@@ -55,6 +55,7 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
     let mut layer = Vec::<El>::new();
     if let (Some(id), Some(point)) = (s.menu_item.clone(), s.menu_point) {
         let detail_id = id.clone();
+        let edit_id = id.clone();
         let delete_id = id.clone();
         let _ = context_menu("item-menu", el(), Some(point))
             .item(
@@ -63,7 +64,7 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
             )
             .item(
                 MenuItem::new("编辑")
-                    .on_select(move |s: &mut State| s.select(detail_id.clone())),
+                    .on_select(move |s: &mut State| s.select(edit_id.clone())),
             )
             .separator()
             .item(
