@@ -123,6 +123,7 @@ impl State {
                     state.unlocked = true;
                 }
                 Msg::Failed(reason) => state.status = reason,
+                Msg::Nm(text) => state.nm_status = text,
             }
         }
 
