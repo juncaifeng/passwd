@@ -1,0 +1,452 @@
+//! 页面：初始化、解锁、列表/详情、条目编辑器。
+use rune::tok::{self, type_, Theme};
+use rune::{ScrollSpec, Tx, col, el, row, text};
+use rune_kit::{Button, Field, Kit, TextInput};
+
+use crate::state::{Page, State};
+
+pub fn sidebar(s: &State, t: Theme, k: &Kit) -> El {
+    let dark = s.page != Page::List;
+    let _ = dark;
+    let mut side = col()
+        .w(200.0)
+        .h_full()
+        .padding(12.0)
+        .gap(4.0)
+        .fill(t.card)
+        .child(
+            row()
+                .h(40.0)
+                .gap(8.0)
+                .center_y()
+                .child(el().size(22.0, 22.0).radius(6.0).fill(tok::accent(0, false)))
+                .child(text("Passwd").font(type_::BODY).color(t.text)),
+        )
+        .child(text("导航").font(type_::LABEL).color(t.text_secondary));
+    for (label, page) in [
+        ("全部条目", Page::List),
+        ("TOTP", Page::Totp),
+        ("安全审计", Page::Audit),
+        ("设置", Page::Settings),
+        ("自定义类型", Page::Types),
+        ("从云端恢复", Page::Restore),
+    ] {
+        side = side.child(nav_row(label, s.page == page, page, t));
+    }
+    side = side.child(el().w_full().h(1.0).fill(t.control_off));
+    if !s.tags.is_empty() {
+        side = side.child(text("标签").font(type_::LABEL).color(t.text_secondary));
+        for tag in s.tags.iter().take(6) {
+            let active = s.tag_filter.as_deref() == Some(tag.as_str());
+            side = side.child(tag_row(tag, active, t));
+        }
+    }
+    side.child(
+        row()
+            .gap(8.0)
+            .child(Button::new("锁定").on_press(|s: &mut State| s.lock()).build(k)),
+    )
+}
+
+fn nav_row(label: &str, active: bool, page: Page, t: Theme) -> El {
+    row()
+        .h(30.0)
+        .px(8.0)
+        .gap(8.0)
+        .center_y()
+        .radius(6.0)
+        .fill(if active { t.control_off } else { t.card })
+        .on_press(move |s: &mut State| s.page = page)
+        .child(text(label).font(type_::LABEL).color(t.text))
+}
+
+fn tag_row(tag: &str, active: bool, t: Theme) -> El {
+    let tag_owned = tag.to_string();
+    row()
+        .h(26.0)
+        .px(8.0)
+        .center_y()
+        .radius(6.0)
+        .fill(if active { t.control_off } else { t.card })
+        .on_press(move |s: &mut State| {
+            s.tag_filter = if s.tag_filter.as_deref() == Some(tag_owned.as_str()) {
+                None
+            } else {
+                Some(tag_owned.clone())
+            }
+        })
+        .child(text(tag).font(type_::LABEL).color(t.text_secondary))
+}
+
+pub fn page_frame(s: &State, content: El, t: Theme, k: &Kit) -> El {
+    row()
+        .w_full()
+        .h_full()
+        .fill(t.bg)
+        .child(sidebar(s, t, k))
+        .child(el().w(1.0).h_full().fill(t.control_off))
+        .child(content)
+}
+
+/// 初始化：创建密码库（主密码 + 确认），成功后展示助记词。
+pub fn setup_page(s: &State, t: Theme, k: &Kit) -> El {
+    let mut card = col()
+        .w(420.0)
+        .padding(32.0)
+        .gap(14.0)
+        .radius(12.0)
+        .fill(t.card)
+        .child(
+            col()
+                .center()
+                .gap(8.0)
+                .child(el().size(52.0, 52.0).radius(13.0).fill(tok::accent(0, false)))
+                .child(text("创建 Passwd 密码库").font(type_::TITLE).color(t.text))
+                .child(
+                    text("主密码只保存在你的记忆里，忘记后可用恢复助记词解锁")
+                        .font(type_::LABEL)
+                        .color(t.text_secondary),
+                ),
+        );
+    if let Some(mnemonic) = &s.new_mnemonic {
+        card = card
+            .child(
+                text("恢复助记词（请离线抄写，勿截图）")
+                    .font(type_::LABEL)
+                    .color(t.text_secondary),
+            )
+            .child(
+                el()
+                    .w_full()
+                    .padding(12.0)
+                    .radius(8.0)
+                    .fill(t.control_off)
+                    .child(text(mnemonic.as_str()).font(type_::BODY).color(t.text)),
+            );
+    } else {
+        card = card
+            .child(
+                Field::new()
+                    .label("主密码（至少 8 位）")
+                    .control(
+                        TextInput::new(&s.setup_password_edit)
+                            .secure()
+                            .placeholder("主密码")
+                            .on_edit(|s: &mut State| &mut s.setup_password_edit)
+                            .build(k),
+                    )
+                    .build(k),
+            )
+            .child(
+                Field::new()
+                    .label("确认主密码")
+                    .control(
+                        TextInput::new(&s.setup_confirm_edit)
+                            .secure()
+                            .placeholder("再次输入")
+                            .on_edit(|s: &mut State| &mut s.setup_confirm_edit)
+                            .build(k),
+                    )
+                    .build(k),
+            )
+            .child(
+                Button::new("创建密码库")
+                    .on_press(|s: &mut State| s.create_vault())
+                    .build(k),
+            );
+    }
+    card = card.child(text(s.status.as_str()).font(type_::LABEL).color(t.text_secondary));
+    col().w_full().h_full().center().fill(t.bg).child(card)
+}
+
+/// 解锁：主密码 / 恢复助记词。
+pub fn unlock_page(s: &State, t: Theme, k: &Kit) -> El {
+    let mut card = col()
+        .w(380.0)
+        .padding(32.0)
+        .gap(14.0)
+        .radius(12.0)
+        .fill(t.card)
+        .child(
+            col()
+                .center()
+                .gap(8.0)
+                .child(el().size(52.0, 52.0).radius(13.0).fill(tok::accent(0, false)))
+                .child(text("Passwd").font(type_::TITLE).color(t.text))
+                .child(
+                    text(if s.use_mnemonic { "使用恢复助记词解锁" } else { "本地优先的密码管理器" })
+                        .font(type_::LABEL)
+                        .color(t.text_secondary),
+                ),
+        );
+    if s.use_mnemonic {
+        card = card.child(
+            TextInput::new(&s.mnemonic_edit)
+                .placeholder("12/24 个单词")
+                .on_edit(|s: &mut State| &mut s.mnemonic_edit)
+                .on_submit(|s: &mut State, _tx: &mut Tx| s.unlock())
+                .build(k),
+        );
+    } else {
+        card = card.child(
+            TextInput::new(&s.password_edit)
+                .secure()
+                .placeholder("主密码")
+                .on_edit(|s: &mut State| &mut s.password_edit)
+                .on_submit(|s: &mut State, _tx: &mut Tx| s.unlock())
+                .build(k),
+        );
+    }
+    card = card
+        .child(
+            Button::new(if s.busy { "解锁中…" } else { "解锁" })
+                .on_press(|s: &mut State| s.unlock())
+                .build(k),
+        )
+        .child(
+            row()
+                .gap(8.0)
+                .child(
+                    Button::new(if s.use_mnemonic { "改用主密码" } else { "用助记词解锁" })
+                        .on_press(|s: &mut State| s.use_mnemonic = !s.use_mnemonic)
+                        .build(k),
+                )
+                .child(
+                    Button::new("从云端恢复")
+                        .on_press(|s: &mut State| s.page = Page::Restore)
+                        .build(k),
+                ),
+        )
+        .child(text(s.status.as_str()).font(type_::LABEL).color(t.text_secondary));
+    col().w_full().h_full().center().fill(t.bg).child(card)
+}
+
+fn visible_items(s: &State) -> Vec<&passwd_core::storage::item_repo::ItemSummary> {
+    let q = s.search_edit.text.to_lowercase();
+    s.items
+        .iter()
+        .filter(|i| {
+            let hay = format!(
+                "{} {} {}",
+                i.title,
+                i.username.clone().unwrap_or_default(),
+                i.url.clone().unwrap_or_default()
+            )
+            .to_lowercase();
+            (q.is_empty() || hay.contains(&q))
+                && s.category_filter.as_deref().map_or(true, |c| {
+                    i.category_id.as_deref() == Some(c) || i.type_id.as_deref() == Some(c)
+                })
+                && s
+                    .tag_filter
+                    .as_deref()
+                    .map_or(true, |tg| i.tags.iter().any(|x| x == tg))
+        })
+        .collect()
+}
+
+pub fn list_page(s: &State, t: Theme, k: &Kit) -> El {
+    if s.editor.is_some() {
+        return page_frame(s, editor_pane(s, t, k), t, k);
+    }
+
+    let toolbar = row()
+        .h(52.0)
+        .px(16.0)
+        .gap(12.0)
+        .center_y()
+        .fill(t.card)
+        .child(
+            TextInput::new(&s.search_edit)
+                .width(Some(200.0))
+                .placeholder("搜索标题 / 用户名 / 网址")
+                .on_edit(|s: &mut State| &mut s.search_edit)
+                .build(k),
+        )
+        .child(Button::new("新建").on_press(|s: &mut State| s.start_new_item()).build(k))
+        .child(Button::new("重读").on_press(|s: &mut State| s.refresh()).build(k))
+        .child(text(s.status.as_str()).font(type_::LABEL).color(t.text_secondary));
+
+    let mut list = col().key("items").gap(6.0).padding(12.0);
+    let items = visible_items(s);
+    if items.is_empty() {
+        list = list.child(
+            col()
+                .w_full()
+                .padding(40.0)
+                .center()
+                .child(text("暂无条目").font(type_::BODY).color(t.text_secondary)),
+        );
+    }
+    for item in items {
+        let press = item.id.clone();
+        let menu = item.id.clone();
+        let sub = item
+            .username
+            .clone()
+            .or_else(|| item.url.clone())
+            .unwrap_or_else(|| "—".to_string());
+        let active = s.selected.as_deref() == Some(item.id.as_str());
+        list = list.child(
+            row()
+                .key(format!("item-{}", item.id))
+                .h(56.0)
+                .px(12.0)
+                .gap(12.0)
+                .center_y()
+                .radius(8.0)
+                .fill(if active { t.control_off } else { t.card })
+                .on_press(move |s: &mut State| s.select(press.clone()))
+                .on_secondary_press(move |s: &mut State, p, _tx: &mut Tx| {
+                    s.menu_item = Some(menu.clone());
+                    s.menu_point = Some(p);
+                })
+                .child(el().size(34.0, 34.0).radius(9.0).fill(tok::accent(0, false)))
+                .child(
+                    col()
+                        .grow(1.0)
+                        .gap(2.0)
+                        .child(text(item.title.as_str()).font(type_::BODY).color(t.text))
+                        .child(text(sub.as_str()).font(type_::LABEL).color(t.text_secondary)),
+                )
+                .child(
+                    text(item.tags.first().map(|s| s.as_str()).unwrap_or(""))
+                        .font(type_::LABEL)
+                        .color(t.text_secondary),
+                ),
+        );
+    }
+
+    let list_pane = col()
+        .w(300.0)
+        .h_full()
+        .child(toolbar)
+        .child(list.scroll(ScrollSpec::default()).grow(1.0).min_h(0.0));
+
+    let content = row()
+        .grow(1.0)
+        .h_full()
+        .child(list_pane)
+        .child(el().w(1.0).h_full().fill(t.control_off))
+        .child(detail_pane(s, t, k));
+
+    page_frame(s, content, t, k)
+}
+
+pub fn detail_pane(s: &State, t: Theme, k: &Kit) -> El {
+    match &s.detail {
+        Some(item) => {
+            let username = item.username.clone().unwrap_or_else(|| "—".to_string());
+            let url = item.url.clone().unwrap_or_default();
+            let password = if item.password.is_some() { "••••••••" } else { "—" };
+            let notes = item.notes.clone().unwrap_or_else(|| "—".to_string());
+            col()
+                .grow(1.0)
+                .h_full()
+                .padding(20.0)
+                .gap(10.0)
+                .fill(t.card)
+                .child(text(item.title.as_str()).font(type_::TITLE).color(t.text))
+                .child(text(username.as_str()).font(type_::LABEL).color(t.text_secondary))
+                .child(text(url.as_str()).font(type_::LABEL).color(t.text_secondary))
+                .child(el().w_full().h(1.0).fill(t.control_off))
+                .child(text("密码").font(type_::LABEL).color(t.text_secondary))
+                .child(text(password).font(type_::BODY).color(t.text))
+                .child(text("备注").font(type_::LABEL).color(t.text_secondary))
+                .child(text(notes.as_str()).font(type_::LABEL).color(t.text))
+                .child(
+                    row()
+                        .gap(8.0)
+                        .child(
+                            Button::new("编辑")
+                                .on_press(|s: &mut State| s.edit_selected())
+                                .build(k),
+                        )
+                        .child(
+                            Button::new("删除")
+                                .on_press(|s: &mut State| {
+                                    if let Some(id) = s.selected.clone() {
+                                        s.delete_item(id);
+                                    }
+                                })
+                                .build(k),
+                        ),
+                )
+        }
+        None => col()
+            .grow(1.0)
+            .h_full()
+            .center()
+            .fill(t.card)
+            .child(
+                text("选择左侧条目查看详情")
+                    .font(type_::LABEL)
+                    .color(t.text_secondary),
+            ),
+    }
+}
+
+pub fn editor_pane(s: &State, t: Theme, k: &Kit) -> El {
+    let title = s.editor.as_ref().map(|e| e.id.is_some()).unwrap_or(false);
+    let mut form = col()
+        .w_full()
+        .h_full()
+        .padding(24.0)
+        .gap(12.0)
+        .fill(t.card)
+        .child(
+            text(if title { "编辑条目" } else { "新建条目" })
+                .font(type_::TITLE)
+                .color(t.text),
+        );
+    form = form
+        .child(field("标题", &s.editor.as_ref().unwrap().title, |s| {
+            &mut s.editor.as_mut().expect("editor").title
+        }, k))
+        .child(field("用户名", &s.editor.as_ref().unwrap().username, |s| {
+            &mut s.editor.as_mut().expect("editor").username
+        }, k))
+        .child(field("网址", &s.editor.as_ref().unwrap().url, |s| {
+            &mut s.editor.as_mut().expect("editor").url
+        }, k))
+        .child(field("密码", &s.editor.as_ref().unwrap().password, |s| {
+            &mut s.editor.as_mut().expect("editor").password
+        }, k))
+        .child(field("标签（逗号分隔）", &s.editor.as_ref().unwrap().tags, |s| {
+            &mut s.editor.as_mut().expect("editor").tags
+        }, k))
+        .child(field("备注", &s.editor.as_ref().unwrap().notes, |s| {
+            &mut s.editor.as_mut().expect("editor").notes
+        }, k))
+        .child(
+            row()
+                .gap(8.0)
+                .child(
+                    Button::new("保存")
+                        .on_press(|s: &mut State| s.save_editor())
+                        .build(k),
+                )
+                .child(
+                    Button::new("取消")
+                        .on_press(|s: &mut State| s.editor = None)
+                        .build(k),
+                ),
+        );
+    form
+}
+
+fn field<'a>(
+    label: &'a str,
+    edit: &'a rune::TextEdit,
+    get: fn(&mut State) -> &mut rune::TextEdit,
+    k: &Kit,
+) -> El {
+    Field::new()
+        .label(label)
+        .control(
+            TextInput::new(edit)
+                .on_edit(get)
+                .build(k),
+        )
+        .build(k)
+}
