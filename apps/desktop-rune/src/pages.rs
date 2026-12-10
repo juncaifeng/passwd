@@ -526,6 +526,10 @@ pub fn editor_pane(s: &State, t: Theme, k: &Kit) -> El {
             .build(k),
     );
     for ct in &s.types {
+        // 内置 login 由上面的固定按钮表示，避免重复。
+        if ct.custom_type.id == "login" {
+            continue;
+        }
         let id = ct.custom_type.id.clone();
         let name = ct.custom_type.name.clone();
         let active = edit.type_id.as_deref() == Some(id.as_str());
@@ -571,27 +575,37 @@ pub fn editor_pane(s: &State, t: Theme, k: &Kit) -> El {
     } else {
         // 动态字段：由 custom_types.field_defs 驱动。
         for (i, (key, value)) in edit.custom.iter().enumerate() {
-            let label = defs
-                .iter()
-                .find(|d| &d.key == key)
+            let def = defs.iter().find(|d| &d.key == key);
+            let protected = def.map(|d| d.display == "protected").unwrap_or(false);
+            let label = def
                 .map(|d| {
-                    if d.display == "protected" {
-                        format!("{}（脱敏）", d.label)
+                    if protected {
+                        format!("{}（受保护）", d.label)
                     } else {
                         d.label.clone()
                     }
                 })
                 .unwrap_or_else(|| key.clone());
+            let shown = edit.revealed.get(i).copied().unwrap_or(false);
+
+            let mut input = TextInput::new(value).on_edit(move |s: &mut State| {
+                &mut s.editor.as_mut().expect("editor").custom[i].1
+            });
+            if protected {
+                input = input.secure().revealed(shown);
+            }
+            let mut cell = row().gap(8.0).child(input.build(k));
+            if protected {
+                cell = cell.child(
+                    Button::new(if shown { "隐藏" } else { "显示" })
+                        .on_press(move |s: &mut State| s.toggle_editor_reveal(i))
+                        .build(k),
+                );
+            }
             form = form.child(
                 Field::new()
                     .label(label)
-                    .control(
-                        TextInput::new(value)
-                            .on_edit(move |s: &mut State| {
-                                &mut s.editor.as_mut().expect("editor").custom[i].1
-                            })
-                            .build(k),
-                    )
+                    .control(cell)
                     .build(k),
             );
         }

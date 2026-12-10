@@ -1,29 +1,69 @@
 # apps/desktop-rune
 
-用 [Rune](https://github.com/anomalyco/rune)（GPU 渲染的 Rust UI 框架，预发布）实现的
-Passwd 桌面端 **最小脚手架**。当前目标只有一个：验证 Rune 能否与 `crates/passwd-core`
-一起在本仓库编译通过。
+用 [Rune](https://github.com/anomalyco/rune)（GPU 渲染的 Rust UI 框架）实现的 Passwd 桌面客户端，
+功能对齐 Tauri 版 `apps/desktop`，复用 `crates/passwd-core` 的全部加密与存储逻辑。
 
-- 独立 workspace（不是 paswd 根 workspace 的 member），避免 Rune 的
-  `[patch.crates-io]` 影响现有 Tauri 桌面端 `apps/desktop`。
-- 复用 `passwd-core`（纯 Rust，不依赖 Tauri）。
-- 保留 `--native-messaging` stdio 模式，浏览器扩展仍可连接。
-- `rust-toolchain.toml` 钉 Rune 要求的 `1.99.1`。
+- 独立 workspace：不并入 paswd 根 workspace，避免 Rune 的 `[patch.crates-io]`
+  影响现有 Tauri 客户端。
+- 复用 `passwd-core`：与 Tauri 版共享 vault 格式，可直接打开同一个 `vault.db`。
+- 支持 `--native-messaging` stdio 模式，供浏览器扩展调用。
+- `rust-toolchain.toml` 固定 Rune 要求的 `1.99.1`。
 
-## 验证方式
+## 功能
 
-**不在本地构建**，用 GitHub Actions：
+| 模块 | 内容 |
+|---|---|
+| 初始化 / 解锁 | 主密码 + BIP39 助记词展示；密码或助记词解锁；云端恢复 |
+| 条目 | 三栏列表、搜索、分类/标签过滤、详情解密、右键菜单（查看/编辑/删除）、增删改 |
+| 自定义类型 | 类型选择器；编辑器按 `custom_types.field_defs` 渲染动态字段；保存写 `type_id` + `custom_fields`（`api_key` 双写固定列）；详情页按 field_defs 展示，`protected` 字段脱敏 |
+| 类型编辑器 | 增删字段、改 key/label、循环切换字段类型（TEXT/PASSWORD/SECRET/URL/MULTISELECT/BOOLEAN）、必填开关、明文/脱敏开关 |
+| TOTP | 列表 + 实时验证码、添加/删除、`otpauth://` URI 导入 |
+| 安全审计 | 评分、弱密码、重复密码、过期密码、未启用 MFA、主密码强度 |
+| 设置 | 改主密码、防护开关、同步配置（Gitee/坚果云）测试与执行、诊断、关闭行为、重置、Native Messaging 注册 |
+| 分类树 | 增删、层级缩进、过滤 |
+| 笔记 | Markdown 渲染（标题/列表/粗体/链接/代码） |
+| 列表图标 | 分类色块 + 标题首字母 favicon 占位 |
+| 桌面集成 | 托盘（显示/锁定/退出）、关闭行为 `tray`/`exit`/`ask`（确认层）、外部改动监听 |
+
+## 构建与验证
+
+**禁止本地构建**：所有编译、链接、冒烟、打包、发布都在 GitHub Actions 完成。
 
 ```sh
 gh workflow run "Rune Desktop Check" --ref feat/rune-desktop
 gh run watch
 ```
 
-工作流：`.github/workflows/rune-desktop-check.yml`（ubuntu-latest + windows-latest，
-各自 `cargo check`）。
+`.github/workflows/rune-desktop-check.yml` 的 job：
 
-## 现状 / 未做
+- `lock-refresh` / `lock-check`：解析并校验 `Cargo.lock`（CI 产出 lock artifact）
+- `check-linux` / `check-windows`：`cargo check --locked`；Windows 上额外跑 `cargo test --locked`
+- `build-linux` / `build-windows`：真实链接
+- `smoke-linux` / `smoke-windows`：headless 截图（主界面 + totp/audit/settings/types/restore/editor）
+- `package-windows`：release 构建 + NSIS 安装包，发布到 `dev-rune` Release
 
-- 只读展示 vault 路径与初始化状态；未迁移 `commands.rs` 的命令，未实现任何 UI 页面。
-- 未接入系统托盘、窗口关闭行为、vault.db 监视、NM host 注册。
-- `Cargo.lock` 已入库（由 CI 生成，559 个 package），CI 一律用 `--locked` 校验。
+单元测试覆盖编辑器映射：login 固定列、类型化条目的 `type_id` + `custom_fields`、`api_key` 双写、
+空值不落库、从 `Item` 回填动态字段（缺失时回落固定列）。
+
+安装包：<https://github.com/juncaifeng/passwd/releases/tag/dev-rune>
+
+## 冒烟用环境变量（非产品功能）
+
+| 变量 | 作用 |
+|---|---|
+| `PASSWD_DATA_DIR` | 指定 vault 目录 |
+| `PASSWD_MASTER_PASSWORD` | headless 解锁用的主密码 |
+| `PASSWD_SYNC_LOAD=1` | 初始化时同步解锁（截图确定性） |
+| `PASSWD_SELECT_FIRST=1` | 自动选中第一条 |
+| `PASSWD_SELECT_TITLE=<标题片段>` | 按标题选中条目 |
+| `PASSWD_SNAP_PAGE=<page>` | 逐页截图：`totp`/`audit`/`settings`/`types`/`restore`/`editor` |
+| `PASSWD_HEADLESS=1` | 走 `rune::run`，不建托盘 |
+
+`src/bin/devtool.rs` 是 CI 造数据工具：`init`、`add`（支持备注）、`add-typed`（写 `type_id` + `custom_fields`）。
+
+## 已知限制
+
+- 列表 favicon 目前是分类色块 + 首字母，未加载网站真实图标。
+- 分类树未实现拖拽排序。
+- 托盘、关闭行为、Native Messaging 注册表写入、`--native-messaging` 的运行时行为
+  需要真实 Windows 桌面手动验证（CI 无桌面环境，只验证编译/链接/渲染/打包）。

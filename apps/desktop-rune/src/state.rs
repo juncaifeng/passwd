@@ -69,6 +69,8 @@ pub struct EditorState {
     pub type_id: Option<String>,
     /// 动态字段：按类型 field_defs 的 key 存值。
     pub custom: Vec<(String, TextEdit)>,
+    /// 与 custom 对齐：protected 字段是否已点「显示」。
+    pub revealed: Vec<bool>,
 }
 
 impl EditorState {
@@ -84,6 +86,7 @@ impl EditorState {
             category_id: None,
             type_id: None,
             custom: Vec::new(),
+            revealed: Vec::new(),
         }
     }
 
@@ -117,6 +120,7 @@ impl EditorState {
             tags: TextEdit::new(item.tags.clone().unwrap_or_default().join(", ")),
             category_id: item.category_id.clone(),
             type_id: item.type_id.clone(),
+            revealed: vec![false; custom.len()],
             custom,
         }
     }
@@ -433,6 +437,12 @@ impl State {
                 s.categories = categories;
                 s.tags = tags;
                 s.unlocked = true;
+                // 类型定义：详情页/编辑器按 field_defs 展示动态字段。
+                if let Ok(guard) = s.vault.lock() {
+                    if let Some(v) = guard.as_ref() {
+                        s.types = v.list_custom_types_with_counts().unwrap_or_default();
+                    }
+                }
                 let select_title = std::env::var("PASSWD_SELECT_TITLE").ok();
                 let select_first = std::env::var("PASSWD_SELECT_FIRST").is_ok();
                 let target = select_title
@@ -703,6 +713,16 @@ impl State {
                     )
                 })
                 .collect();
+            edit.revealed = vec![false; edit.custom.len()];
+        }
+    }
+
+    /// 切换第 i 个动态字段的明文/遮蔽显示。
+    pub fn toggle_editor_reveal(&mut self, i: usize) {
+        if let Some(edit) = self.editor.as_mut() {
+            if let Some(flag) = edit.revealed.get_mut(i) {
+                *flag = !*flag;
+            }
         }
     }
 

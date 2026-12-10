@@ -263,6 +263,8 @@ jobs:
           done
           # 动态字段编辑器：选中 api_token 条目并打开编辑（类型选择器 + field_defs 驱动字段）。
           PASSWD_SELECT_TITLE='OpenAI API' PASSWD_SNAP_PAGE=editor cargo run --locked --bin passwd-desktop-rune -- --snap page-editor.png
+          # 类型化条目详情：确认详情页按 field_defs 展示、protected 字段脱敏。
+          PASSWD_SELECT_TITLE='OpenAI API' cargo run --locked --bin passwd-desktop-rune -- --snap page-detail-typed.png
 
       - name: Headless snapshot (locked)
         env:
@@ -327,6 +329,8 @@ jobs:
           done
           # 动态字段编辑器：选中 api_token 条目并打开编辑（类型选择器 + field_defs 驱动字段）。
           PASSWD_SELECT_TITLE='OpenAI API' PASSWD_SNAP_PAGE=editor cargo run --locked --bin passwd-desktop-rune -- --snap page-editor.png
+          # 类型化条目详情：确认详情页按 field_defs 展示、protected 字段脱敏。
+          PASSWD_SELECT_TITLE='OpenAI API' cargo run --locked --bin passwd-desktop-rune -- --snap page-detail-typed.png
 
       - name: Headless snapshot (locked)
         env:
