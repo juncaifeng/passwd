@@ -1,6 +1,6 @@
 //! 页面：初始化、解锁、列表/详情、条目编辑器。
 use rune::tok::{self, type_, Theme};
-use rune::{ScrollSpec, Tx, col, el, row, text};
+use rune::{El, ScrollSpec, Tx, col, el, row, text};
 use rune_kit::{Button, Field, Kit, TextInput};
 
 use crate::state::{Page, State};

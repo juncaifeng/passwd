@@ -1,10 +1,10 @@
 //! 页面：TOTP、安全审计、设置、自定义类型、从云端恢复。
 use rune::tok::{self, type_, Theme};
-use rune::{ScrollSpec, Tx, col, el, row, text};
+use rune::{El, ScrollSpec, col, el, row, text};
 use rune_kit::{Button, Field, Kit, TextInput};
 
 use crate::pages::page_frame;
-use crate::state::{State, SyncForm, TotpForm};
+use crate::state::{State, TotpForm};
 
 fn section(title: &str, t: Theme) -> El {
     text(title).font(type_::BODY).color(t.text)
@@ -110,18 +110,8 @@ pub fn totp_page(s: &State, t: Theme, k: &Kit) -> El {
                 ),
         );
     }
-    body.child(list.scroll(ScrollSpec::default()).grow(1.0).min_h(0.0))
-        .into()
-        .into_page(s, t, k)
-}
-
-trait IntoPage {
-    fn into_page(self, s: &State, t: Theme, k: &Kit) -> El;
-}
-impl IntoPage for El {
-    fn into_page(self, s: &State, t: Theme, k: &Kit) -> El {
-        page_frame(s, self, t, k)
-    }
+    body = body.child(list.scroll(ScrollSpec::default()).grow(1.0).min_h(0.0));
+    page_frame(s, body, t, k)
 }
 
 pub fn audit_page(s: &State, t: Theme, k: &Kit) -> El {
@@ -389,6 +379,3 @@ pub fn restore_page(s: &State, t: Theme, k: &Kit) -> El {
         );
     page_frame(s, body, t, k)
 }
-
-#[allow(dead_code)]
-fn _unused(_: &SyncForm, _: &mut Tx) {}

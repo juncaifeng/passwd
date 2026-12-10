@@ -9,7 +9,9 @@ use passwd_core::storage::category_repo::Category;
 use passwd_core::storage::custom_type_repo::CustomTypeWithCount;
 use passwd_core::storage::item_repo::{Item, ItemSummary};
 use passwd_core::storage::totp_repo::{TotpEntry, TotpEntrySummary};
-use passwd_core::sync::cloud::{self, GiteeConfig, JianguoConfig, SyncProviderConfig};
+use passwd_core::sync::cloud::gitee::GiteeConfig;
+use passwd_core::sync::cloud::webdav::JianguoConfig;
+use passwd_core::sync::cloud::{self, SyncProviderConfig};
 use passwd_core::vault::{self, LockedVault, Vault};
 use rune::{PointerPress, TextEdit};
 

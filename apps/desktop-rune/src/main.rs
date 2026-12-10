@@ -34,10 +34,13 @@ fn poll(s: &mut State, _t: f64, _tx: &mut Tx) -> bool {
         s.refresh();
         changed = true;
     }
-    let Ok(mut slot) = s.inbox.lock() else {
-        return changed;
+    let msg = {
+        let Ok(mut slot) = s.inbox.lock() else {
+            return changed;
+        };
+        slot.take()
     };
-    let Some(msg) = slot.take() else {
+    let Some(msg) = msg else {
         return changed;
     };
     let applied = apply_msg(s, msg);
