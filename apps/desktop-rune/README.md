@@ -17,7 +17,7 @@
 | 条目 | 三栏列表、搜索、分类/标签过滤、详情解密、右键菜单（查看/编辑/删除）、增删改 |
 | 自定义类型 | 类型选择器；编辑器按 `custom_types.field_defs` 渲染动态字段；保存写 `type_id` + `custom_fields`（`api_key` 双写固定列）；详情页按 field_defs 展示，`protected` 字段脱敏 |
 | 类型编辑器 | 增删字段、改 key/label、循环切换字段类型（TEXT/PASSWORD/SECRET/URL/MULTISELECT/BOOLEAN）、必填开关、明文/脱敏开关 |
-| TOTP | 列表 + 实时验证码（添加/导入/删除后自动重算）、添加/删除、`otpauth://` URI 导入 |
+| TOTP | 进入页面自动加载列表与实时验证码（添加/导入/删除后自动重算）、添加/删除、`otpauth://` URI 导入 |
 | 安全审计 | 评分、弱密码、重复密码、过期密码、未启用 MFA、主密码强度 |
 | 设置 | 改主密码、防护开关、同步配置（Gitee/坚果云）测试与执行、诊断、关闭行为、重置、Native Messaging 注册 |
 | 分类树 | 增删、层级缩进、过滤、自定义分类拖拽排序（同级换位，写回 `sort_order`） |
