@@ -1,8 +1,8 @@
-//! Passwd 桌面端 —— Rune 版脚手架（C1 托盘/生命周期 + C2 vault.db 监视）。
+//! Passwd 桌面端 —— Rune 版（功能脚手架 + 原生风格 UI）。
 //!
 //! 目标：在不改动现有 Tauri 桌面端（apps/desktop）的前提下，验证
 //! Rune（GPU 渲染的 Rust UI 框架）+ rune-kit 组件库 + passwd-core
-//! 能一起编译、链接、headless 渲染，并跑通「输入主密码 → 后台解锁 → 条目列表」。
+//! 能一起编译、链接、headless 渲染，并跑通解锁、条目列表、详情、右键菜单。
 //!
 //! - 窗口模式：rune::App::new(spec).keep_running().on_close_request(..).run()，
 //!   配系统托盘（显示 / 锁定 / 退出），关闭按钮隐藏窗口而不是退出进程。
@@ -10,16 +10,12 @@
 //!   的 stdio 消息循环，不创建窗口，供浏览器扩展（apps/extension）连接。
 //!
 //! 约束（Rune 的硬要求）：帧循环里不做文件 I/O，也不阻塞 UI 线程。所以
-//! 打开/解锁/读取全部在后台线程做，结果经 Arc<Mutex<Option<Msg>>> 交给 poll；
+//! 打开/解锁/读取/删除全部在后台线程做，结果经 Arc<Mutex<Option<Msg>>> 交给 poll；
 //! 事件处理器只改内存状态。解锁后的 Vault（含主密钥）留在
-//! Arc<Mutex<Option<Vault>>> 里，后续刷新不必再解锁；锁定时置 None，
-//! Vault 随之 drop（主密钥销毁）。
+//! Arc<Mutex<Option<Vault>>> 里，后续刷新/详情不必再解锁；锁定时置 None。
 //!
 //! PASSWD_SYNC_LOAD=1（仅 CI headless 冒烟用）：在 init 里同步解锁并加载。
-//! 原因：--snap 是单帧快照（固定虚拟时钟），后台线程 + waker + poll 可能赶不上。
-//!
 //! PASSWD_HEADLESS=1（仅 CI）：走 rune::run，不建托盘、不 keep_running。
-//! headless runner 没有桌面和托盘宿主，--snap 也只跑一帧。
 
 #![forbid(unsafe_code)]
 
@@ -31,14 +27,14 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use passwd_core::native_messaging::{self, NmState};
-use passwd_core::storage::item_repo::ItemSummary;
+use passwd_core::storage::item_repo::{Item, ItemSummary};
 use passwd_core::vault::{LockedVault, Vault};
 use rune::tok::{self, type_, Theme};
 use rune::{
-    App, AppSpec, CloseResponse, Cx, El, ScrollSpec, TextEdit, Tray, TrayEvent, TrayIcon,
-    TrayItem, TraySpec, Tx, col, el, row, text,
+    App, AppSpec, CloseResponse, Cx, El, PointerPress, ScrollSpec, TextEdit, Tray, TrayEvent,
+    TrayIcon, TrayItem, TraySpec, Tx, col, el, row, text,
 };
-use rune_kit::{Button, Kit, TextInput, root};
+use rune_kit::{Button, Kit, MenuItem, TextInput, context_menu, root};
 
 /// 等价于 rune_core::Waker：后台线程把数据放好后调用它唤醒 UI。
 type Waker = Arc<dyn Fn() + Send + Sync>;
@@ -47,8 +43,14 @@ type Waker = Arc<dyn Fn() + Send + Sync>;
 enum Msg {
     Loaded { items: Vec<ItemSummary> },
     Failed(String),
-    /// Native Messaging host 注册结果（成功路径或失败原因）。
+    /// 只更新状态文本，不动列表（详情/删除失败用）。
+    Error(String),
+    /// Native Messaging host 注册结果。
     Nm(String),
+    /// 选中条目的解密详情。
+    Detail(Item),
+    /// 条目已删除（id）。
+    Deleted(String),
 }
 
 /// 已解锁的 Vault 的共享槽：后台线程写入，锁定时清空。
@@ -84,12 +86,18 @@ struct State {
     ext_id_edit: TextEdit,
     /// Native Messaging host 注册结果。
     nm_status: String,
+    /// 当前选中的条目 id。
+    selected: Option<String>,
+    /// 选中条目的解密详情。
+    detail: Option<Item>,
+    /// 右键菜单：目标条目 id 与弹出点。
+    menu_item: Option<String>,
+    menu_point: Option<PointerPress>,
 }
 
 impl State {
     fn new() -> Self {
         let vault_path = resolve_vault_path();
-        // 启动时读一次（init 不在帧循环里）。
         let initialized = LockedVault::open(&vault_path)
             .map(|locked| locked.is_initialized())
             .unwrap_or(false);
@@ -111,6 +119,10 @@ impl State {
             external_change: Arc::new(AtomicBool::new(false)),
             ext_id_edit: TextEdit::new(""),
             nm_status: String::new(),
+            selected: None,
+            detail: None,
+            menu_item: None,
+            menu_point: None,
         };
 
         if std::env::var("PASSWD_SYNC_LOAD").is_ok() {
@@ -122,8 +134,9 @@ impl State {
                     state.items = items;
                     state.unlocked = true;
                 }
-                Msg::Failed(reason) => state.status = reason,
+                Msg::Failed(reason) | Msg::Error(reason) => state.status = reason,
                 Msg::Nm(text) => state.nm_status = text,
+                Msg::Detail(_) | Msg::Deleted(_) => {}
             }
         }
 
@@ -136,7 +149,6 @@ impl State {
             return;
         }
         let password = self.password_edit.text.clone();
-        // replace_text 会 wipe 旧分配，避免旧密码留在输入框的缓冲区里。
         self.password_edit.replace_text("");
         if password.is_empty() {
             self.status = "请输入主密码".to_string();
@@ -159,7 +171,7 @@ impl State {
         });
     }
 
-    /// 已解锁时重新读取条目（复用后台持有的 Vault，不再需要密码）。
+    /// 已解锁时重新读取条目（复用后台持有的 Vault）。
     fn refresh(&mut self) {
         if self.busy {
             return;
@@ -188,11 +200,55 @@ impl State {
         self.items.clear();
         self.unlocked = false;
         self.busy = false;
+        self.selected = None;
+        self.detail = None;
+        self.menu_item = None;
+        self.menu_point = None;
         self.status = "已锁定，请输入主密码解锁".to_string();
     }
 
+    /// 选中条目：后台解密详情（password/notes 是加密列）。
+    fn select(&mut self, id: String) {
+        self.selected = Some(id.clone());
+        self.detail = None;
+        self.close_menu();
+        let Some(waker) = self.waker.clone() else {
+            return;
+        };
+        let vault = Arc::clone(&self.vault);
+        let inbox = Arc::clone(&self.inbox);
+        let _ = rune::task::spawn("passwd-detail", move || {
+            let msg = load_detail(&vault, &id);
+            if let Ok(mut slot) = inbox.lock() {
+                *slot = Some(msg);
+            }
+            waker();
+        });
+    }
+
+    /// 删除条目：后台执行。
+    fn delete(&mut self, id: String) {
+        self.close_menu();
+        let Some(waker) = self.waker.clone() else {
+            return;
+        };
+        let vault = Arc::clone(&self.vault);
+        let inbox = Arc::clone(&self.inbox);
+        let _ = rune::task::spawn("passwd-delete", move || {
+            let msg = remove_item(&vault, &id);
+            if let Ok(mut slot) = inbox.lock() {
+                *slot = Some(msg);
+            }
+            waker();
+        });
+    }
+
+    fn close_menu(&mut self) {
+        self.menu_item = None;
+        self.menu_point = None;
+    }
+
     /// 注册 Native Messaging host：写 .bat + JSON + Windows 注册表。
-    /// 全是 I/O，放后台线程；结果经 inbox 回来，不占用解锁的 busy 状态。
     fn register_nm_host(&mut self) {
         let ids: Vec<String> = self
             .ext_id_edit
@@ -256,18 +312,47 @@ fn unlock_and_load(path: &Path, password: &str, vault_slot: &VaultSlot) -> Msg {
 /// 后台：用已解锁的 Vault 重新读条目。
 fn reload(vault_slot: &VaultSlot) -> Msg {
     let Ok(guard) = vault_slot.lock() else {
-        return Msg::Failed("密码库忙".to_string());
+        return Msg::Error("密码库忙".to_string());
     };
     let Some(vault) = guard.as_ref() else {
-        return Msg::Failed("尚未解锁".to_string());
+        return Msg::Error("尚未解锁".to_string());
     };
     match vault.list_items() {
         Ok(items) => Msg::Loaded { items },
-        Err(e) => Msg::Failed(format!("读取条目失败: {e}")),
+        Err(e) => Msg::Error(format!("读取条目失败: {e}")),
     }
 }
 
-/// vault.db 及其 WAL/SHM 的最新修改时间（WAL 模式下写入可能先落到 -wal）。
+/// 后台：读一条条目的解密详情。
+fn load_detail(vault_slot: &VaultSlot, id: &str) -> Msg {
+    let Ok(guard) = vault_slot.lock() else {
+        return Msg::Error("密码库忙".to_string());
+    };
+    let Some(vault) = guard.as_ref() else {
+        return Msg::Error("尚未解锁".to_string());
+    };
+    match vault.get_item(id) {
+        Ok(Some(item)) => Msg::Detail(item),
+        Ok(None) => Msg::Error("条目不存在".to_string()),
+        Err(e) => Msg::Error(format!("读取详情失败: {e}")),
+    }
+}
+
+/// 后台：删除条目。
+fn remove_item(vault_slot: &VaultSlot, id: &str) -> Msg {
+    let Ok(guard) = vault_slot.lock() else {
+        return Msg::Error("密码库忙".to_string());
+    };
+    let Some(vault) = guard.as_ref() else {
+        return Msg::Error("尚未解锁".to_string());
+    };
+    match vault.delete_item(id) {
+        Ok(()) => Msg::Deleted(id.to_string()),
+        Err(e) => Msg::Error(format!("删除失败: {e}")),
+    }
+}
+
+/// vault.db 及其 WAL/SHM 的最新修改时间。
 fn vault_mtime(path: &Path) -> Option<std::time::SystemTime> {
     let mut latest = std::fs::metadata(path).and_then(|m| m.modified()).ok()?;
     for suffix in ["db-wal", "db-shm"] {
@@ -283,8 +368,6 @@ fn vault_mtime(path: &Path) -> Option<std::time::SystemTime> {
 }
 
 /// 专用线程轮询 vault.db 的 mtime（对齐 Tauri 版的 2 秒轮询）。
-/// 用 std::thread 而不是 rune::task::serve：serve 是 channel 驱动的常驻服务，
-/// 这里需要的是定时轮询；后台线程不做 UI 工作，不违反 Rune 的帧循环约束。
 fn spawn_vault_watcher(path: PathBuf, flag: Arc<AtomicBool>, waker: Waker) {
     let spawned = std::thread::Builder::new()
         .name("passwd-vault-watch".to_string())
@@ -319,7 +402,6 @@ fn setup(s: &mut State, waker: Waker) {
 fn poll(s: &mut State, _t: f64, _tx: &mut Tx) -> bool {
     let mut changed = false;
 
-    // 别的进程改了 vault.db：已解锁就重新读取。
     if s.external_change.swap(false, Ordering::SeqCst) && s.unlocked && !s.busy {
         s.refresh();
         changed = true;
@@ -342,7 +424,17 @@ fn poll(s: &mut State, _t: f64, _tx: &mut Tx) -> bool {
             s.status = reason;
             s.items.clear();
         }
+        Msg::Error(reason) => s.status = reason,
         Msg::Nm(text) => s.nm_status = text,
+        Msg::Detail(item) => s.detail = Some(item),
+        Msg::Deleted(id) => {
+            s.items.retain(|item| item.id != id);
+            if s.selected.as_deref() == Some(id.as_str()) {
+                s.selected = None;
+                s.detail = None;
+            }
+            s.status = format!("已删除，共 {} 条", s.items.len());
+        }
     }
     true
 }
@@ -356,7 +448,7 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
         return root(unlock_screen(s, t, &k), Vec::<El>::new());
     }
 
-    // ===== 左侧边栏（200pt，原生桌面比例）=====
+    // ===== 左侧边栏（200pt）=====
     let mut side = col()
         .w(200.0)
         .h_full()
@@ -382,9 +474,28 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
                 .gap(8.0)
                 .child(Button::new("锁定").on_press(|s: &mut State| s.lock()).build(&k))
                 .child(Button::new("重读").on_press(|s: &mut State| s.refresh()).build(&k)),
+        )
+        .child(el().w_full().h(1.0).fill(t.control_off))
+        .child(
+            TextInput::new(&s.ext_id_edit)
+                .placeholder("扩展 ID")
+                .on_edit(|s: &mut State| &mut s.ext_id_edit)
+                .build(&k),
+        )
+        .child(
+            Button::new("注册 NM Host")
+                .on_press(|s: &mut State| s.register_nm_host())
+                .build(&k),
         );
+    if !s.nm_status.is_empty() {
+        side = side.child(
+            text(s.nm_status.as_str())
+                .font(type_::LABEL)
+                .color(t.text_secondary),
+        );
+    }
 
-    // ===== 主区：顶部栏 + 列表 + 底部 NM 注册 =====
+    // ===== 中栏：列表（300pt）=====
     let toolbar = row()
         .h(52.0)
         .px(16.0)
@@ -394,28 +505,26 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
         .child(text("全部条目").font(type_::BODY).color(t.text).grow(1.0))
         .child(text(s.status.as_str()).font(type_::LABEL).color(t.text_secondary));
 
-    let mut list = col().key("items").gap(6.0).padding(16.0);
+    let mut list = col().key("items").gap(6.0).padding(12.0);
     if s.items.is_empty() {
         list = list.child(
             col()
                 .w_full()
                 .padding(40.0)
                 .center()
-                .gap(8.0)
-                .child(text("暂无条目").font(type_::BODY).color(t.text_secondary))
-                .child(
-                    text("用 devtool 或后续编辑器添加")
-                        .font(type_::LABEL)
-                        .color(t.text_secondary),
-                ),
+                .child(text("暂无条目").font(type_::BODY).color(t.text_secondary)),
         );
     }
     for item in &s.items {
+        let box_id = item.id.clone();
+        let press_id = item.id.clone();
+        let menu_id = item.id.clone();
         let sub = item
             .username
             .clone()
             .or_else(|| item.url.clone())
             .unwrap_or_else(|| "—".to_string());
+        let active = s.selected.as_deref() == Some(item.id.as_str());
         list = list.child(
             row()
                 .key(format!("item-{}", item.id))
@@ -424,8 +533,12 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
                 .gap(12.0)
                 .center_y()
                 .radius(8.0)
-                .fill(t.card)
-                // 分类色块占位（后续换成 favicon）
+                .fill(if active { t.control_off } else { t.card })
+                .on_press(move |s: &mut State| s.select(press_id.clone()))
+                .on_secondary_press(move |s: &mut State, p: PointerPress, _tx: &mut Tx| {
+                    s.menu_item = Some(menu_id.clone());
+                    s.menu_point = Some(p);
+                })
                 .child(el().size(34.0, 34.0).radius(9.0).fill(tok::accent(0, dark)))
                 .child(
                     col()
@@ -440,45 +553,80 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
                         .color(t.text_secondary),
                 ),
         );
+        let _ = box_id;
     }
 
-    let nm = row()
-        .padding(10.0)
-        .gap(8.0)
-        .center_y()
-        .fill(t.card)
-        .child(
-            TextInput::new(&s.ext_id_edit)
-                .placeholder("扩展 ID（多个用逗号分隔）")
-                .on_edit(|s: &mut State| &mut s.ext_id_edit)
-                .build(&k),
-        )
-        .child(
-            Button::new("注册 NM Host")
-                .on_press(|s: &mut State| s.register_nm_host())
-                .build(&k),
-        )
-        .child(
-            text(s.nm_status.as_str())
-                .font(type_::LABEL)
-                .color(t.text_secondary),
-        );
-
-    let content = col()
-        .w_full()
+    let list_pane = col()
+        .w(300.0)
         .h_full()
         .child(toolbar)
-        .child(list.scroll(ScrollSpec::default()).shrink().min_h(0.0))
-        .child(nm);
+        .child(list.scroll(ScrollSpec::default()).grow(1.0).min_h(0.0));
 
-    // 侧边栏与主区之间的 hairline 分割。
-    row()
+    // ===== 右栏：详情 =====
+    let detail = match &s.detail {
+        Some(item) => {
+            let username = item.username.clone().unwrap_or_else(|| "—".to_string());
+            let url = item.url.clone().unwrap_or_default();
+            let password = if item.password.is_some() { "••••••••" } else { "—" };
+            let notes = item.notes.clone().unwrap_or_else(|| "—".to_string());
+            col()
+                .grow(1.0)
+                .h_full()
+                .padding(20.0)
+                .gap(10.0)
+                .fill(t.card)
+                .child(text(item.title.as_str()).font(type_::TITLE).color(t.text))
+                .child(text(username.as_str()).font(type_::LABEL).color(t.text_secondary))
+                .child(text(url.as_str()).font(type_::LABEL).color(t.text_secondary))
+                .child(el().w_full().h(1.0).fill(t.control_off))
+                .child(text("密码").font(type_::LABEL).color(t.text_secondary))
+                .child(text(password).font(type_::BODY).color(t.text))
+                .child(text("备注").font(type_::LABEL).color(t.text_secondary))
+                .child(text(notes.as_str()).font(type_::LABEL).color(t.text))
+        }
+        None => col()
+            .grow(1.0)
+            .h_full()
+            .center()
+            .fill(t.card)
+            .child(
+                text("选择左侧条目查看详情")
+                    .font(type_::LABEL)
+                    .color(t.text_secondary),
+            ),
+    };
+
+    let body = row()
         .w_full()
         .h_full()
         .fill(t.bg)
         .child(side)
         .child(el().w(1.0).h_full().fill(t.control_off))
-        .child(content)
+        .child(list_pane)
+        .child(el().w(1.0).h_full().fill(t.control_off))
+        .child(detail);
+
+    // 右键菜单：有目标条目时构建。
+    let mut layer = Vec::<El>::new();
+    if let (Some(id), Some(point)) = (s.menu_item.clone(), s.menu_point) {
+        let detail_id = id.clone();
+        let delete_id = id.clone();
+        let _ = context_menu("item-menu", el(), Some(point))
+            .item(
+                MenuItem::new("查看详情")
+                    .on_select(move |s: &mut State| s.select(detail_id.clone())),
+            )
+            .separator()
+            .item(
+                MenuItem::new("删除")
+                    .danger(true)
+                    .on_select(move |s: &mut State| s.delete(delete_id.clone())),
+            )
+            .on_close(|s: &mut State| s.close_menu())
+            .build(&k, &mut layer);
+    }
+
+    root(body, layer)
 }
 
 /// 登录页：居中卡片（参考 desktop-unlock 设计稿）。
@@ -524,7 +672,7 @@ fn unlock_screen(s: &State, t: Theme, k: &Kit) -> El {
     col().w_full().h_full().center().fill(t.bg).child(card)
 }
 
-/// 侧边栏的一行（原生列表项：30pt 高、6pt 圆角）。
+/// 侧边栏的一行。
 fn side_row(label: &str, active: bool, t: Theme) -> El {
     row()
         .h(30.0)
@@ -536,8 +684,7 @@ fn side_row(label: &str, active: bool, t: Theme) -> El {
         .child(text(label).font(type_::LABEL).color(t.text))
 }
 
-/// 托盘图标：16×16 纯色方块（paswd 的品牌蓝 #3b82f6）。
-/// 后续可换成 TrayIcon::from_png 加载真正的图标资源。
+/// 托盘图标：16×16 纯色方块。
 fn tray_icon() -> TrayIcon {
     let (w, h) = (16u32, 16u32);
     let mut pixels = Vec::with_capacity((w * h * 4) as usize);
@@ -548,7 +695,6 @@ fn tray_icon() -> TrayIcon {
 }
 
 /// 关闭按钮：配合 keep_running() 隐藏窗口而不是退出进程（关闭到托盘）。
-/// 现有 Tauri 版的 close_behavior（ask/tray/exit）后续再对齐。
 fn on_close_request(_s: &mut State, _tx: &mut Tx) -> CloseResponse {
     CloseResponse::Close
 }
@@ -556,7 +702,6 @@ fn on_close_request(_s: &mut State, _tx: &mut Tx) -> CloseResponse {
 fn main() {
     let args: Vec<String> = std::env::args().collect();
 
-    // Native Messaging host 模式：不创建窗口，仅跑 stdio 消息循环。
     if args.iter().any(|a| a == "--native-messaging") {
         let vault_path = resolve_vault_path();
         if let Some(parent) = vault_path.parent() {
@@ -572,7 +717,6 @@ fn main() {
         ..AppSpec::new("Passwd", (960.0, 640.0), State::new, view)
     };
 
-    // CI headless：无桌面/托盘宿主，--snap 只跑一帧。
     if std::env::var("PASSWD_HEADLESS").is_ok() {
         rune::run(spec);
         return;
@@ -595,7 +739,6 @@ fn main() {
         {
             let handle = handle.clone();
             move |event: TrayEvent| match event {
-                // activate 要的是 String（激活令牌）；没有令牌时传空串。
                 TrayEvent::Activate { token } => handle.activate(token.unwrap_or_default()),
                 TrayEvent::Menu(id) => match id.as_str() {
                     "show" => handle.activate(String::new()),
@@ -603,12 +746,10 @@ fn main() {
                     "quit" => handle.quit(),
                     _ => {}
                 },
-                // TrayEvent 是 #[non_exhaustive]，外部 crate 的 match 必须留兜底分支。
                 _ => {}
             }
         },
     );
-    // 托盘创建失败（无托盘宿主等）不应阻止应用启动；Drop 时图标自动移除。
     let _tray = tray.ok();
 
     app.run();
