@@ -248,6 +248,8 @@ jobs:
           PASSWD_MASTER_PASSWORD: smoke-pass
           # --snap 是单帧快照，后台线程可能赶不上；冒烟用同步解锁保证确定性。
           PASSWD_SYNC_LOAD: '1'
+          # 自动选中第一条，让截图展示详情面板。
+          PASSWD_SELECT_FIRST: '1'
         run: cargo run --locked --bin passwd-desktop-rune -- --snap smoke.png
 
       - name: Headless snapshot (locked)
@@ -299,6 +301,8 @@ jobs:
           PASSWD_MASTER_PASSWORD: smoke-pass
           # --snap 是单帧快照，后台线程可能赶不上；冒烟用同步解锁保证确定性。
           PASSWD_SYNC_LOAD: '1'
+          # 自动选中第一条，让截图展示详情面板。
+          PASSWD_SELECT_FIRST: '1'
         run: cargo run --locked --bin passwd-desktop-rune -- --snap smoke.png
 
       - name: Headless snapshot (locked)

@@ -133,6 +133,17 @@ impl State {
                     state.status = format!("已解锁，共 {} 条", items.len());
                     state.items = items;
                     state.unlocked = true;
+                    // CI 冒烟：自动选中第一条，让截图能看到详情面板。
+                    if std::env::var("PASSWD_SELECT_FIRST").is_ok() {
+                        if let Some(first) = state.items.first() {
+                            let id = first.id.clone();
+                            state.selected = Some(id.clone());
+                            let detail = load_detail(&state.vault, &id);
+                            if let Msg::Detail(item) = detail {
+                                state.detail = Some(item);
+                            }
+                        }
+                    }
                 }
                 Msg::Failed(reason) | Msg::Error(reason) => state.status = reason,
                 Msg::Nm(text) => state.nm_status = text,
@@ -478,6 +489,7 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
         .child(el().w_full().h(1.0).fill(t.control_off))
         .child(
             TextInput::new(&s.ext_id_edit)
+                .width(Some(176.0))
                 .placeholder("扩展 ID")
                 .on_edit(|s: &mut State| &mut s.ext_id_edit)
                 .build(&k),
