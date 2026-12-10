@@ -466,6 +466,7 @@ impl State {
         }
         // CI：指定页面截图
         if let Ok(page) = std::env::var("PASSWD_SNAP_PAGE") {
+            let want_editor = page == "editor";
             s.page = match page.as_str() {
                 "totp" => Page::Totp,
                 "audit" => Page::Audit,
@@ -477,6 +478,9 @@ impl State {
             s.load_diagnostics();
             if let Ok(guard) = s.vault.lock() {
                 if let Some(v) = guard.as_ref() {
+                    if want_editor {
+                        s.types = v.list_custom_types_with_counts().unwrap_or_default();
+                    }
                     match s.page {
                         Page::Totp => {
                             s.totp = v.list_totp().unwrap_or_default();
@@ -493,6 +497,9 @@ impl State {
                         _ => {}
                     }
                 }
+            }
+            if want_editor {
+                s.edit_selected();
             }
         }
         s

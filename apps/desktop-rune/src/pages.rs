@@ -395,23 +395,71 @@ pub fn list_page(s: &State, t: Theme, k: &Kit) -> El {
 pub fn detail_pane(s: &State, t: Theme, k: &Kit) -> El {
     match &s.detail {
         Some(item) => {
+            let is_login = item.type_id.as_deref().map_or(true, |x| x == "login");
             let username = item.username.clone().unwrap_or_else(|| "—".to_string());
             let url = item.url.clone().unwrap_or_default();
             let password = if item.password.is_some() { "••••••••" } else { "—" };
             let notes = item.notes.clone().unwrap_or_else(|| "—".to_string());
-            col()
+            let type_name = item
+                .type_id
+                .as_deref()
+                .and_then(|id| s.types.iter().find(|c| c.custom_type.id == id))
+                .map(|c| c.custom_type.name.clone())
+                .unwrap_or_else(|| "登录密码".to_string());
+            let mut pane = col()
                 .grow(1.0)
                 .h_full()
                 .padding(20.0)
                 .gap(10.0)
                 .fill(t.card)
                 .child(text(item.title.as_str()).font(type_::TITLE).color(t.text))
-                .child(text(username.as_str()).font(type_::LABEL).color(t.text_secondary))
-                .child(text(url.as_str()).font(type_::LABEL).color(t.text_secondary))
-                .child(el().w_full().h(1.0).fill(t.control_off))
-                .child(text("密码").font(type_::LABEL).color(t.text_secondary))
-                .child(text(password).font(type_::BODY).color(t.text))
-                .child(text("备注").font(type_::LABEL).color(t.text_secondary))
+                .child(
+                    text(format!("类型：{type_name}"))
+                        .font(type_::LABEL)
+                        .color(t.text_secondary),
+                );
+            if is_login {
+                pane = pane
+                    .child(text(username.as_str()).font(type_::LABEL).color(t.text_secondary))
+                    .child(text(url.as_str()).font(type_::LABEL).color(t.text_secondary))
+                    .child(el().w_full().h(1.0).fill(t.control_off))
+                    .child(text("密码").font(type_::LABEL).color(t.text_secondary))
+                    .child(text(password).font(type_::BODY).color(t.text));
+            } else {
+                // 自定义类型：按 field_defs 展示 custom_fields。
+                let defs = s.type_defs(&item.type_id);
+                pane = pane.child(el().w_full().h(1.0).fill(t.control_off));
+                if defs.is_empty() {
+                    pane = pane.child(
+                        text("该类型未定义字段")
+                            .font(type_::LABEL)
+                            .color(t.text_secondary),
+                    );
+                }
+                for d in &defs {
+                    let raw = item
+                        .custom_fields
+                        .as_ref()
+                        .and_then(|cf| cf.get(&d.key))
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("");
+                    let shown = if raw.is_empty() {
+                        "—".to_string()
+                    } else if d.display == "protected" {
+                        "••••••••".to_string()
+                    } else {
+                        raw.to_string()
+                    };
+                    pane = pane
+                        .child(
+                            text(d.label.as_str())
+                                .font(type_::LABEL)
+                                .color(t.text_secondary),
+                        )
+                        .child(text(shown).font(type_::BODY).color(t.text));
+                }
+            }
+            pane.child(text("备注").font(type_::LABEL).color(t.text_secondary))
                 .child(if notes == "—" {
                     text("—").font(type_::LABEL).color(t.text)
                 } else {

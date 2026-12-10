@@ -242,6 +242,7 @@ jobs:
           cargo run --locked --bin devtool -- add smoke-pass "GitHub" "user@example.com"
           cargo run --locked --bin devtool -- add smoke-pass "Gitee" "dev@example.com"
           cargo run --locked --bin devtool -- add smoke-pass "Markdown Demo" demo "# Markdown 笔记\n\n- 列表项一\n- **粗体文本**\n- [示例链接](https://example.com)"
+          cargo run --locked --bin devtool -- add-typed smoke-pass "OpenAI API" api_token "provider=OpenAI;api_key=sk-demo-123456;base_url=https://api.openai.com/v1;default_model=gpt-4o"
 
       - name: Headless snapshot (unlocked + all pages)
         shell: bash
@@ -257,6 +258,8 @@ jobs:
           for p in totp audit settings types restore; do
             PASSWD_SNAP_PAGE="$p" cargo run --locked --bin passwd-desktop-rune -- --snap "page-$p.png"
           done
+          # 动态字段编辑器：选中 api_token 条目并打开编辑（类型选择器 + field_defs 驱动字段）。
+          PASSWD_SELECT_TITLE='OpenAI API' PASSWD_SNAP_PAGE=editor cargo run --locked --bin passwd-desktop-rune -- --snap page-editor.png
 
       - name: Headless snapshot (locked)
         env:
@@ -303,6 +306,7 @@ jobs:
           cargo run --locked --bin devtool -- add smoke-pass "GitHub" "user@example.com"
           cargo run --locked --bin devtool -- add smoke-pass "Gitee" "dev@example.com"
           cargo run --locked --bin devtool -- add smoke-pass "Markdown Demo" demo "# Markdown 笔记\n\n- 列表项一\n- **粗体文本**\n- [示例链接](https://example.com)"
+          cargo run --locked --bin devtool -- add-typed smoke-pass "OpenAI API" api_token "provider=OpenAI;api_key=sk-demo-123456;base_url=https://api.openai.com/v1;default_model=gpt-4o"
 
       - name: Headless snapshot (unlocked + all pages)
         shell: bash
@@ -318,6 +322,8 @@ jobs:
           for p in totp audit settings types restore; do
             PASSWD_SNAP_PAGE="$p" cargo run --locked --bin passwd-desktop-rune -- --snap "page-$p.png"
           done
+          # 动态字段编辑器：选中 api_token 条目并打开编辑（类型选择器 + field_defs 驱动字段）。
+          PASSWD_SELECT_TITLE='OpenAI API' PASSWD_SNAP_PAGE=editor cargo run --locked --bin passwd-desktop-rune -- --snap page-editor.png
 
       - name: Headless snapshot (locked)
         env:
