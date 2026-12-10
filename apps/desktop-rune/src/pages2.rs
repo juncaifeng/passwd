@@ -376,7 +376,21 @@ pub fn types_page(s: &State, t: Theme, k: &Kit) -> El {
                             })
                             .build(k),
                     )
-                    .child(line(f.ty.as_str(), t))
+                    .child(
+                        Button::new(f.ty.as_str())
+                            .on_press(move |s: &mut State| s.cycle_field_type(i))
+                            .build(k),
+                    )
+                    .child(
+                        Button::new(if f.required { "必填 ✓" } else { "选填" })
+                            .on_press(move |s: &mut State| s.toggle_field_required(i))
+                            .build(k),
+                    )
+                    .child(
+                        Button::new(if f.display == "protected" { "脱敏" } else { "明文" })
+                            .on_press(move |s: &mut State| s.toggle_field_display(i))
+                            .build(k),
+                    )
                     .child(
                         Button::new("删除字段")
                             .on_press(move |s: &mut State| s.remove_type_field(i))

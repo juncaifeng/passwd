@@ -16,6 +16,7 @@ publish = false
 # 复用现有核心库（纯 Rust，不依赖 Tauri）
 passwd-core = { path = "../../crates/passwd-core" }
 dirs = "5"
+serde_json = "1"
 
 # Rune：预发布，必须 pin dev 的某个 rev
 rune = { git = "https://github.com/anomalyco/rune", rev = "618e6a19ff8af8ddd22d834013d78a833730dde8" }

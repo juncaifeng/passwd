@@ -288,7 +288,7 @@ fn visible_items(s: &State) -> Vec<&passwd_core::storage::item_repo::ItemSummary
 
 pub fn list_page(s: &State, t: Theme, k: &Kit) -> El {
     if s.editor.is_some() {
-        return page_frame(s, editor_pane(s, t, k), t, k);
+        return editor_pane(s, t, k);
     }
 
     let toolbar = row()
@@ -451,37 +451,117 @@ pub fn detail_pane(s: &State, t: Theme, k: &Kit) -> El {
 }
 
 pub fn editor_pane(s: &State, t: Theme, k: &Kit) -> El {
-    let title = s.editor.as_ref().map(|e| e.id.is_some()).unwrap_or(false);
+    let Some(edit) = s.editor.as_ref() else {
+        return col();
+    };
+    let is_login = edit.type_id.as_deref().map_or(true, |x| x == "login");
+    let defs = s.type_defs(&edit.type_id);
+
     let mut form = col()
         .w_full()
         .h_full()
         .padding(24.0)
-        .gap(12.0)
+        .gap(10.0)
         .fill(t.card)
         .child(
-            text(if title { "编辑条目" } else { "新建条目" })
+            text(if edit.id.is_some() { "编辑条目" } else { "新建条目" })
                 .font(type_::TITLE)
                 .color(t.text),
+        )
+        .child(text("类型").font(type_::LABEL).color(t.text_secondary));
+
+    // 类型选择器：内置 login + 所有自定义类型。
+    let mut type_row = row().gap(8.0);
+    type_row = type_row.child(
+        Button::new(if is_login { "登录密码 ✓" } else { "登录密码" })
+            .on_press(|s: &mut State| s.set_editor_type(None))
+            .build(k),
+    );
+    for ct in &s.types {
+        let id = ct.custom_type.id.clone();
+        let name = ct.custom_type.name.clone();
+        let active = edit.type_id.as_deref() == Some(id.as_str());
+        type_row = type_row.child(
+            Button::new(if active {
+                format!("{name} ✓")
+            } else {
+                name
+            })
+            .on_press(move |s: &mut State| s.set_editor_type(Some(id.clone())))
+            .build(k),
         );
+    }
+    form = form.child(type_row);
+
+    form = form.child(field(
+        "标题",
+        &edit.title,
+        |s| &mut s.editor.as_mut().expect("editor").title,
+        k,
+    ));
+
+    if is_login {
+        form = form
+            .child(field(
+                "用户名",
+                &edit.username,
+                |s| &mut s.editor.as_mut().expect("editor").username,
+                k,
+            ))
+            .child(field(
+                "网址",
+                &edit.url,
+                |s| &mut s.editor.as_mut().expect("editor").url,
+                k,
+            ))
+            .child(field(
+                "密码",
+                &edit.password,
+                |s| &mut s.editor.as_mut().expect("editor").password,
+                k,
+            ));
+    } else {
+        // 动态字段：由 custom_types.field_defs 驱动。
+        for (i, (key, value)) in edit.custom.iter().enumerate() {
+            let label = defs
+                .iter()
+                .find(|d| &d.key == key)
+                .map(|d| {
+                    if d.display == "protected" {
+                        format!("{}（脱敏）", d.label)
+                    } else {
+                        d.label.clone()
+                    }
+                })
+                .unwrap_or_else(|| key.clone());
+            form = form.child(
+                Field::new()
+                    .label(label)
+                    .control(
+                        TextInput::new(value)
+                            .on_edit(move |s: &mut State| {
+                                &mut s.editor.as_mut().expect("editor").custom[i].1
+                            })
+                            .build(k),
+                    )
+                    .build(k),
+            );
+        }
+    }
+
     form = form
-        .child(field("标题", &s.editor.as_ref().unwrap().title, |s| {
-            &mut s.editor.as_mut().expect("editor").title
-        }, k))
-        .child(field("用户名", &s.editor.as_ref().unwrap().username, |s| {
-            &mut s.editor.as_mut().expect("editor").username
-        }, k))
-        .child(field("网址", &s.editor.as_ref().unwrap().url, |s| {
-            &mut s.editor.as_mut().expect("editor").url
-        }, k))
-        .child(field("密码", &s.editor.as_ref().unwrap().password, |s| {
-            &mut s.editor.as_mut().expect("editor").password
-        }, k))
-        .child(field("标签（逗号分隔）", &s.editor.as_ref().unwrap().tags, |s| {
-            &mut s.editor.as_mut().expect("editor").tags
-        }, k))
-        .child(field("备注", &s.editor.as_ref().unwrap().notes, |s| {
-            &mut s.editor.as_mut().expect("editor").notes
-        }, k))
+        .child(field(
+            "标签（逗号分隔）",
+            &edit.tags,
+            |s| &mut s.editor.as_mut().expect("editor").tags,
+            k,
+        ))
+        .child(field(
+            "备注（支持 Markdown）",
+            &edit.notes,
+            |s| &mut s.editor.as_mut().expect("editor").notes,
+            k,
+        ))
         .child(
             row()
                 .gap(8.0)
@@ -496,7 +576,7 @@ pub fn editor_pane(s: &State, t: Theme, k: &Kit) -> El {
                         .build(k),
                 ),
         );
-    form
+    page_frame(s, form.scroll(ScrollSpec::default()), t, k)
 }
 
 /// 关闭确认层（ask 模式）。

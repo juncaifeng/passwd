@@ -65,6 +65,10 @@ pub struct EditorState {
     pub notes: TextEdit,
     pub tags: TextEdit,
     pub category_id: Option<String>,
+    /// 条目类型（None = 内置 login）。
+    pub type_id: Option<String>,
+    /// 动态字段：按类型 field_defs 的 key 存值。
+    pub custom: Vec<(String, TextEdit)>,
 }
 
 impl EditorState {
@@ -78,10 +82,31 @@ impl EditorState {
             notes: TextEdit::new(""),
             tags: TextEdit::new(""),
             category_id: None,
+            type_id: None,
+            custom: Vec::new(),
         }
     }
 
-    pub fn from_item(item: &Item) -> Self {
+    pub fn from_item(item: &Item, defs: &[FieldDef]) -> Self {
+        let custom = defs
+            .iter()
+            .map(|d| {
+                let v = item
+                    .custom_fields
+                    .as_ref()
+                    .and_then(|cf| cf.get(&d.key))
+                    .and_then(|v| v.as_str())
+                    .map(|s| s.to_string())
+                    .or_else(|| match d.key.as_str() {
+                        "url" => item.url.clone(),
+                        "username" => item.username.clone(),
+                        "password" | "api_key" => item.password.clone(),
+                        _ => None,
+                    })
+                    .unwrap_or_default();
+                (d.key.clone(), TextEdit::new(v))
+            })
+            .collect();
         Self {
             id: Some(item.id.clone()),
             title: TextEdit::new(item.title.clone()),
@@ -91,6 +116,8 @@ impl EditorState {
             notes: TextEdit::new(item.notes.clone().unwrap_or_default()),
             tags: TextEdit::new(item.tags.clone().unwrap_or_default().join(", ")),
             category_id: item.category_id.clone(),
+            type_id: item.type_id.clone(),
+            custom,
         }
     }
 
@@ -108,7 +135,8 @@ impl EditorState {
     }
 
     /// 构造（新建）或更新（编辑）用的 Item。
-    pub fn to_item(&self) -> Item {
+    pub fn to_item(&self, defs: &[FieldDef]) -> Item {
+        let _ = defs;
         let tags: Vec<String> = self
             .tags
             .text
@@ -116,17 +144,50 @@ impl EditorState {
             .map(|s| s.trim().to_string())
             .filter(|s| !s.is_empty())
             .collect();
+        let is_login = self.type_id.as_deref().map_or(true, |t| t == "login");
+        let mut map = serde_json::Map::new();
+        for (key, edit) in &self.custom {
+            let v = edit.text.trim().to_string();
+            if !v.is_empty() {
+                map.insert(key.clone(), serde_json::Value::String(v));
+            }
+        }
+        let api_key = map
+            .get("api_key")
+            .and_then(|v| v.as_str())
+            .map(|s| s.to_string());
+        let (url, username, password, totp_secret) = if is_login {
+            (
+                Self::opt(&self.url),
+                Self::opt(&self.username),
+                Self::opt(&self.password),
+                map.get("totp_secret")
+                    .and_then(|v| v.as_str())
+                    .map(|s| s.to_string()),
+            )
+        } else {
+            // 非 login：固定列只保留 api_token 的 api_key 双写，其余全进 custom_fields。
+            (None, None, api_key.clone(), None)
+        };
+        let custom_fields = if map.is_empty() {
+            None
+        } else {
+            Some(serde_json::Value::Object(map))
+        };
         Item {
             id: self.id.clone().unwrap_or_default(),
             title: Self::text(&self.title).trim().to_string(),
-            url: Self::opt(&self.url),
-            username: Self::opt(&self.username),
-            password: Self::opt(&self.password),
+            url,
+            username,
+            password,
             notes: Self::opt(&self.notes),
-            totp_secret: None,
-            custom_fields: None,
-            category_id: self.category_id.clone().or_else(|| Some("login".to_string())),
-            type_id: None,
+            totp_secret,
+            custom_fields,
+            category_id: self
+                .category_id
+                .clone()
+                .or_else(|| Some(if is_login { "login" } else { "custom" }.to_string())),
+            type_id: self.type_id.clone(),
             folder_id: None,
             tags: if tags.is_empty() { None } else { Some(tags) },
             icon: None,
@@ -366,9 +427,15 @@ impl State {
                 s.categories = categories;
                 s.tags = tags;
                 s.unlocked = true;
-                if std::env::var("PASSWD_SELECT_FIRST").is_ok() {
-                    if let Some(first) = s.items.first() {
-                        let id = first.id.clone();
+                let select_title = std::env::var("PASSWD_SELECT_TITLE").ok();
+                let select_first = std::env::var("PASSWD_SELECT_FIRST").is_ok();
+                let target = select_title
+                    .as_deref()
+                    .and_then(|t| s.items.iter().find(|i| i.title.contains(t)))
+                    .map(|i| i.id.clone())
+                    .or_else(|| if select_first { s.items.first().map(|i| i.id.clone()) } else { None });
+                if let Some(id) = target {
+                    {
                         s.selected = Some(id.clone());
                         if let Ok(guard) = s.vault.lock() {
                             if let Some(v) = guard.as_ref() {
@@ -588,13 +655,48 @@ impl State {
 
     pub fn edit_selected(&mut self) {
         if let Some(item) = &self.detail {
-            self.editor = Some(EditorState::from_item(item));
+            let id = item.type_id.clone();
+            let defs = self.type_defs(&id);
+            self.editor = Some(EditorState::from_item(item, &defs));
+        }
+    }
+
+    /// 某个类型的字段定义（None 视为 login）。
+    pub fn type_defs(&self, type_id: &Option<String>) -> Vec<FieldDef> {
+        let id = type_id.as_deref().unwrap_or("login");
+        self.types
+            .iter()
+            .find(|t| t.custom_type.id == id)
+            .map(|t| t.custom_type.field_defs.clone())
+            .unwrap_or_default()
+    }
+
+    /// 切换编辑器里的条目类型，并按新类型 field_defs 重建动态字段（保留同 key 的值）。
+    pub fn set_editor_type(&mut self, type_id: Option<String>) {
+        let defs = self.type_defs(&type_id);
+        if let Some(edit) = self.editor.as_mut() {
+            let old: std::collections::HashMap<String, String> = edit
+                .custom
+                .iter()
+                .map(|(k, e)| (k.clone(), e.text.clone()))
+                .collect();
+            edit.type_id = type_id;
+            edit.custom = defs
+                .iter()
+                .map(|d| {
+                    (
+                        d.key.clone(),
+                        TextEdit::new(old.get(&d.key).cloned().unwrap_or_default()),
+                    )
+                })
+                .collect();
         }
     }
 
     pub fn save_editor(&mut self) {
         let Some(editor) = self.editor.take() else { return };
-        let item = editor.to_item();
+        let defs = self.type_defs(&editor.type_id);
+        let item = editor.to_item(&defs);
         if item.title.trim().is_empty() {
             self.status = "标题不能为空".to_string();
             self.editor = Some(editor);
@@ -956,6 +1058,37 @@ impl State {
         });
     }
 
+    /// 循环切换字段类型。
+    pub fn cycle_field_type(&mut self, i: usize) {
+        const TYPES: &[&str] = &["TEXT", "PASSWORD", "SECRET", "URL", "MULTISELECT", "BOOLEAN"];
+        if let Some(edit) = self.type_edit.as_mut() {
+            if let Some(f) = edit.fields.get_mut(i) {
+                let pos = TYPES.iter().position(|t| *t == f.ty).unwrap_or(0);
+                f.ty = TYPES[(pos + 1) % TYPES.len()].to_string();
+            }
+        }
+    }
+
+    pub fn toggle_field_required(&mut self, i: usize) {
+        if let Some(edit) = self.type_edit.as_mut() {
+            if let Some(f) = edit.fields.get_mut(i) {
+                f.required = !f.required;
+            }
+        }
+    }
+
+    pub fn toggle_field_display(&mut self, i: usize) {
+        if let Some(edit) = self.type_edit.as_mut() {
+            if let Some(f) = edit.fields.get_mut(i) {
+                f.display = if f.display == "plain" {
+                    "protected".to_string()
+                } else {
+                    "plain".to_string()
+                };
+            }
+        }
+    }
+
     pub fn add_type_field(&mut self) {
         if let Some(edit) = self.type_edit.as_mut() {
             edit.fields.push(FieldEdit::new());
@@ -1241,6 +1374,12 @@ pub fn apply_msg(s: &mut State, msg: Msg) -> bool {
             s.categories = categories;
             s.tags = tags;
             s.unlocked = true;
+            // 类型定义用于编辑器的动态字段。
+            if let Ok(guard) = s.vault.lock() {
+                if let Some(v) = guard.as_ref() {
+                    s.types = v.list_custom_types_with_counts().unwrap_or_default();
+                }
+            }
             if let Some(sel) = s.selected.clone() {
                 if !s.items.iter().any(|i| i.id == sel) {
                     s.selected = None;

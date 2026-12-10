@@ -241,6 +241,11 @@ jobs:
           cargo run --locked --bin devtool -- init smoke-pass
           cargo run --locked --bin devtool -- add smoke-pass "GitHub" "user@example.com"
           cargo run --locked --bin devtool -- add smoke-pass "Gitee" "dev@example.com"
+          cargo run --locked --bin devtool -- add smoke-pass "Markdown Demo" demo "# Markdown 笔记
+
+- 列表项一
+- **粗体文本**
+- [示例链接](https://example.com)"
 
       - name: Headless snapshot (unlocked + all pages)
         shell: bash
@@ -249,8 +254,8 @@ jobs:
           PASSWD_MASTER_PASSWORD: smoke-pass
           # --snap 是单帧快照，后台线程可能赶不上；冒烟用同步解锁保证确定性。
           PASSWD_SYNC_LOAD: '1'
-          # 自动选中第一条，让截图展示详情面板。
-          PASSWD_SELECT_FIRST: '1'
+          # 选中带 Markdown 备注的条目，让截图同时验证 Markdown 渲染。
+          PASSWD_SELECT_TITLE: 'Markdown Demo'
         run: |
           cargo run --locked --bin passwd-desktop-rune -- --snap smoke.png
           for p in totp audit settings types restore; do
@@ -301,6 +306,11 @@ jobs:
           cargo run --locked --bin devtool -- init smoke-pass
           cargo run --locked --bin devtool -- add smoke-pass "GitHub" "user@example.com"
           cargo run --locked --bin devtool -- add smoke-pass "Gitee" "dev@example.com"
+          cargo run --locked --bin devtool -- add smoke-pass "Markdown Demo" demo "# Markdown 笔记
+
+- 列表项一
+- **粗体文本**
+- [示例链接](https://example.com)"
 
       - name: Headless snapshot (unlocked + all pages)
         shell: bash
@@ -309,8 +319,8 @@ jobs:
           PASSWD_MASTER_PASSWORD: smoke-pass
           # --snap 是单帧快照，后台线程可能赶不上；冒烟用同步解锁保证确定性。
           PASSWD_SYNC_LOAD: '1'
-          # 自动选中第一条，让截图展示详情面板。
-          PASSWD_SELECT_FIRST: '1'
+          # 选中带 Markdown 备注的条目，让截图同时验证 Markdown 渲染。
+          PASSWD_SELECT_TITLE: 'Markdown Demo'
         run: |
           cargo run --locked --bin passwd-desktop-rune -- --snap smoke.png
           for p in totp audit settings types restore; do

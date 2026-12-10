@@ -52,6 +52,7 @@ fn main() {
                 std::process::exit(2);
             };
             let username = args.get(4).cloned();
+            let notes = args.get(5).cloned();
             let locked = match LockedVault::open(&path) {
                 Ok(locked) => locked,
                 Err(e) => fail("打开失败", e),
@@ -66,7 +67,7 @@ fn main() {
                 url: None,
                 username,
                 password: None,
-                notes: None,
+                notes,
                 totp_secret: None,
                 custom_fields: None,
                 category_id: Some("login".to_string()),
