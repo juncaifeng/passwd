@@ -15,7 +15,7 @@ on:
       - '.github/workflows/rune-desktop-check.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 env:
   # Rune 是 git 依赖；用 git CLI 拉取比 libgit2 快
@@ -358,4 +358,14 @@ jobs:
           path: apps/desktop-rune/installer/Passwd_*_x64_setup.exe
           if-no-files-found: error
           retention-days: 7
+
+      - name: Publish to GitHub Release (dev-rune)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feat/rune-desktop'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: dev-rune
+          name: Rune dev builds (rolling)
+          prerelease: true
+          make_latest: 'false'
+          files: apps/desktop-rune/installer/Passwd_*_x64_setup.exe
 
