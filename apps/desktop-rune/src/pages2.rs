@@ -360,7 +360,7 @@ pub fn types_page(s: &State, t: Theme, k: &Kit) -> El {
                     .center_y()
                     .child(
                         TextInput::new(&f.key)
-                            .width(Some(90.0))
+                            .width(Some(130.0))
                             .placeholder("key")
                             .on_edit(move |s: &mut State| {
                                 &mut s.type_edit.as_mut().expect("type").fields[i].key
@@ -369,7 +369,7 @@ pub fn types_page(s: &State, t: Theme, k: &Kit) -> El {
                     )
                     .child(
                         TextInput::new(&f.label)
-                            .width(Some(110.0))
+                            .width(Some(130.0))
                             .placeholder("标签")
                             .on_edit(move |s: &mut State| {
                                 &mut s.type_edit.as_mut().expect("type").fields[i].label
