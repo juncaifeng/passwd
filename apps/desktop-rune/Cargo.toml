@@ -23,6 +23,10 @@ rune = { git = "https://github.com/anomalyco/rune", rev = "618e6a19ff8af8ddd22d8
 # markdown：paswd 的安全笔记是 Markdown（现有 Tauri 版用 react-markdown + remark-gfm）。
 rune-kit = { git = "https://github.com/anomalyco/rune", rev = "618e6a19ff8af8ddd22d834013d78a833730dde8", features = ["markdown"] }
 
+# Native Messaging host 注册要写 Windows 注册表；仅 Windows 需要。
+[target.'cfg(windows)'.dependencies]
+winreg = "0.52"
+
 # Rune 要求的 patch：必须与上面的 rune 依赖同 URL、同 rev。
 # 列表来自 Rune 该 rev 的根 Cargo.toml / crates/rune/README.md「Add it」。
 [patch.crates-io]

@@ -23,6 +23,8 @@
 
 #![forbid(unsafe_code)]
 
+mod nm;
+
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -45,6 +47,8 @@ type Waker = Arc<dyn Fn() + Send + Sync>;
 enum Msg {
     Loaded { items: Vec<ItemSummary> },
     Failed(String),
+    /// Native Messaging host 注册结果（成功路径或失败原因）。
+    Nm(String),
 }
 
 /// 已解锁的 Vault 的共享槽：后台线程写入，锁定时清空。
@@ -76,6 +80,10 @@ struct State {
     waker: Option<Waker>,
     /// 监视线程置位：vault.db 被别的进程（NM host 等）改过。
     external_change: Arc<AtomicBool>,
+    /// 浏览器扩展 ID 输入框（Native Messaging host 注册用）。
+    ext_id_edit: TextEdit,
+    /// Native Messaging host 注册结果。
+    nm_status: String,
 }
 
 impl State {
@@ -101,6 +109,8 @@ impl State {
             inbox: Arc::new(Mutex::new(None)),
             waker: None,
             external_change: Arc::new(AtomicBool::new(false)),
+            ext_id_edit: TextEdit::new(""),
+            nm_status: String::new(),
         };
 
         if std::env::var("PASSWD_SYNC_LOAD").is_ok() {
@@ -178,6 +188,44 @@ impl State {
         self.unlocked = false;
         self.busy = false;
         self.status = "已锁定，请输入主密码解锁".to_string();
+    }
+
+    /// 注册 Native Messaging host：写 .bat + JSON + Windows 注册表。
+    /// 全是 I/O，放后台线程；结果经 inbox 回来，不占用解锁的 busy 状态。
+    fn register_nm_host(&mut self) {
+        let ids: Vec<String> = self
+            .ext_id_edit
+            .text
+            .split(',')
+            .map(|id| id.trim().to_string())
+            .filter(|id| !id.is_empty())
+            .collect();
+        if ids.is_empty() {
+            self.nm_status = "请先填写扩展 ID".to_string();
+            return;
+        }
+        let Some(waker) = self.waker.clone() else {
+            return;
+        };
+        let data_dir = self
+            .vault_path
+            .parent()
+            .map(|p| p.to_path_buf())
+            .unwrap_or_else(|| PathBuf::from("."));
+        let inbox = Arc::clone(&self.inbox);
+        let _ = rune::task::spawn("passwd-nm-register", move || {
+            let msg = match std::env::current_exe() {
+                Ok(exe) => match nm::register(&data_dir, &exe, &ids, true, true) {
+                    Ok(json) => Msg::Nm(format!("已注册：{}", json.display())),
+                    Err(e) => Msg::Nm(format!("注册失败：{e}")),
+                },
+                Err(e) => Msg::Nm(format!("无法获取 EXE 路径：{e}")),
+            };
+            if let Ok(mut slot) = inbox.lock() {
+                *slot = Some(msg);
+            }
+            waker();
+        });
     }
 }
 
@@ -293,6 +341,7 @@ fn poll(s: &mut State, _t: f64, _tx: &mut Tx) -> bool {
             s.status = reason;
             s.items.clear();
         }
+        Msg::Nm(text) => s.nm_status = text,
     }
     true
 }
@@ -359,6 +408,21 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
             .build(&k);
 
         body = body.child(input).child(unlock);
+    }
+
+    // Native Messaging host 注册（浏览器扩展连桌面端用）。
+    let ext_input = TextInput::new(&s.ext_id_edit)
+        .placeholder("扩展 ID（多个用逗号分隔）")
+        .on_edit(|s: &mut State| &mut s.ext_id_edit)
+        .build(&k);
+    let register = Button::new("注册 NM Host")
+        .on_press(|s: &mut State| s.register_nm_host())
+        .build(&k);
+    body = body
+        .child(Field::new().label("浏览器扩展").control(ext_input).build(&k))
+        .child(register);
+    if !s.nm_status.is_empty() {
+        body = body.child(text(s.nm_status.as_str()).color(t.text_secondary));
     }
 
     // rune-kit 的浮层（Dialog/Menu/Select/Toast…）要挂在 root 上才不会被裁剪；
