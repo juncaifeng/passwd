@@ -40,17 +40,16 @@ fn poll(s: &mut State, _t: f64, _tx: &mut Tx) -> bool {
         s.refresh();
         changed = true;
     }
-    let msg = {
-        let Ok(mut slot) = s.inbox.lock() else {
+    let msgs = {
+        let Ok(mut queue) = s.inbox.lock() else {
             return changed;
         };
-        slot.take()
+        std::mem::take(&mut *queue)
     };
-    let Some(msg) = msg else {
-        return changed;
-    };
-    let applied = apply_msg(s, msg);
-    changed || applied
+    for msg in msgs {
+        changed |= apply_msg(s, msg);
+    }
+    changed
 }
 
 fn view(s: &State, cx: &mut Cx<State>) -> El {

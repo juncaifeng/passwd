@@ -336,7 +336,8 @@ pub struct State {
     pub busy: bool,
     pub page: Page,
     pub vault: VaultSlot,
-    pub inbox: Arc<Mutex<Option<Msg>>>,
+    /// 后台任务 → UI 的消息队列。单槽会让并发任务互相覆盖（TOTP 列表曾被验证码消息挤掉）。
+    pub inbox: Arc<Mutex<Vec<Msg>>>,
     pub waker: Option<Arc<dyn Fn() + Send + Sync>>,
     pub external_change: Arc<AtomicBool>,
     // 解锁
@@ -414,7 +415,7 @@ impl State {
             busy: false,
             page: Page::List,
             vault: Arc::new(Mutex::new(None)),
-            inbox: Arc::new(Mutex::new(None)),
+            inbox: Arc::new(Mutex::new(Vec::new())),
             waker: None,
             external_change: Arc::new(AtomicBool::new(false)),
             password_edit: TextEdit::new(""),
@@ -563,8 +564,8 @@ impl State {
         let inbox = Arc::clone(&self.inbox);
         let _ = rune::task::spawn(name, move || {
             let msg = f();
-            if let Ok(mut slot) = inbox.lock() {
-                *slot = Some(msg);
+            if let Ok(mut queue) = inbox.lock() {
+                queue.push(msg);
             }
             waker();
         });
@@ -958,19 +959,10 @@ impl State {
             let Ok(guard) = vault.lock() else { return Msg::Error("密码库忙".into()) };
             let Some(v) = guard.as_ref() else { return Msg::Error("尚未解锁".into()) };
             match v.list_totp() {
-                Ok(entries) => {
-                    let mut codes = Vec::new();
-                    for e in &entries {
-                        if let Ok(c) = v.generate_totp_code(&e.id) {
-                            codes.push((e.id.clone(), c.code));
-                        }
-                    }
-                    Msg::Totp(entries)
-                }
+                Ok(entries) => Msg::Totp(entries),
                 Err(e) => Msg::Error(format!("读取 TOTP 失败: {e}")),
             }
         });
-        self.refresh_totp_codes();
     }
 
     pub fn refresh_totp_codes(&mut self) {
