@@ -20,9 +20,9 @@
 | TOTP | 列表 + 实时验证码、添加/删除、`otpauth://` URI 导入 |
 | 安全审计 | 评分、弱密码、重复密码、过期密码、未启用 MFA、主密码强度 |
 | 设置 | 改主密码、防护开关、同步配置（Gitee/坚果云）测试与执行、诊断、关闭行为、重置、Native Messaging 注册 |
-| 分类树 | 增删、层级缩进、过滤 |
+| 分类树 | 增删、层级缩进、过滤、自定义分类拖拽排序（同级换位，写回 `sort_order`） |
 | 笔记 | Markdown 渲染（标题/列表/粗体/链接/代码） |
-| 列表图标 | 分类色块 + 标题首字母 favicon 占位 |
+| 列表图标 | 站点真实 favicon：解析首页 `<link rel="icon">` → `/favicon.ico`，支持 PNG/ICO（含内嵌 PNG、24/32 位 BMP），缓存到 `<vault>/favicons/<host>.bin`；失败回落首字母色块 |
 | 桌面集成 | 托盘（显示/锁定/退出）、关闭行为 `tray`/`exit`/`ask`（确认层）、外部改动监听 |
 
 ## 构建与验证
@@ -42,8 +42,13 @@ gh run watch
 - `smoke-linux` / `smoke-windows`：headless 截图（主界面 + totp/audit/settings/types/restore/editor）
 - `package-windows`：release 构建 + NSIS 安装包，发布到 `dev-rune` Release
 
-单元测试覆盖编辑器映射：login 固定列、类型化条目的 `type_id` + `custom_fields`、`api_key` 双写、
-空值不落库、从 `Item` 回填动态字段（缺失时回落固定列）。
+单元测试覆盖：
+
+- 编辑器映射：login 固定列、类型化条目的 `type_id` + `custom_fields`、`api_key` 双写、空值不落库、
+  从 `Item` 回填动态字段（缺失时回落固定列）。
+- favicon：host 归一化、`<link rel=icon>` 解析与相对/协议相对 URL、PNG 解码与非法字节拒绝。
+- 分类拖拽：只在同级（同 parent）非系统分类之间换位；`reorder_categories` 的 `sort_order`
+  持久化（临时 vault 里建 A/B 后反序，再读出验证）。
 
 安装包：<https://github.com/juncaifeng/passwd/releases/tag/dev-rune>
 
@@ -63,7 +68,8 @@ gh run watch
 
 ## 已知限制
 
-- 列表 favicon 目前是分类色块 + 首字母，未加载网站真实图标。
-- 分类树未实现拖拽排序。
-- 托盘、关闭行为、Native Messaging 注册表写入、`--native-messaging` 的运行时行为
-  需要真实 Windows 桌面手动验证（CI 无桌面环境，只验证编译/链接/渲染/打包）。
+- favicon 只识别站点的 `<link rel=icon>` 与 `/favicon.ico`；SVG/AVIF 图标不解码，回落首字母。
+- 拖拽排序只在同级分类之间换位，不支持拖入/拖出父级（改父级请在分类编辑里改）。
+- 托盘、关闭行为、Native Messaging 注册表写入、`--native-messaging` 的运行时行为，
+  以及点击/右键/拖拽的真实手感，需要真实 Windows 桌面手动验证（CI 无桌面环境，
+  只验证编译/链接/渲染/打包与纯逻辑单测）。
