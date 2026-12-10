@@ -175,12 +175,12 @@ fn main() {
             // 初始化脚本跑在空目录上，不能先解锁。
             if mode.as_str() == "init" || mode.as_str() == "init-pending" {
                 events.push(json!({"t":0.2,"type":"click","key":"setup-password"}));
-                events.push(json!({"t":0.4,"type":"type","text":"Passwd-Demo-123"}));
-                events.push(json!({"t":0.9,"type":"click","key":"setup-confirm"}));
-                events.push(json!({"t":1.1,"type":"type","text":"Passwd-Demo-123"}));
-                events.push(json!({"t":1.5,"type":"click","key":"setup-create"}));
+                events.push(json!({"t":0.3,"type":"type","text":"Passwd-Demo-123"}));
+                events.push(json!({"t":1.3,"type":"click","key":"setup-confirm"}));
+                events.push(json!({"t":1.4,"type":"type","text":"Passwd-Demo-123"}));
+                events.push(json!({"t":2.4,"type":"click","key":"setup-create"}));
                 if mode.as_str() == "init" {
-                    events.push(json!({"t":2.2,"type":"click","key":"setup-continue"}));
+                    events.push(json!({"t":3.2,"type":"click","key":"setup-continue"}));
                 }
                 if let Some(parent) = std::path::Path::new(out).parent() {
                     let _ = std::fs::create_dir_all(parent);
