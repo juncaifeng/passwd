@@ -91,7 +91,7 @@ impl EditorState {
     }
 
     pub fn from_item(item: &Item, defs: &[FieldDef]) -> Self {
-        let custom = defs
+        let custom: Vec<(String, TextEdit)> = defs
             .iter()
             .map(|d| {
                 let v = item
