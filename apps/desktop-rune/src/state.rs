@@ -1030,6 +1030,11 @@ impl State {
             format!("{before}{selected}{after}")
         };
         self.note_edit.insert(&text);
+        // 把光标放回结束标记之前，点 🛡 后直接输入就会落在保护块内。
+        if !after.is_empty() {
+            let caret = self.note_edit.range().0;
+            self.note_edit.set_caret(caret.saturating_sub(after.len()));
+        }
     }
 
     /// 详情页「追加」：把备注带时间戳追加到条目末尾。
