@@ -78,6 +78,27 @@ jobs:
       - name: cargo metadata --locked
         run: cargo metadata --locked --format-version 1 > /dev/null
 
+  # 核心库单测（含新增的密码生成器）：Rune 应用把 passwd-core 当路径依赖，
+  # 应用侧的 cargo test 不会跑核心库的测试，这里单独跑。
+  core-tests:
+    name: passwd-core tests
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@1.99.1
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: .
+
+      - name: cargo test -p passwd-core (locked)
+        working-directory: .
+        run: cargo test --locked -p passwd-core
+
   check-linux:
     needs: lock-refresh
     runs-on: ubuntu-latest
