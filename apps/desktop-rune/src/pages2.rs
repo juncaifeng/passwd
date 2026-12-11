@@ -422,6 +422,11 @@ pub fn settings_page(s: &State, t: Theme, k: &Kit) -> El {
                 .key("set-lock-blur"),
         )
         .child(line("公共电脑建议开启；锁定后需要重新输入主密码。", t))
+        .child(line("快捷键", t))
+        .child(line(
+            "Ctrl+K 命令面板 · Ctrl+F 搜索 · Ctrl+N 新建 · Ctrl+L 锁定",
+            t,
+        ))
         .child(line("云同步（坚果云 / Gitee）", t))
         .child(
             row()

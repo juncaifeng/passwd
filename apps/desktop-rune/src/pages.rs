@@ -1565,7 +1565,7 @@ pub fn window_bar(_s: &State, t: Theme, k: &Kit) -> El {
         )
         .child(el().grow(1.0))
         .child(
-            Button::new("⌘K 搜索")
+            Button::new("Ctrl+K 搜索")
                 .size(ButtonSize::Small)
                 .variant(ButtonVariant::Ghost)
                 .on_press_tx(|s: &mut State, tx: &mut Tx| {
@@ -1673,7 +1673,7 @@ pub fn palette_overlay(s: &State, t: Theme, k: &Kit) -> El {
                         .build(k)
                         .key("palette-input"),
                 )
-                .child(list.h(360.0).scroll(ScrollSpec::default()))
+                .child(list.h(336.0).scroll(ScrollSpec::default()))
                 .child(
                     row()
                         .w_full()

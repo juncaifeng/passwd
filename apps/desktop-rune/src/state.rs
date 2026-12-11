@@ -1038,7 +1038,8 @@ impl State {
             matched_items.append(&mut matched_actions);
             matched_items
         };
-        out.truncate(10);
+        // 面板固定 8 行高，超出部分靠滚动，避免半行被裁掉。
+        out.truncate(8);
         out
     }
 
