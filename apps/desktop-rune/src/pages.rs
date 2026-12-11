@@ -488,8 +488,9 @@ pub fn list_page(s: &State, t: Theme, k: &Kit) -> El {
                 })
                 .child(icon)
                 .child(
+                    // 固定文字列宽度，长标题才能出现省略号而不是压到菜单按钮下面。
                     col()
-                        .grow(1.0)
+                        .w(168.0)
                         .gap(2.0)
                         .child(
                             text(item.title.as_str())
