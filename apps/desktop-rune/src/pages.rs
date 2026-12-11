@@ -1468,30 +1468,8 @@ pub fn window_bar(_s: &State, t: Theme, k: &Kit) -> El {
                 .build(k)
                 .key("win-lock"),
         )
-        .child(
-            Button::new("—")
-                .size(ButtonSize::Small)
-                .variant(ButtonVariant::Ghost)
-                .on_press_tx(|_s: &mut State, tx: &mut Tx| tx.minimize())
-                .build(k)
-                .key("win-min"),
-        )
-        .child(
-            Button::new("□")
-                .size(ButtonSize::Small)
-                .variant(ButtonVariant::Ghost)
-                .on_press_tx(|_s: &mut State, tx: &mut Tx| tx.toggle_maximized())
-                .build(k)
-                .key("win-max"),
-        )
-        .child(
-            Button::new("✕")
-                .size(ButtonSize::Small)
-                .variant(ButtonVariant::Danger)
-                .on_press_tx(|_s: &mut State, tx: &mut Tx| tx.close_window())
-                .build(k)
-                .key("win-close"),
-        )
+        // 最小化 / 最大化 / 关闭沿用系统标题栏：Rune 的自绘窗口操作在这台
+        // 双显卡机器上会触发 GPU surface 重建错误，保留系统按钮更稳。
 }
 /// 关闭确认层（ask 模式）。
 pub fn confirm_close_view(s: &State, t: Theme, k: &Kit) -> El {
