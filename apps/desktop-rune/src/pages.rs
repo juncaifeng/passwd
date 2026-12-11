@@ -68,7 +68,11 @@ pub fn sidebar(s: &State, t: Theme, k: &Kit) -> El {
                 });
             }
             let mut row_el = row_el.child(
-                text(cat.name.as_str()).font(type_::LABEL).color(t.text).grow(1.0),
+                text(cat.name.as_str())
+                    .font(type_::LABEL)
+                    .color(t.text)
+                    .truncate()
+                    .grow(1.0),
             );
             if !cat.is_system {
                 let del_id = cat.id.clone();
@@ -157,7 +161,8 @@ fn tag_row(tag: &str, active: bool, t: Theme) -> El {
         .child(
             text(tag)
                 .font(type_::LABEL)
-                .color(tok::accent(0, false)),
+                .color(tok::accent(0, false))
+                .truncate(),
         )
 }
 
@@ -486,8 +491,18 @@ pub fn list_page(s: &State, t: Theme, k: &Kit) -> El {
                     col()
                         .grow(1.0)
                         .gap(2.0)
-                        .child(text(item.title.as_str()).font(type_::BODY).color(t.text))
-                        .child(text(sub.as_str()).font(type_::LABEL).color(t.text_secondary)),
+                        .child(
+                            text(item.title.as_str())
+                                .font(type_::BODY)
+                                .color(t.text)
+                                .truncate(),
+                        )
+                        .child(
+                            text(sub.as_str())
+                                .font(type_::LABEL)
+                                .color(t.text_secondary)
+                                .truncate(),
+                        ),
                 )
                 .child(
                     text(item.tags.first().map(|s| s.as_str()).unwrap_or(""))
@@ -585,10 +600,16 @@ fn v2_muted(v: &str, t: Theme) -> El {
 }
 
 /// 小号「复制」：把值写进剪贴板并回显状态。
-fn v2_copy(value: String, key: String, k: &Kit) -> El {
-    Button::new("复制")
+fn v2_copy(s: &State, value: String, key: String, k: &Kit) -> El {
+    let copied = s.copied_key.as_deref() == Some(key.as_str());
+    let key_set = key.clone();
+    Button::new(if copied { "已复制 ✓" } else { "复制" })
         .size(ButtonSize::Small)
-        .variant(ButtonVariant::Ghost)
+        .variant(if copied {
+            ButtonVariant::Submit
+        } else {
+            ButtonVariant::Ghost
+        })
         .on_press_tx(move |s: &mut State, tx: &mut Tx| {
             if value.is_empty() {
                 s.status = "没有内容可复制".to_string();
@@ -596,6 +617,7 @@ fn v2_copy(value: String, key: String, k: &Kit) -> El {
             }
             tx.copy(value.clone());
             s.status = "已复制到剪贴板".to_string();
+            s.copied_key = Some(key_set.clone());
         })
         .build(k)
         .key(key)
@@ -622,19 +644,36 @@ fn v2_open(url: String, key: String, k: &Kit) -> El {
 }
 
 /// 小号密码复制：30 秒后自动清空。
-fn v2_copy_secret(password: Option<String>, label: &str, key: String, k: &Kit) -> El {
-    Button::new(label)
-        .size(ButtonSize::Small)
-        .variant(ButtonVariant::Ghost)
-        .on_press_tx(move |s: &mut State, tx: &mut Tx| match password.as_deref() {
-            Some(p) if !p.is_empty() => {
-                let _ = tx.copy_secret(p.to_string(), std::time::Duration::from_secs(30));
-                s.status = "已复制，30 秒后自动清空剪贴板".to_string();
-            }
-            _ => s.status = "该条目没有密码".to_string(),
-        })
-        .build(k)
-        .key(key)
+fn v2_copy_secret(
+    s: &State,
+    password: Option<String>,
+    label: &str,
+    key: String,
+    k: &Kit,
+) -> El {
+    let copied = s.copied_key.as_deref() == Some(key.as_str());
+    let key_set = key.clone();
+    Button::new(if copied {
+        format!("{label} ✓")
+    } else {
+        label.to_string()
+    })
+    .size(ButtonSize::Small)
+    .variant(if copied {
+        ButtonVariant::Submit
+    } else {
+        ButtonVariant::Ghost
+    })
+    .on_press_tx(move |s: &mut State, tx: &mut Tx| match password.as_deref() {
+        Some(p) if !p.is_empty() => {
+            let _ = tx.copy_secret(p.to_string(), std::time::Duration::from_secs(30));
+            s.status = "已复制，30 秒后自动清空剪贴板".to_string();
+            s.copied_key = Some(key_set.clone());
+        }
+        _ => s.status = "该条目没有密码".to_string(),
+    })
+    .build(k)
+    .key(key)
 }
 
 /// 字段：小号灰色标签在上，值在下，右侧操作按钮。
@@ -650,6 +689,24 @@ fn v2_field(label: &str, value: El, actions: Vec<El>, t: Theme) -> El {
                 .gap(8.0)
                 .center_y()
                 .child(value.grow(1.0))
+                .child(actions),
+        )
+}
+
+/// 与 v2_field 相同，但值不拉伸（用于徽章等只占内容宽度的元素）。
+fn v2_field_inline(label: &str, value: El, actions: Vec<El>, t: Theme) -> El {
+    let actions = actions.into_iter().fold(row().gap(2.0), |r, e| r.child(e));
+    col()
+        .w_full()
+        .gap(3.0)
+        .child(text(label).font(type_::LABEL).color(t.text_secondary))
+        .child(
+            row()
+                .w_full()
+                .gap(8.0)
+                .center_y()
+                .child(value)
+                .child(el().grow(1.0))
                 .child(actions),
         )
 }
@@ -730,7 +787,12 @@ fn v2_header(s: &State, item: &Item, is_token: bool, type_name: &str, t: Theme, 
     };
 
     let copy_label = if is_token { "复制 API Key" } else { "复制密码" };
-    let copy_primary = Button::new(copy_label)
+    let primary_copied = s.copied_key.as_deref() == Some("detail-copy-primary");
+    let copy_primary = Button::new(if primary_copied {
+        "已复制 ✓"
+    } else {
+        copy_label
+    })
         .variant(ButtonVariant::Submit)
         .on_press_tx({
             let pw = item.password.clone();
@@ -738,6 +800,7 @@ fn v2_header(s: &State, item: &Item, is_token: bool, type_name: &str, t: Theme, 
                 Some(p) if !p.is_empty() => {
                     let _ = tx.copy_secret(p.to_string(), std::time::Duration::from_secs(30));
                     s.status = "已复制，30 秒后自动清空剪贴板".to_string();
+                    s.copied_key = Some("detail-copy-primary".to_string());
                 }
                 _ => s.status = "该条目没有密码".to_string(),
             }
@@ -873,6 +936,7 @@ fn v2_protected_note(i: usize, content: &str, revealed: bool, t: Theme, k: &Kit)
         )
         .child(toggle)
         .child(v2_copy(
+            s,
             content.to_string(),
             format!("detail-copy-protected-{i}"),
             k,
@@ -920,7 +984,7 @@ pub fn detail_pane(s: &State, t: Theme, k: &Kit) -> El {
                     } else {
                         provider
                     };
-                    sec = sec.child(v2_field("服务商", v2_badge(&label, t), Vec::new(), t));
+                    sec = sec.child(v2_field_inline("服务商", v2_badge(&label, t), Vec::new(), t));
                 }
                 if let Some(pw) = item.password.clone().filter(|p| !p.is_empty()) {
                     let shown = if s.detail_reveal {
@@ -939,7 +1003,7 @@ pub fn detail_pane(s: &State, t: Theme, k: &Kit) -> El {
                         shown,
                         vec![
                             reveal,
-                            v2_copy_secret(item.password.clone(), "复制 Key", "detail-copy-key".into(), k),
+                            v2_copy_secret(s, item.password.clone(), "复制 Key", "detail-copy-key".into(), k),
                         ],
                         t,
                     ));
@@ -950,7 +1014,7 @@ pub fn detail_pane(s: &State, t: Theme, k: &Kit) -> El {
                         "Base URL",
                         v2_value(&base_url, t),
                         vec![
-                            v2_copy(base_url.clone(), "detail-copy-base".into(), k),
+                            v2_copy(s, base_url.clone(), "detail-copy-base".into(), k),
                             v2_open(base_url, "detail-open-base".into(), k),
                         ],
                         t,
@@ -961,7 +1025,7 @@ pub fn detail_pane(s: &State, t: Theme, k: &Kit) -> El {
                     sec = sec.child(v2_field(
                         "默认模型",
                         v2_value(&model, t),
-                        vec![v2_copy(model, "detail-copy-model".into(), k)],
+                        vec![v2_copy(s, model, "detail-copy-model".into(), k)],
                         t,
                     ));
                 }
@@ -975,7 +1039,7 @@ pub fn detail_pane(s: &State, t: Theme, k: &Kit) -> El {
                         sec = sec.child(v2_field(
                             label,
                             v2_value(&value, t),
-                            vec![v2_copy(value, format!("detail-copy-{key}"), k)],
+                            vec![v2_copy(s, value, format!("detail-copy-{key}"), k)],
                             t,
                         ));
                     }
@@ -987,7 +1051,7 @@ pub fn detail_pane(s: &State, t: Theme, k: &Kit) -> El {
                     sec = sec.child(v2_field(
                         "用户名",
                         v2_value(&username, t),
-                        vec![v2_copy(username, "detail-copy-user".into(), k)],
+                        vec![v2_copy(s, username, "detail-copy-user".into(), k)],
                         t,
                     ));
                 }
@@ -1008,7 +1072,7 @@ pub fn detail_pane(s: &State, t: Theme, k: &Kit) -> El {
                         shown,
                         vec![
                             reveal,
-                            v2_copy_secret(item.password.clone(), "复制", "detail-copy-pw".into(), k),
+                            v2_copy_secret(s, item.password.clone(), "复制", "detail-copy-pw".into(), k),
                         ],
                         t,
                     ));
@@ -1031,7 +1095,7 @@ pub fn detail_pane(s: &State, t: Theme, k: &Kit) -> El {
                         "网址",
                         v2_value(&url, t),
                         vec![
-                            v2_copy(url.clone(), "detail-copy-url".into(), k),
+                            v2_copy(s, url.clone(), "detail-copy-url".into(), k),
                             v2_open(url, "detail-open-url".into(), k),
                         ],
                         t,
@@ -1060,6 +1124,7 @@ pub fn detail_pane(s: &State, t: Theme, k: &Kit) -> El {
                     let mut acts = Vec::new();
                     if !raw.is_empty() {
                         acts.push(v2_copy(
+                            s,
                             raw.to_string(),
                             format!("detail-copy-{}-{}", item.id, d.key),
                             k,

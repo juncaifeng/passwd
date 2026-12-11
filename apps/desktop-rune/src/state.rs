@@ -357,6 +357,8 @@ pub struct State {
     pub detail: Option<Item>,
     /// 详情页是否明文显示密码（每次选中条目重置）。
     pub detail_reveal: bool,
+    /// 最近一次复制的按钮 key：用于按钮上的「已复制」反馈。
+    pub copied_key: Option<String>,
     /// 详情页标签输入框。
     pub tag_edit: TextEdit,
     /// 详情页「快速追加备注」输入框。
@@ -440,6 +442,7 @@ impl State {
             selected: None,
             detail: None,
             detail_reveal: false,
+            copied_key: None,
             tag_edit: TextEdit::new(""),
             note_edit: TextEdit::new(""),
             note_revealed: HashSet::new(),
@@ -831,6 +834,7 @@ impl State {
         self.selected = None;
         self.detail = None;
         self.detail_reveal = false;
+        self.copied_key = None;
         self.note_revealed.clear();
         self.editor = None;
         self.page = Page::List;
@@ -842,6 +846,7 @@ impl State {
         self.selected = Some(id.clone());
         self.detail = None;
         self.detail_reveal = false;
+        self.copied_key = None;
         self.note_revealed.clear();
         let vault = Arc::clone(&self.vault);
         self.spawn("passwd-detail", move || {
