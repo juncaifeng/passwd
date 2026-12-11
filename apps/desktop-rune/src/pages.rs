@@ -8,22 +8,17 @@ use passwd_core::storage::item_repo::Item;
 use crate::state::{Page, State};
 
 pub fn sidebar(s: &State, t: Theme, k: &Kit) -> El {
-    let dark = s.page != Page::List;
-    let _ = dark;
-    let mut side = col()
-        .w(200.0)
-        .h_full()
-        .padding(12.0)
+    let brand = row()
+        .h(40.0)
+        .gap(8.0)
+        .center_y()
+        .child(el().size(22.0, 22.0).radius(6.0).fill(tok::accent(0, false)))
+        .child(text("Passwd").font(type_::BODY).color(t.text));
+
+    // 导航、分类、标签全部放进可滚动区域：窗口矮时标签再多也不会被裁掉。
+    let mut body = col()
+        .w_full()
         .gap(4.0)
-        .fill(t.card)
-        .child(
-            row()
-                .h(40.0)
-                .gap(8.0)
-                .center_y()
-                .child(el().size(22.0, 22.0).radius(6.0).fill(tok::accent(0, false)))
-                .child(text("Passwd").font(type_::BODY).color(t.text)),
-        )
         .child(text("导航").font(type_::LABEL).color(t.text_secondary));
     for (label, page) in [
         ("全部条目", Page::List),
@@ -33,11 +28,11 @@ pub fn sidebar(s: &State, t: Theme, k: &Kit) -> El {
         ("自定义类型", Page::Types),
         ("从云端恢复", Page::Restore),
     ] {
-        side = side.child(nav_row(label, s.page == page, page, t));
+        body = body.child(nav_row(label, s.page == page, page, t));
     }
-    side = side.child(el().w_full().h(1.0).fill(t.control_off));
+    body = body.child(el().w_full().h(1.0).fill(t.control_off));
     if !s.categories.is_empty() {
-        side = side.child(text("分类").font(type_::LABEL).color(t.text_secondary));
+        body = body.child(text("分类").font(type_::LABEL).color(t.text_secondary));
         for cat in &s.categories {
             let id = cat.id.clone();
             let drag_id = cat.id.clone();
@@ -52,6 +47,9 @@ pub fn sidebar(s: &State, t: Theme, k: &Kit) -> El {
                 .center_y()
                 .radius(6.0)
                 .fill(if active || dragging { t.control_off } else { t.card })
+                .hover(t.hover)
+                .press(t.press)
+                .cursor(rune::Cursor::Pointer)
                 .on_press(move |s: &mut State| {
                     s.category_filter = if s.category_filter.as_deref() == Some(id.as_str()) {
                         None
@@ -81,9 +79,9 @@ pub fn sidebar(s: &State, t: Theme, k: &Kit) -> El {
                         .key(format!("cat-del-{}", cat.id)),
                 );
             }
-            side = side.child(row_el);
+            body = body.child(row_el);
         }
-        side = side.child(
+        body = body.child(
             row()
                 .gap(6.0)
                 .child(
@@ -97,19 +95,27 @@ pub fn sidebar(s: &State, t: Theme, k: &Kit) -> El {
         );
     }
     if !s.tags.is_empty() {
-        side = side.child(text("标签").font(type_::LABEL).color(t.text_secondary));
-        for tag in s.tags.iter().take(6) {
+        body = body.child(text("标签").font(type_::LABEL).color(t.text_secondary));
+        for tag in &s.tags {
             let active = s.tag_filter.as_deref() == Some(tag.as_str());
-            side = side.child(tag_row(tag, active, t));
+            body = body.child(tag_row(tag, active, t));
         }
     }
-    side.child(
+    body = body.child(
         row()
             .gap(8.0)
             .child(Button::new("锁定").on_press(|s: &mut State| s.lock()).build(k)),
-    )
-}
+    );
 
+    col()
+        .w(200.0)
+        .h_full()
+        .padding(12.0)
+        .gap(4.0)
+        .fill(t.card)
+        .child(brand)
+        .child(body.scroll(ScrollSpec::default()).grow(1.0).min_h(0.0))
+}
 fn nav_row(label: &str, active: bool, page: Page, t: Theme) -> El {
     row()
         .h(30.0)
@@ -118,6 +124,9 @@ fn nav_row(label: &str, active: bool, page: Page, t: Theme) -> El {
         .center_y()
         .radius(6.0)
         .fill(if active { t.control_off } else { t.card })
+        .hover(t.hover)
+        .press(t.press)
+        .cursor(rune::Cursor::Pointer)
         .on_press(move |s: &mut State| {
             s.page = page;
             // TOTP 页进入即加载列表并生成验证码，不用先点「刷新」。
@@ -136,6 +145,9 @@ fn tag_row(tag: &str, active: bool, t: Theme) -> El {
         .center_y()
         .radius(6.0)
         .fill(if active { t.control_off } else { t.card })
+        .hover(t.hover)
+        .press(t.press)
+        .cursor(rune::Cursor::Pointer)
         .on_press(move |s: &mut State| {
             s.tag_filter = if s.tag_filter.as_deref() == Some(tag_owned.as_str()) {
                 None
@@ -420,6 +432,9 @@ pub fn list_page(s: &State, t: Theme, k: &Kit) -> El {
                 .center_y()
                 .radius(8.0)
                 .fill(if active { t.control_off } else { t.card })
+                .hover(t.hover)
+                .press(t.press)
+                .cursor(rune::Cursor::Pointer)
                 .on_press(move |s: &mut State| s.select(press.clone()))
                 .on_secondary_press(move |s: &mut State, p, _tx: &mut Tx| {
                     s.menu_item = Some(menu.clone());
