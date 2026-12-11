@@ -352,7 +352,14 @@ pub fn list_page(s: &State, t: Theme, k: &Kit) -> El {
                 .child(Button::new("新建").on_press(|s: &mut State| s.start_new_item()).build(k))
                 .child(Button::new("重读").on_press(|s: &mut State| s.refresh()).build(k)),
         )
-        .child(text(s.status.as_str()).font(type_::LABEL).color(t.text_secondary));
+        // 状态可能很长（例如「已在浏览器打开 https://…」），换行而不是被裁掉。
+        .child(
+            text(s.status.as_str())
+                .w_full()
+                .wrap()
+                .font(type_::LABEL)
+                .color(t.text_secondary),
+        );
 
     let mut list = col().key("items").gap(6.0).padding(12.0);
     let items = visible_items(s);
@@ -493,9 +500,17 @@ fn password_copy_button(password: Option<String>, key: String, k: &Kit) -> El {
 /// 网址：用系统默认浏览器打开（http/https/mailto）。
 fn open_link_button(url: String, key: String, k: &Kit) -> El {
     Button::new("打开链接")
-        .on_press_tx(move |s: &mut State, tx: &mut Tx| match tx.open_url(&url) {
-            Ok(()) => s.status = format!("已在浏览器打开 {url}"),
-            Err(e) => s.status = format!("无法打开链接: {e}"),
+        .on_press_tx(move |s: &mut State, tx: &mut Tx| {
+            // 用户常把网址存成 example.com：没有 scheme 时按 https 打开。
+            let target = if url.contains("://") {
+                url.clone()
+            } else {
+                format!("https://{url}")
+            };
+            match tx.open_url(&target) {
+                Ok(()) => s.status = format!("已在浏览器打开 {target}"),
+                Err(e) => s.status = format!("无法打开链接: {e}"),
+            }
         })
         .build(k)
         .key(key)
@@ -861,7 +876,8 @@ pub fn editor_pane(s: &State, t: Theme, k: &Kit) -> El {
                 .label("备注（支持 Markdown，多行）")
                 .control(
                     TextArea::new(&edit.notes)
-                        .rows(6)
+                        .width(None)
+                        .rows(8)
                         .placeholder("支持 Markdown：**粗体**、- 列表、`代码`、[链接](https://example.com)")
                         .on_edit(|s: &mut State| &mut s.editor.as_mut().expect("editor").notes)
                         .build(k),
