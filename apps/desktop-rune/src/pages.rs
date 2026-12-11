@@ -1651,7 +1651,7 @@ pub fn palette_overlay(s: &State, t: Theme, k: &Kit) -> El {
         .w_full()
         .h_full()
         .center()
-        .fill(Color::rgba(0.0, 0.0, 0.0, 0.45))
+        .fill(Color::BLACK.alpha(0.45))
         .child(
             col()
                 .key("palette-panel")
