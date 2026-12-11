@@ -1021,6 +1021,22 @@ impl State {
         }
     }
 
+    /// 编辑器备注工具栏：把 Markdown 标记插到光标/选区处。
+    pub fn insert_editor_note_snippet(&mut self, before: &str, after: &str) {
+        let Some(edit) = self.editor.as_mut() else { return };
+        let selected = edit.notes.selected().to_string();
+        let text = if selected.is_empty() {
+            format!("{before}{after}")
+        } else {
+            format!("{before}{selected}{after}")
+        };
+        edit.notes.insert(&text);
+        if !after.is_empty() {
+            let caret = edit.notes.range().0;
+            edit.notes.set_caret(caret.saturating_sub(after.len()));
+        }
+    }
+
     /// 详情页备注工具栏：把 Markdown 标记插到光标/选区处。
     pub fn insert_note_snippet(&mut self, before: &str, after: &str) {
         let selected = self.note_edit.selected().to_string();

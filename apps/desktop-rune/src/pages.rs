@@ -101,12 +101,6 @@ pub fn sidebar(s: &State, t: Theme, k: &Kit) -> El {
             body = body.child(tag_row(tag, active, t));
         }
     }
-    body = body.child(
-        row()
-            .gap(8.0)
-            .child(Button::new("锁定").on_press(|s: &mut State| s.lock()).build(k)),
-    );
-
     col()
         .w(200.0)
         .h_full()
@@ -346,9 +340,7 @@ fn visible_items(s: &State) -> Vec<&passwd_core::storage::item_repo::ItemSummary
 }
 
 pub fn list_page(s: &State, t: Theme, k: &Kit) -> El {
-    if s.editor.is_some() {
-        return editor_pane(s, t, k);
-    }
+    // 编辑不换页：左/中栏保持不动，右侧在当前窗口里切换成编辑器。
 
     // 顶部两行：第一行是搜索与操作，第二行是状态。原来一行挤在 300pt 里，
     // 状态文本被挤出可视区域（三栏中间栏「顶部内容没显示全」）。
@@ -382,7 +374,51 @@ pub fn list_page(s: &State, t: Theme, k: &Kit) -> El {
 
     let mut list = col().key("items").gap(6.0).padding(12.0);
     let items = visible_items(s);
-    if items.is_empty() {
+    // 新建条目：先在中间列表放一条草稿，右侧直接进入编辑；取消即丢弃。
+    let draft = s.editor.as_ref().filter(|e| e.id.is_none());
+    if let Some(draft) = draft {
+        let title = draft.title.text.trim();
+        let title = if title.is_empty() { "新建条目" } else { title };
+        list = list.child(
+            row()
+                .key("item-draft")
+                .h(56.0)
+                .px(12.0)
+                .gap(12.0)
+                .center_y()
+                .radius(8.0)
+                .fill(t.control_off)
+                .child(
+                    el().size(34.0, 34.0)
+                        .radius(9.0)
+                        .fill(tok::accent(0, false))
+                        .child(
+                            col()
+                                .w_full()
+                                .h_full()
+                                .center()
+                                .child(text("＋").font(type_::BODY).color(t.text)),
+                        ),
+                )
+                .child(
+                    col()
+                        .grow(1.0)
+                        .gap(2.0)
+                        .child(text(title.to_string()).font(type_::BODY).color(t.text))
+                        .child(
+                            text("新建条目 · 未保存")
+                                .font(type_::LABEL)
+                                .color(t.text_secondary),
+                        ),
+                )
+                .child(
+                    text("编辑中")
+                        .font(type_::LABEL)
+                        .color(tok::accent(0, false)),
+                ),
+        );
+    }
+    if items.is_empty() && draft.is_none() {
         list = list.child(
             col()
                 .w_full()
@@ -485,7 +521,11 @@ pub fn list_page(s: &State, t: Theme, k: &Kit) -> El {
         .h_full()
         .child(list_pane)
         .child(el().w(1.0).h_full().fill(t.control_off))
-        .child(detail_pane(s, t, k));
+        .child(if s.editor.is_some() {
+            editor_pane(s, t, k)
+        } else {
+            detail_pane(s, t, k)
+        });
 
     page_frame(s, content, t, k)
 }
@@ -1221,18 +1261,42 @@ pub fn editor_pane(s: &State, t: Theme, k: &Kit) -> El {
     let is_login = edit.type_id.as_deref().map_or(true, |x| x == "login");
     let defs = s.type_defs(&edit.type_id);
 
-    let mut form = col()
-        .key("editor-pane")
+    // 固定头部：保存/取消始终在右上角，滚动表单不会把它们带走。
+    let header = row()
         .w_full()
-        .h_full()
-        .padding(24.0)
+        .px(24.0)
+        .py(14.0)
         .gap(10.0)
+        .center_y()
         .fill(t.card)
         .child(
             text(if edit.id.is_some() { "编辑条目" } else { "新建条目" })
                 .font(type_::TITLE)
                 .color(t.text),
         )
+        .child(
+            text("带 * 为必填")
+                .font(type_::LABEL)
+                .color(t.text_secondary),
+        )
+        .child(el().grow(1.0))
+        .child(
+            Button::new("保存")
+                .variant(ButtonVariant::Submit)
+                .on_press(|s: &mut State| s.save_editor())
+                .build(k)
+                .key("editor-save"),
+        )
+        .child(
+            Button::new("取消")
+                .variant(ButtonVariant::Outline)
+                .on_press(|s: &mut State| s.editor = None)
+                .build(k)
+                .key("editor-cancel"),
+        );
+
+    let mut form = col().w_full().padding(24.0).gap(12.0);
+    form = form
         .child(text("类型").font(type_::LABEL).color(t.text_secondary));
 
     // 类型选择器：内置 login + 所有自定义类型。
@@ -1243,7 +1307,6 @@ pub fn editor_pane(s: &State, t: Theme, k: &Kit) -> El {
             .build(k),
     );
     for ct in &s.types {
-        // 内置 login 由上面的固定按钮表示，避免重复。
         if ct.custom_type.id == "login" {
             continue;
         }
@@ -1263,7 +1326,7 @@ pub fn editor_pane(s: &State, t: Theme, k: &Kit) -> El {
     form = form.child(type_row);
 
     form = form.child(field(
-        "标题",
+        "标题 *",
         &edit.title,
         |s| &mut s.editor.as_mut().expect("editor").title,
         k,
@@ -1290,11 +1353,11 @@ pub fn editor_pane(s: &State, t: Theme, k: &Kit) -> El {
                 k,
             ));
     } else {
-        // 动态字段：由 custom_types.field_defs 驱动。
         for (i, (key, value)) in edit.custom.iter().enumerate() {
             let def = defs.iter().find(|d| &d.key == key);
+            let required = def.map(|d| d.required).unwrap_or(false);
             let protected = def.map(|d| d.display == "protected").unwrap_or(false);
-            let label = def
+            let mut label = def
                 .map(|d| {
                     if protected {
                         format!("{}（受保护）", d.label)
@@ -1303,6 +1366,9 @@ pub fn editor_pane(s: &State, t: Theme, k: &Kit) -> El {
                     }
                 })
                 .unwrap_or_else(|| key.clone());
+            if required {
+                label.push_str(" *");
+            }
             let shown = edit.revealed.get(i).copied().unwrap_or(false);
 
             let mut input = TextInput::new(value).on_edit(move |s: &mut State| {
@@ -1319,13 +1385,29 @@ pub fn editor_pane(s: &State, t: Theme, k: &Kit) -> El {
                         .build(k),
                 );
             }
-            form = form.child(
-                Field::new()
-                    .label(label)
-                    .control(cell)
-                    .build(k),
-            );
+            form = form.child(Field::new().label(label).control(cell).build(k));
         }
+    }
+
+    // 编辑器里的 Markdown 工具栏：和详情页一致，含保护块。
+    let mut tools = row().gap(4.0);
+    for (label, before, after) in [
+        ("B", "**", "**"),
+        ("I", "*", "*"),
+        ("</>", "`", "`"),
+        ("H1", "# ", ""),
+        ("H2", "## ", ""),
+        ("•", "- ", ""),
+        ("❝", "> ", ""),
+        ("🛡", "||", "||"),
+    ] {
+        tools = tools.child(
+            Button::new(label)
+                .size(ButtonSize::Small)
+                .variant(ButtonVariant::Ghost)
+                .on_press(move |s: &mut State| s.insert_editor_note_snippet(before, after))
+                .build(k),
+        );
     }
 
     form = form
@@ -1336,36 +1418,85 @@ pub fn editor_pane(s: &State, t: Theme, k: &Kit) -> El {
             k,
         ))
         .child(
-            // 备注是多行 Markdown 源文，必须用 TextArea（多行）而不是单行 TextInput。
             Field::new()
                 .label("备注（支持 Markdown，多行）")
                 .control(
-                    TextArea::new(&edit.notes)
-                        .width(None)
-                        .rows(8)
-                        .placeholder("支持 Markdown：**粗体**、- 列表、`代码`、[链接](https://example.com)、||保护||")
-                        .on_edit(|s: &mut State| &mut s.editor.as_mut().expect("editor").notes)
-                        .build(k),
+                    col()
+                        .w_full()
+                        .gap(6.0)
+                        .child(tools)
+                        .child(
+                            TextArea::new(&edit.notes)
+                                .width(None)
+                                .rows(8)
+                                .placeholder("支持 Markdown：**粗体**、- 列表、`代码`、[链接](https://example.com)、||保护||")
+                                .on_edit(|s: &mut State| {
+                                    &mut s.editor.as_mut().expect("editor").notes
+                                })
+                                .build(k),
+                        ),
                 )
                 .build(k),
-        )
-        .child(
-            row()
-                .gap(8.0)
-                .child(
-                    Button::new("保存")
-                        .on_press(|s: &mut State| s.save_editor())
-                        .build(k),
-                )
-                .child(
-                    Button::new("取消")
-                        .on_press(|s: &mut State| s.editor = None)
-                        .build(k),
-                ),
         );
-    page_frame(s, form.scroll(ScrollSpec::default()), t, k)
+
+    col()
+        .key("editor-pane")
+        .w_full()
+        .h_full()
+        .fill(t.card)
+        .child(header)
+        .child(el().w_full().h(1.0).fill(t.control_off))
+        .child(form.scroll(ScrollSpec::default()).grow(1.0).min_h(0.0))
 }
 
+/// 应用顶栏：锁定 + 最小化 / 最大化 / 关闭，固定在窗口右上角。
+pub fn window_bar(_s: &State, t: Theme, k: &Kit) -> El {
+    row()
+        .w_full()
+        .h(44.0)
+        .px(16.0)
+        .gap(6.0)
+        .center_y()
+        .fill(t.card)
+        .child(
+            text("Passwd")
+                .font(type_::LABEL)
+                .color(t.text_secondary),
+        )
+        .child(el().grow(1.0))
+        .child(
+            Button::new("锁定")
+                .size(ButtonSize::Small)
+                .variant(ButtonVariant::Ghost)
+                .on_press(|s: &mut State| s.lock())
+                .build(k)
+                .key("win-lock"),
+        )
+        .child(
+            Button::new("—")
+                .size(ButtonSize::Small)
+                .variant(ButtonVariant::Ghost)
+                .on_press_tx(|_s: &mut State, tx: &mut Tx| tx.minimize())
+                .build(k)
+                .key("win-min"),
+        )
+        .child(
+            Button::new("□")
+                .size(ButtonSize::Small)
+                .variant(ButtonVariant::Ghost)
+                .on_press_tx(|_s: &mut State, tx: &mut Tx| tx.toggle_maximized())
+                .build(k)
+                .key("win-max"),
+        )
+        .child(
+            Button::new("✕")
+                .size(ButtonSize::Small)
+                .variant(ButtonVariant::Danger)
+                .on_press_tx(|_s: &mut State, tx: &mut Tx| tx.close_window())
+                .build(k)
+                .key("win-close"),
+        )
+}
 /// 关闭确认层（ask 模式）。
 pub fn confirm_close_view(s: &State, t: Theme, k: &Kit) -> El {
     let _ = s;

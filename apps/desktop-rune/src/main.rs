@@ -13,7 +13,7 @@ use std::sync::atomic::Ordering;
 use passwd_core::native_messaging::{self, NmState};
 use rune::tok::{self};
 use rune::{
-    App, AppSpec, CloseResponse, Cx, El, Tray, TrayEvent, TrayIcon, TrayItem, TraySpec, Tx, el,
+    App, AppSpec, CloseResponse, Cx, El, Tray, TrayEvent, TrayIcon, TrayItem, TraySpec, Tx, col, el,
     text,
 };
 use rune_kit::{MenuItem, Kit, context_menu, root};
@@ -112,6 +112,18 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
             Page::Types => pages2::types_page(s, t, &k),
             Page::Restore => pages2::restore_page(s, t, &k),
         }
+    };
+    // 解锁后固定顶栏：锁定 / 最小化 / 最大化 / 关闭始终在窗口右上角。
+    let body = if s.unlocked {
+        col()
+            .w_full()
+            .h_full()
+            .fill(t.bg)
+            .child(pages::window_bar(s, t, &k))
+            .child(el().w_full().h(1.0).fill(t.control_off))
+            .child(col().grow(1.0).min_h(0.0).child(body))
+    } else {
+        body
     };
     root(body, layer)
 }
