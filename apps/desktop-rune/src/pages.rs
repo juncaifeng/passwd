@@ -3,6 +3,8 @@ use rune::tok::{self, type_, Theme};
 use rune::{El, PointerPress, ScrollSpec, Tx, col, el, row, text};
 use rune_kit::{Button, ButtonSize, ButtonVariant, Field, Kit, Markdown, TextArea, TextInput};
 
+use passwd_core::storage::item_repo::Item;
+
 use crate::state::{Page, State};
 
 pub fn sidebar(s: &State, t: Theme, k: &Kit) -> El {
