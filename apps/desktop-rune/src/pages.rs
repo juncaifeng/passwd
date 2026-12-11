@@ -1027,32 +1027,37 @@ pub fn detail_pane(s: &State, t: Theme, k: &Kit) -> El {
 
             // —— 标签 ——
             let tags = item.tags.clone().unwrap_or_default();
-            let mut tag_row = row().gap(6.0).center_y();
-            for tag in &tags {
-                let owned = tag.clone();
-                tag_row = tag_row.child(
-                    row()
-                        .h(24.0)
-                        .px(6.0)
-                        .gap(2.0)
-                        .radius(6.0)
-                        .fill(t.control_off)
-                        .center_y()
-                        .child(text(tag.clone()).font(type_::LABEL).color(t.text))
-                        .child(
-                            Button::new("×")
-                                .size(ButtonSize::Small)
-                                .variant(ButtonVariant::Ghost)
-                                .on_press(move |s: &mut State| s.remove_tag(&owned))
-                                .build(k),
-                        ),
-                );
+            // 标签按行分组：一行放太多会把详情撑出窗口（宽度无限增长）。
+            let mut tag_rows = col().w_full().gap(6.0);
+            for chunk in tags.chunks(5) {
+                let mut tag_row = row().gap(6.0).center_y();
+                for tag in chunk {
+                    let owned = tag.clone();
+                    tag_row = tag_row.child(
+                        row()
+                            .h(24.0)
+                            .px(6.0)
+                            .gap(2.0)
+                            .radius(6.0)
+                            .fill(t.control_off)
+                            .center_y()
+                            .child(text(tag.clone()).font(type_::LABEL).color(t.text))
+                            .child(
+                                Button::new("×")
+                                    .size(ButtonSize::Small)
+                                    .variant(ButtonVariant::Ghost)
+                                    .on_press(move |s: &mut State| s.remove_tag(&owned))
+                                    .build(k),
+                            ),
+                    );
+                }
+                tag_rows = tag_rows.child(tag_row);
             }
             let tags_section = col()
                 .w_full()
                 .gap(10.0)
                 .child(v2_section("标签", t))
-                .child(tag_row)
+                .child(tag_rows)
                 .child(
                     row()
                         .gap(8.0)
