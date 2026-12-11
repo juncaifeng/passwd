@@ -357,6 +357,10 @@ pub struct State {
     pub detail: Option<Item>,
     /// 详情页是否明文显示密码（每次选中条目重置）。
     pub detail_reveal: bool,
+    /// 详情页标签输入框。
+    pub tag_edit: TextEdit,
+    /// 详情页「快速追加备注」输入框。
+    pub note_edit: TextEdit,
     pub editor: Option<EditorState>,
     // TOTP
     pub totp: Vec<TotpEntrySummary>,
@@ -434,6 +438,8 @@ impl State {
             selected: None,
             detail: None,
             detail_reveal: false,
+            tag_edit: TextEdit::new(""),
+            note_edit: TextEdit::new(""),
             editor: None,
             totp: Vec::new(),
             totp_codes: Vec::new(),
@@ -956,6 +962,106 @@ impl State {
             match v.delete_item(&id) {
                 Ok(()) => Msg::Deleted(id),
                 Err(e) => Msg::Error(format!("删除失败: {e}")),
+            }
+        });
+    }
+
+    /// 详情页：切换收藏。
+    pub fn toggle_favorite(&mut self) {
+        let Some(mut item) = self.detail.clone() else { return };
+        item.favorite = !item.favorite;
+        self.selected = Some(item.id.clone());
+        self.update_item_async(item);
+    }
+
+    /// 详情页：添加标签（Enter / 添加按钮）。
+    pub fn add_tag(&mut self) {
+        let tag = self.tag_edit.text.trim().to_string();
+        if tag.is_empty() {
+            return;
+        }
+        self.tag_edit.clear();
+        let Some(mut item) = self.detail.clone() else { return };
+        let tags = item.tags.get_or_insert_with(Vec::new);
+        if tags.iter().any(|x| x == &tag) {
+            return;
+        }
+        tags.push(tag);
+        self.selected = Some(item.id.clone());
+        self.update_item_async(item);
+    }
+
+    /// 详情页：移除标签。
+    pub fn remove_tag(&mut self, tag: &str) {
+        let Some(mut item) = self.detail.clone() else { return };
+        let empty = item
+            .tags
+            .as_mut()
+            .map(|tags| {
+                tags.retain(|x| x != tag);
+                tags.is_empty()
+            })
+            .unwrap_or(false);
+        if empty {
+            item.tags = None;
+        }
+        self.selected = Some(item.id.clone());
+        self.update_item_async(item);
+    }
+
+    /// 详情页备注工具栏：把 Markdown 标记插到光标/选区处。
+    pub fn insert_note_snippet(&mut self, before: &str, after: &str) {
+        let selected = self.note_edit.selected().to_string();
+        let text = if selected.is_empty() {
+            format!("{before}{after}")
+        } else {
+            format!("{before}{selected}{after}")
+        };
+        self.note_edit.insert(&text);
+    }
+
+    /// 详情页「追加」：把备注带时间戳追加到条目末尾。
+    pub fn append_note(&mut self) {
+        let note = self.note_edit.text.trim().to_string();
+        if note.is_empty() {
+            return;
+        }
+        let Some(id) = self.selected.clone() else { return };
+        self.note_edit.clear();
+        let vault = Arc::clone(&self.vault);
+        self.spawn("passwd-quick-note", move || {
+            let Ok(guard) = vault.lock() else { return Msg::Error("密码库忙".into()) };
+            let Some(v) = guard.as_ref() else { return Msg::Error("尚未解锁".into()) };
+            if let Err(e) = v.add_quick_note(&id, &note, "刚刚") {
+                return Msg::Error(format!("追加备注失败: {e}"));
+            }
+            match v.list_items() {
+                Ok(items) => Msg::Loaded {
+                    tags: collect_tags(&items),
+                    categories: v.list_categories().unwrap_or_default(),
+                    items,
+                },
+                Err(e) => Msg::Error(format!("追加后读取失败: {e}")),
+            }
+        });
+    }
+
+    /// 更新条目后重新拉列表；Msg::Loaded 会同步刷新当前详情。
+    fn update_item_async(&mut self, item: Item) {
+        let vault = Arc::clone(&self.vault);
+        self.spawn("passwd-update-item", move || {
+            let Ok(guard) = vault.lock() else { return Msg::Error("密码库忙".into()) };
+            let Some(v) = guard.as_ref() else { return Msg::Error("尚未解锁".into()) };
+            if let Err(e) = v.update_item(item) {
+                return Msg::Error(format!("更新失败: {e}"));
+            }
+            match v.list_items() {
+                Ok(items) => Msg::Loaded {
+                    tags: collect_tags(&items),
+                    categories: v.list_categories().unwrap_or_default(),
+                    items,
+                },
+                Err(e) => Msg::Error(format!("更新后读取失败: {e}")),
             }
         });
     }

@@ -1,7 +1,7 @@
 //! 页面：初始化、解锁、列表/详情、条目编辑器。
 use rune::tok::{self, type_, Theme};
 use rune::{El, PointerPress, ScrollSpec, Tx, col, el, row, text};
-use rune_kit::{Button, Field, Kit, Markdown, TextArea, TextInput};
+use rune_kit::{Button, ButtonSize, ButtonVariant, Field, Kit, Markdown, TextArea, TextInput};
 
 use crate::state::{Page, State};
 
@@ -468,40 +468,83 @@ pub fn list_page(s: &State, t: Theme, k: &Kit) -> El {
     page_frame(s, content, t, k)
 }
 
-/// 通用「复制」按钮：把值写进系统剪贴板，并在状态栏回显。
-fn copy_button(label: &str, value: String, msg: String, key: String, k: &Kit) -> El {
-    Button::new(label)
+/// 详情页时间：兼容秒/毫秒时间戳，显示「今天 / 昨天 / N 天前 / 日期」。
+fn fmt_time(ts: i64) -> String {
+    if ts <= 0 {
+        return "未知".to_string();
+    }
+    let ms = if ts > 1_000_000_000_000 { ts } else { ts * 1000 };
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(ms);
+    let diff = (now - ms).max(0);
+    const DAY: i64 = 86_400_000;
+    if diff < DAY {
+        "今天".to_string()
+    } else if diff < 2 * DAY {
+        "昨天".to_string()
+    } else if diff < 7 * DAY {
+        format!("{} 天前", diff / DAY)
+    } else {
+        let (y, m, d) = civil_from_days(ms.div_euclid(DAY));
+        format!("{y}年{m}月{d}日")
+    }
+}
+
+/// 1970-01-01 起的天数 → (年, 月, 日)。
+fn civil_from_days(z: i64) -> (i64, u32, u32) {
+    let z = z + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = mp + if mp < 10 { 3 } else { -9 };
+    (y + if m <= 2 { 1 } else { 0 }, m as u32, d as u32)
+}
+
+fn v2_value(v: &str, t: Theme) -> El {
+    text(v.to_string())
+        .font(type_::BODY)
+        .color(t.text)
+        .wrap_anywhere()
+        .selectable(true)
+}
+
+fn v2_muted(v: &str, t: Theme) -> El {
+    text(v.to_string())
+        .font(type_::LABEL)
+        .color(t.text_secondary)
+        .wrap_anywhere()
+        .selectable(true)
+}
+
+/// 小号「复制」：把值写进剪贴板并回显状态。
+fn v2_copy(value: String, key: String, k: &Kit) -> El {
+    Button::new("复制")
+        .size(ButtonSize::Small)
+        .variant(ButtonVariant::Ghost)
         .on_press_tx(move |s: &mut State, tx: &mut Tx| {
             if value.is_empty() {
                 s.status = "没有内容可复制".to_string();
                 return;
             }
             tx.copy(value.clone());
-            s.status = msg.clone();
+            s.status = "已复制到剪贴板".to_string();
         })
         .build(k)
         .key(key)
 }
 
-/// 密码复制：写入剪贴板并 30 秒后自动清除（SecretCopy）。
-fn password_copy_button(password: Option<String>, key: String, k: &Kit) -> El {
-    Button::new("复制密码")
-        .on_press_tx(move |s: &mut State, tx: &mut Tx| match password.as_deref() {
-            Some(p) if !p.is_empty() => {
-                let _ = tx.copy_secret(p.to_string(), std::time::Duration::from_secs(30));
-                s.status = "密码已复制，30 秒后自动清空剪贴板".to_string();
-            }
-            _ => s.status = "该条目没有密码".to_string(),
-        })
-        .build(k)
-        .key(key)
-}
-
-/// 网址：用系统默认浏览器打开（http/https/mailto）。
-fn open_link_button(url: String, key: String, k: &Kit) -> El {
-    Button::new("打开链接")
+/// 小号「打开」：默认浏览器打开，裸域名补 https。
+fn v2_open(url: String, key: String, k: &Kit) -> El {
+    Button::new("打开")
+        .size(ButtonSize::Small)
+        .variant(ButtonVariant::Ghost)
         .on_press_tx(move |s: &mut State, tx: &mut Tx| {
-            // 用户常把网址存成 example.com：没有 scheme 时按 https 打开。
             let target = if url.contains("://") {
                 url.clone()
             } else {
@@ -516,141 +559,362 @@ fn open_link_button(url: String, key: String, k: &Kit) -> El {
         .key(key)
 }
 
-/// 详情字段：标签 + 可选中文本 + 右侧操作按钮。
-fn detail_row(label: &str, value: &str, actions: Vec<El>, t: Theme) -> El {
-    let actions = actions.into_iter().fold(row().gap(4.0), |r, e| r.child(e));
+/// 小号密码复制：30 秒后自动清空。
+fn v2_copy_secret(password: Option<String>, label: &str, key: String, k: &Kit) -> El {
+    Button::new(label)
+        .size(ButtonSize::Small)
+        .variant(ButtonVariant::Ghost)
+        .on_press_tx(move |s: &mut State, tx: &mut Tx| match password.as_deref() {
+            Some(p) if !p.is_empty() => {
+                let _ = tx.copy_secret(p.to_string(), std::time::Duration::from_secs(30));
+                s.status = "已复制，30 秒后自动清空剪贴板".to_string();
+            }
+            _ => s.status = "该条目没有密码".to_string(),
+        })
+        .build(k)
+        .key(key)
+}
+
+/// 字段：小号灰色标签在上，值在下，右侧操作按钮。
+fn v2_field(label: &str, value: El, actions: Vec<El>, t: Theme) -> El {
+    let actions = actions.into_iter().fold(row().gap(2.0), |r, e| r.child(e));
     col()
         .w_full()
-        .gap(2.0)
+        .gap(3.0)
         .child(text(label).font(type_::LABEL).color(t.text_secondary))
         .child(
             row()
                 .w_full()
                 .gap(8.0)
                 .center_y()
-                .child(
-                    text(value)
-                        .font(type_::BODY)
-                        .color(t.text)
-                        // 长网址/长用户名在窄栏里换行，而不是被裁掉（参考 opencode-rune 的
-                        // text(...).wrap_anywhere().selectable(true) 用法）。
-                        .wrap_anywhere()
-                        .selectable(true)
-                        .grow(1.0),
-                )
+                .child(value.grow(1.0))
                 .child(actions),
         )
 }
 
-pub fn detail_pane(s: &State, t: Theme, k: &Kit) -> El {
-    let body = match &s.detail {
-        Some(item) => {
-            let is_login = item.type_id.as_deref().map_or(true, |x| x == "login");
-            let type_name = item
-                .type_id
-                .as_deref()
-                .and_then(|id| s.types.iter().find(|c| c.custom_type.id == id))
-                .map(|c| c.custom_type.name.clone())
-                .unwrap_or_else(|| "登录密码".to_string());
-            let mut pane = col()
-                .w_full()
-                .padding(20.0)
-                .gap(12.0)
-                .fill(t.card)
+fn v2_section(title: &str, t: Theme) -> El {
+    text(title.to_string())
+        .font(type_::LABEL)
+        .color(t.text_secondary)
+}
+
+fn v2_divider(t: Theme) -> El {
+    el().w_full().h(1.0).fill(t.control_off)
+}
+
+fn v2_badge(label: &str, t: Theme) -> El {
+    row()
+        .h(22.0)
+        .px(8.0)
+        .gap(4.0)
+        .radius(6.0)
+        .fill(t.control_off)
+        .center_y()
+        .child(
+            text(label.to_string())
+                .font(type_::LABEL)
+                .color(tok::accent(0, false)),
+        )
+}
+
+/// 详情页头部：图标、标题、类型副标题、主操作、收藏星标。
+fn v2_header(s: &State, item: &Item, is_token: bool, type_name: &str, t: Theme, k: &Kit) -> El {
+    let host = item
+        .url
+        .as_deref()
+        .and_then(crate::favicon::host_key);
+    let favicon = host.as_ref().and_then(|h| s.favicons.get(h)).cloned();
+    let initial = if is_token {
+        "AI".to_string()
+    } else {
+        item.title
+            .chars()
+            .next()
+            .map(|c| c.to_string())
+            .unwrap_or_default()
+    };
+    let icon = match favicon {
+        Some(pixels) => el().size(48.0, 48.0).radius(12.0).pixels(&pixels),
+        None => el()
+            .size(48.0, 48.0)
+            .radius(12.0)
+            .fill(tok::accent(0, false))
+            .child(
+                col()
+                    .w_full()
+                    .h_full()
+                    .center()
+                    .child(text(initial).font(type_::BODY).color(t.text)),
+            ),
+    };
+
+    let provider = item
+        .custom_fields
+        .as_ref()
+        .and_then(|cf| cf.get("provider"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("");
+    let subtitle = if is_token {
+        let name = if provider.is_empty() || provider == "custom" {
+            "自定义服务"
+        } else {
+            provider
+        };
+        format!("API Token · {name}")
+    } else if let Some(h) = &host {
+        h.clone()
+    } else {
+        type_name.to_string()
+    };
+
+    let copy_label = if is_token { "复制 API Key" } else { "复制密码" };
+    let copy_primary = Button::new(copy_label)
+        .variant(ButtonVariant::Submit)
+        .on_press_tx({
+            let pw = item.password.clone();
+            move |s: &mut State, tx: &mut Tx| match pw.as_deref() {
+                Some(p) if !p.is_empty() => {
+                    let _ = tx.copy_secret(p.to_string(), std::time::Duration::from_secs(30));
+                    s.status = "已复制，30 秒后自动清空剪贴板".to_string();
+                }
+                _ => s.status = "该条目没有密码".to_string(),
+            }
+        })
+        .build(k)
+        .key("detail-copy-primary");
+
+    let mut actions = row()
+        .gap(8.0)
+        .center_y()
+        .child(copy_primary)
+        .child(
+            Button::new("编辑")
+                .variant(ButtonVariant::Ghost)
+                .on_press(|s: &mut State| s.edit_selected())
+                .build(k)
+                .key("detail-edit"),
+        );
+    if let Some(url) = item.url.clone().filter(|u| !u.is_empty()) {
+        actions = actions.child(
+            Button::new("在浏览器中打开")
+                .variant(ButtonVariant::Ghost)
+                .on_press_tx(move |s: &mut State, tx: &mut Tx| {
+                    let target = if url.contains("://") {
+                        url.clone()
+                    } else {
+                        format!("https://{url}")
+                    };
+                    match tx.open_url(&target) {
+                        Ok(()) => s.status = format!("已在浏览器打开 {target}"),
+                        Err(e) => s.status = format!("无法打开链接: {e}"),
+                    }
+                })
+                .build(k)
+                .key("detail-open-top"),
+        );
+    }
+
+    row()
+        .w_full()
+        .gap(14.0)
+        .child(icon)
+        .child(
+            col()
+                .grow(1.0)
+                .gap(6.0)
                 .child(
-                    text(item.title.as_str())
+                    text(item.title.clone())
                         .font(type_::TITLE)
                         .color(t.text)
                         .wrap()
                         .selectable(true),
                 )
                 .child(
-                    text(format!("类型：{type_name}"))
+                    text(subtitle)
                         .font(type_::LABEL)
-                        .color(t.text_secondary)
-                        .selectable(true),
-                );
-            if is_login {
-                // 用户名：可选中 + 一键复制。
-                let username = item.username.clone().unwrap_or_default();
-                let shown_user = if username.is_empty() {
-                    "—".to_string()
-                } else {
-                    username.clone()
-                };
-                let mut user_actions = Vec::new();
-                if !username.is_empty() {
-                    user_actions.push(copy_button(
-                        "复制",
-                        username,
-                        "用户名已复制".to_string(),
-                        format!("detail-copy-user-{}", item.id),
-                        k,
-                    ));
-                }
-                pane = pane.child(detail_row("用户名", &shown_user, user_actions, t));
-
-                // 网址：可选中 + 复制 + 直接用默认浏览器打开。
-                let url = item.url.clone().unwrap_or_default();
-                let mut url_actions = Vec::new();
-                if !url.is_empty() {
-                    url_actions.push(copy_button(
-                        "复制",
-                        url.clone(),
-                        "网址已复制".to_string(),
-                        format!("detail-copy-url-{}", item.id),
-                        k,
-                    ));
-                    url_actions.push(open_link_button(
-                        url.clone(),
-                        format!("detail-open-{}", item.id),
-                        k,
-                    ));
-                }
-                pane = pane.child(detail_row(
-                    "网址",
-                    if url.is_empty() { "—" } else { url.as_str() },
-                    url_actions,
-                    t,
-                ));
-
-                // 密码：默认遮蔽，可显示/复制（复制后 30 秒自动清除）。
-                let revealed = s.detail_reveal;
-                let shown_pw = match item.password.as_deref() {
-                    Some(p) if !p.is_empty() => {
-                        if revealed {
-                            p.to_string()
+                        .color(if is_token {
+                            tok::accent(0, false)
                         } else {
-                            "••••••••".to_string()
-                        }
-                    }
-                    _ => "—".to_string(),
+                            t.text_secondary
+                        })
+                        .selectable(true),
+                )
+                .child(actions),
+        )
+        .child(
+            Button::new(if item.favorite { "★" } else { "☆" })
+                .variant(ButtonVariant::Ghost)
+                .on_press(|s: &mut State| s.toggle_favorite())
+                .build(k)
+                .key("detail-star"),
+        )
+}
+
+pub fn detail_pane(s: &State, t: Theme, k: &Kit) -> El {
+    let body = match &s.detail {
+        Some(item) => {
+            let type_name = item
+                .type_id
+                .as_deref()
+                .and_then(|id| s.types.iter().find(|c| c.custom_type.id == id))
+                .map(|c| c.custom_type.name.clone())
+                .unwrap_or_else(|| "登录密码".to_string());
+            let is_token = item.type_id.as_deref() == Some("api_token")
+                || item.category_id.as_deref() == Some("api_token");
+            let is_login = !is_token && item.type_id.as_deref().map_or(true, |x| x == "login");
+            let defs = s.type_defs(&item.type_id);
+
+            let mut pane = col()
+                .w_full()
+                .padding(28.0)
+                .gap(18.0)
+                .fill(t.card)
+                .child(v2_header(s, item, is_token, &type_name, t, k));
+
+            // —— 信息区 ——
+            if is_token {
+                let get = |key: &str| {
+                    item.custom_fields
+                        .as_ref()
+                        .and_then(|cf| cf.get(key))
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("")
+                        .to_string()
                 };
-                let reveal_btn = Button::new(if revealed { "隐藏" } else { "显示" })
-                    .on_press(|s: &mut State| s.detail_reveal = !s.detail_reveal)
-                    .build(k)
-                    .key(format!("detail-reveal-{}", item.id));
-                let copy_pw = password_copy_button(
-                    item.password.clone(),
-                    format!("detail-copy-pw-{}", item.id),
-                    k,
-                );
-                pane = pane.child(detail_row(
-                    "密码",
-                    &shown_pw,
-                    vec![reveal_btn, copy_pw],
+                let mut sec = col()
+                    .w_full()
+                    .gap(14.0)
+                    .child(v2_section("API TOKEN 信息", t));
+                let provider = get("provider");
+                if !provider.is_empty() {
+                    let label = if provider == "custom" {
+                        "自定义服务".to_string()
+                    } else {
+                        provider
+                    };
+                    sec = sec.child(v2_field("服务商", v2_badge(&label, t), Vec::new(), t));
+                }
+                if let Some(pw) = item.password.clone().filter(|p| !p.is_empty()) {
+                    let shown = if s.detail_reveal {
+                        v2_value(&pw, t)
+                    } else {
+                        v2_value(&"●".repeat(pw.chars().count().min(24)), t)
+                    };
+                    let reveal = Button::new(if s.detail_reveal { "隐藏" } else { "显示" })
+                        .size(ButtonSize::Small)
+                        .variant(ButtonVariant::Ghost)
+                        .on_press(|s: &mut State| s.detail_reveal = !s.detail_reveal)
+                        .build(k)
+                        .key("detail-reveal");
+                    sec = sec.child(v2_field(
+                        "API Key",
+                        shown,
+                        vec![
+                            reveal,
+                            v2_copy_secret(item.password.clone(), "复制 Key", "detail-copy-key".into(), k),
+                        ],
+                        t,
+                    ));
+                }
+                let base_url = get("base_url");
+                if !base_url.is_empty() {
+                    sec = sec.child(v2_field(
+                        "Base URL",
+                        v2_value(&base_url, t),
+                        vec![
+                            v2_copy(base_url.clone(), "detail-copy-base".into(), k),
+                            v2_open(base_url, "detail-open-base".into(), k),
+                        ],
+                        t,
+                    ));
+                }
+                let model = get("default_model");
+                if !model.is_empty() {
+                    sec = sec.child(v2_field(
+                        "默认模型",
+                        v2_value(&model, t),
+                        vec![v2_copy(model, "detail-copy-model".into(), k)],
+                        t,
+                    ));
+                }
+                for (key, label) in [
+                    ("organization", "组织 ID"),
+                    ("project_id", "项目 ID"),
+                    ("api_version", "API 版本"),
+                ] {
+                    let value = get(key);
+                    if !value.is_empty() {
+                        sec = sec.child(v2_field(
+                            label,
+                            v2_value(&value, t),
+                            vec![v2_copy(value, format!("detail-copy-{key}"), k)],
+                            t,
+                        ));
+                    }
+                }
+                pane = pane.child(sec);
+            } else if is_login {
+                let mut sec = col().w_full().gap(14.0).child(v2_section("登录信息", t));
+                if let Some(username) = item.username.clone().filter(|v| !v.is_empty()) {
+                    sec = sec.child(v2_field(
+                        "用户名",
+                        v2_value(&username, t),
+                        vec![v2_copy(username, "detail-copy-user".into(), k)],
+                        t,
+                    ));
+                }
+                if let Some(pw) = item.password.clone().filter(|v| !v.is_empty()) {
+                    let shown = if s.detail_reveal {
+                        v2_value(&pw, t)
+                    } else {
+                        v2_value(&"●".repeat(pw.chars().count().min(20)), t)
+                    };
+                    let reveal = Button::new(if s.detail_reveal { "隐藏" } else { "显示" })
+                        .size(ButtonSize::Small)
+                        .variant(ButtonVariant::Ghost)
+                        .on_press(|s: &mut State| s.detail_reveal = !s.detail_reveal)
+                        .build(k)
+                        .key("detail-reveal");
+                    sec = sec.child(v2_field(
+                        "密码",
+                        shown,
+                        vec![
+                            reveal,
+                            v2_copy_secret(item.password.clone(), "复制", "detail-copy-pw".into(), k),
+                        ],
+                        t,
+                    ));
+                }
+                sec = sec.child(v2_field(
+                    "一次性验证码",
+                    v2_muted(if item.totp_secret.is_some() { "已设置" } else { "未设置" }, t),
+                    vec![{
+                        Button::new(if item.totp_secret.is_some() { "查看" } else { "设置" })
+                            .size(ButtonSize::Small)
+                            .variant(ButtonVariant::Ghost)
+                            .on_press(|s: &mut State| s.edit_selected())
+                            .build(k)
+                            .key("detail-totp")
+                    }],
                     t,
                 ));
-            } else {
-                // 自定义类型：按 field_defs 展示 custom_fields。
-                let defs = s.type_defs(&item.type_id);
-                if defs.is_empty() {
-                    pane = pane.child(
-                        text("该类型未定义字段")
-                            .font(type_::LABEL)
-                            .color(t.text_secondary),
-                    );
+                if let Some(url) = item.url.clone().filter(|v| !v.is_empty()) {
+                    sec = sec.child(v2_field(
+                        "网址",
+                        v2_value(&url, t),
+                        vec![
+                            v2_copy(url.clone(), "detail-copy-url".into(), k),
+                            v2_open(url, "detail-open-url".into(), k),
+                        ],
+                        t,
+                    ));
                 }
+                pane = pane.child(sec);
+            } else {
+                let mut sec = col()
+                    .w_full()
+                    .gap(14.0)
+                    .child(v2_section(&format!("{} 信息", type_name), t));
                 for d in &defs {
                     let raw = item
                         .custom_fields
@@ -661,49 +925,76 @@ pub fn detail_pane(s: &State, t: Theme, k: &Kit) -> El {
                     let shown = if raw.is_empty() {
                         "—".to_string()
                     } else if d.display == "protected" {
-                        "••••••••".to_string()
+                        "●".repeat(raw.chars().count().min(24))
                     } else {
                         raw.to_string()
                     };
                     let mut acts = Vec::new();
                     if !raw.is_empty() {
-                        acts.push(copy_button(
-                            "复制",
+                        acts.push(v2_copy(
                             raw.to_string(),
-                            format!("{}已复制", d.label),
                             format!("detail-copy-{}-{}", item.id, d.key),
                             k,
                         ));
                     }
-                    pane = pane.child(detail_row(d.label.as_str(), &shown, acts, t));
+                    sec = sec.child(v2_field(&d.label, v2_value(&shown, t), acts, t));
                 }
+                pane = pane.child(sec);
             }
 
-            // 备注：Markdown 渲染；正文可选中复制，链接可直接点开。
+            // —— 标签 ——
+            let tags = item.tags.clone().unwrap_or_default();
+            let mut tag_row = row().gap(6.0).center_y();
+            for tag in &tags {
+                let owned = tag.clone();
+                tag_row = tag_row.child(
+                    row()
+                        .h(24.0)
+                        .px(6.0)
+                        .gap(2.0)
+                        .radius(6.0)
+                        .fill(t.control_off)
+                        .center_y()
+                        .child(text(tag.clone()).font(type_::LABEL).color(t.text))
+                        .child(
+                            Button::new("×")
+                                .size(ButtonSize::Small)
+                                .variant(ButtonVariant::Ghost)
+                                .on_press(move |s: &mut State| s.remove_tag(&owned))
+                                .build(k),
+                        ),
+                );
+            }
+            let tags_section = col()
+                .w_full()
+                .gap(10.0)
+                .child(v2_section("标签", t))
+                .child(tag_row)
+                .child(
+                    row()
+                        .gap(8.0)
+                        .center_y()
+                        .child(
+                            TextInput::new(&s.tag_edit)
+                                .width(Some(240.0))
+                                .placeholder("添加标签：输入后 Enter 确认")
+                                .on_edit(|s: &mut State| &mut s.tag_edit)
+                                .on_submit(|s: &mut State, _tx: &mut Tx| s.add_tag())
+                                .build(k),
+                        )
+                        .child(
+                            Button::new("添加")
+                                .size(ButtonSize::Small)
+                                .on_press(|s: &mut State| s.add_tag())
+                                .build(k),
+                        ),
+                );
+
+            // —— 备注 ——
             let notes = item.notes.clone().unwrap_or_default();
-            pane = pane.child(
-                row()
-                    .w_full()
-                    .center_y()
-                    .gap(8.0)
-                    .child(
-                        text("备注")
-                            .font(type_::LABEL)
-                            .color(t.text_secondary)
-                            .grow(1.0),
-                    )
-                    .child(copy_button(
-                        "复制备注",
-                        notes.clone(),
-                        "备注已复制".to_string(),
-                        format!("detail-copy-notes-{}", item.id),
-                        k,
-                    )),
-            );
-            pane = pane.child(if notes.is_empty() {
-                text("—").font(type_::BODY).color(t.text)
+            let notes_view = if notes.is_empty() {
+                v2_muted("无", t)
             } else {
-                // selectable：内容区任意文本都能拖选复制；链接点击走 on_link_tx。
                 Markdown::new(notes)
                     .selectable(true)
                     .wrap_anywhere(true)
@@ -711,25 +1002,86 @@ pub fn detail_pane(s: &State, t: Theme, k: &Kit) -> El {
                         let _ = tx.open_url(url);
                     })
                     .build(k)
-            });
-            pane.child(
-                row()
-                    .gap(8.0)
-                    .child(
-                        Button::new("编辑")
-                            .on_press(|s: &mut State| s.edit_selected())
-                            .build(k),
-                    )
-                    .child(
-                        Button::new("删除")
-                            .on_press(|s: &mut State| {
-                                if let Some(id) = s.selected.clone() {
-                                    s.delete_item(id);
-                                }
-                            })
-                            .build(k),
-                    ),
-            )
+            };
+            let mut tools = row().gap(4.0);
+            for (label, before, after) in [
+                ("B", "**", "**"),
+                ("I", "*", "*"),
+                ("</>", "`", "`"),
+                ("H1", "# ", ""),
+                ("H2", "## ", ""),
+                ("•", "- ", ""),
+                ("❝", "> ", ""),
+            ] {
+                tools = tools.child(
+                    Button::new(label)
+                        .size(ButtonSize::Small)
+                        .variant(ButtonVariant::Ghost)
+                        .on_press(move |s: &mut State| s.insert_note_snippet(before, after))
+                        .build(k),
+                );
+            }
+            let notes_section = col()
+                .w_full()
+                .gap(10.0)
+                .child(v2_section("备注", t))
+                .child(notes_view)
+                .child(tools)
+                .child(
+                    TextArea::new(&s.note_edit)
+                        .width(None)
+                        .rows(3)
+                        .placeholder("快速追加备注 — 支持 Markdown")
+                        .on_edit(|s: &mut State| &mut s.note_edit)
+                        .build(k),
+                )
+                .child(
+                    row()
+                        .w_full()
+                        .child(el().grow(1.0))
+                        .child(
+                            Button::new("追加")
+                                .size(ButtonSize::Small)
+                                .variant(ButtonVariant::Submit)
+                                .on_press(|s: &mut State| s.append_note())
+                                .build(k)
+                                .key("detail-append-note"),
+                        ),
+                );
+
+            // —— 元数据 / 删除 ——
+            let meta = row()
+                .w_full()
+                .gap(8.0)
+                .center_y()
+                .child(
+                    text(format!(
+                        "创建于 {} · 最后修改 {}",
+                        fmt_time(item.created_at),
+                        fmt_time(item.updated_at)
+                    ))
+                    .font(type_::LABEL)
+                    .color(t.text_secondary)
+                    .grow(1.0),
+                )
+                .child({
+                    let id = item.id.clone();
+                    Button::new("删除")
+                        .size(ButtonSize::Small)
+                        .variant(ButtonVariant::Danger)
+                        .on_press(move |s: &mut State| s.delete_item(id.clone()))
+                        .build(k)
+                        .key("detail-delete")
+                });
+
+            pane = pane
+                .child(v2_divider(t))
+                .child(tags_section)
+                .child(v2_divider(t))
+                .child(notes_section)
+                .child(v2_divider(t))
+                .child(meta);
+            pane
         }
         None => col()
             .w_full()
@@ -742,13 +1094,11 @@ pub fn detail_pane(s: &State, t: Theme, k: &Kit) -> El {
                     .color(t.text_secondary),
             ),
     };
-    // 详情内容可能很长：放进可滚动容器，避免把「编辑/删除」挤出窗口。
     col()
         .grow(1.0)
         .h_full()
         .child(body.scroll(ScrollSpec::default()).grow(1.0).min_h(0.0))
 }
-
 pub fn editor_pane(s: &State, t: Theme, k: &Kit) -> El {
     let Some(edit) = s.editor.as_ref() else {
         return col();
