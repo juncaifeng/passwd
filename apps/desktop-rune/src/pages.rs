@@ -1526,6 +1526,23 @@ pub fn window_bar(_s: &State, t: Theme, k: &Kit) -> El {
         .gap(6.0)
         .center_y()
         .fill(t.card)
+        .child(
+            el().size(22.0, 22.0)
+                .radius(6.0)
+                .fill(tok::accent(0, false))
+                .child(
+                    col()
+                        .w_full()
+                        .h_full()
+                        .center()
+                        .child(text("P").font(type_::LABEL).color(t.text)),
+                ),
+        )
+        .child(
+            text("Passwd")
+                .font(type_::LABEL)
+                .color(t.text_secondary),
+        )
         .child(el().grow(1.0))
         .child(
             Button::new("锁定")
