@@ -27,6 +27,14 @@
 | 列表图标 | 站点真实 favicon：解析首页 `<link rel="icon">` → `/favicon.ico`，支持 PNG/ICO（含内嵌 PNG、24/32 位 BMP），缓存到 `<vault>/favicons/<host>.bin`；失败回落首字母色块 |
 | 桌面集成 | 固定顶栏：左侧 Logo + Passwd，右上角锁定（最小化/最大化/关闭沿用系统标题栏，已移除重复的自绘窗口键）；托盘（显示/锁定/退出）、关闭行为 `tray`/`exit`/`ask`（确认层）、外部改动监听；导航/分类/标签/条目行均有 hover 灰底、按下反馈和手型指针 |
 
+## 可复刻参考仓库
+
+本目录的完整实现已快照到 <https://github.com/juncaifeng/rune-ui>：
+
+- `reference/passwd-desktop-rune/`：与本目录一致的源码 + `Cargo.lock`（Rune 快照仓库）
+- `vendor/passwd-core/`：纯 Rust 核心，使快照脱离本仓库也能编译
+- 该仓库 CI 在 `windows-latest` 上独立执行 `cargo check` / `cargo test` / headless 截图 + 元素树断言
+
 ## 构建与验证
 
 **禁止本地构建**：所有编译、链接、冒烟、打包、发布都在 GitHub Actions 完成。
