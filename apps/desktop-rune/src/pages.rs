@@ -47,8 +47,8 @@ pub fn sidebar(s: &State, t: Theme, k: &Kit) -> El {
                 .center_y()
                 .radius(6.0)
                 .fill(if active || dragging { t.control_off } else { t.card })
-                .hover(t.hover)
-                .press(t.press)
+                .hover(t.press)
+                .press(t.control_off)
                 .cursor(rune::Cursor::Pointer)
                 .on_press(move |s: &mut State| {
                     s.category_filter = if s.category_filter.as_deref() == Some(id.as_str()) {
@@ -114,7 +114,12 @@ pub fn sidebar(s: &State, t: Theme, k: &Kit) -> El {
         .gap(4.0)
         .fill(t.card)
         .child(brand)
-        .child(body.scroll(ScrollSpec::default()).grow(1.0).min_h(0.0))
+        .child(
+            body.scroll(ScrollSpec::default())
+                .scroll_edge_fade(12.0)
+                .grow(1.0)
+                .min_h(0.0),
+        )
 }
 fn nav_row(label: &str, active: bool, page: Page, t: Theme) -> El {
     row()
@@ -124,8 +129,8 @@ fn nav_row(label: &str, active: bool, page: Page, t: Theme) -> El {
         .center_y()
         .radius(6.0)
         .fill(if active { t.control_off } else { t.card })
-        .hover(t.hover)
-        .press(t.press)
+        .hover(t.press)
+        .press(t.control_off)
         .cursor(rune::Cursor::Pointer)
         .on_press(move |s: &mut State| {
             s.page = page;
@@ -145,8 +150,8 @@ fn tag_row(tag: &str, active: bool, t: Theme) -> El {
         .center_y()
         .radius(6.0)
         .fill(if active { t.control_off } else { t.card })
-        .hover(t.hover)
-        .press(t.press)
+        .hover(t.press)
+        .press(t.control_off)
         .cursor(rune::Cursor::Pointer)
         .on_press(move |s: &mut State| {
             s.tag_filter = if s.tag_filter.as_deref() == Some(tag_owned.as_str()) {
@@ -432,8 +437,8 @@ pub fn list_page(s: &State, t: Theme, k: &Kit) -> El {
                 .center_y()
                 .radius(8.0)
                 .fill(if active { t.control_off } else { t.card })
-                .hover(t.hover)
-                .press(t.press)
+                .hover(t.press)
+                .press(t.control_off)
                 .cursor(rune::Cursor::Pointer)
                 .on_press(move |s: &mut State| s.select(press.clone()))
                 .on_secondary_press(move |s: &mut State, p, _tx: &mut Tx| {
