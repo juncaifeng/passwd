@@ -355,6 +355,8 @@ pub struct State {
     // 详情/编辑器
     pub selected: Option<String>,
     pub detail: Option<Item>,
+    /// 详情页是否明文显示密码（每次选中条目重置）。
+    pub detail_reveal: bool,
     pub editor: Option<EditorState>,
     // TOTP
     pub totp: Vec<TotpEntrySummary>,
@@ -431,6 +433,7 @@ impl State {
             tag_filter: None,
             selected: None,
             detail: None,
+            detail_reveal: false,
             editor: None,
             totp: Vec::new(),
             totp_codes: Vec::new(),
@@ -818,6 +821,7 @@ impl State {
         self.busy = false;
         self.selected = None;
         self.detail = None;
+        self.detail_reveal = false;
         self.editor = None;
         self.page = Page::List;
         self.status = "已锁定，请输入主密码解锁".to_string();
@@ -827,6 +831,7 @@ impl State {
     pub fn select(&mut self, id: String) {
         self.selected = Some(id.clone());
         self.detail = None;
+        self.detail_reveal = false;
         let vault = Arc::clone(&self.vault);
         self.spawn("passwd-detail", move || {
             let Ok(guard) = vault.lock() else { return Msg::Error("密码库忙".into()) };
