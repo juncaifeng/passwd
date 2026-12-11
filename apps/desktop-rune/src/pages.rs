@@ -517,6 +517,9 @@ fn detail_row(label: &str, value: &str, actions: Vec<El>, t: Theme) -> El {
                     text(value)
                         .font(type_::BODY)
                         .color(t.text)
+                        // 长网址/长用户名在窄栏里换行，而不是被裁掉（参考 opencode-rune 的
+                        // text(...).wrap_anywhere().selectable(true) 用法）。
+                        .wrap_anywhere()
                         .selectable(true)
                         .grow(1.0),
                 )
@@ -543,6 +546,7 @@ pub fn detail_pane(s: &State, t: Theme, k: &Kit) -> El {
                     text(item.title.as_str())
                         .font(type_::TITLE)
                         .color(t.text)
+                        .wrap()
                         .selectable(true),
                 )
                 .child(
@@ -687,6 +691,7 @@ pub fn detail_pane(s: &State, t: Theme, k: &Kit) -> El {
                 // selectable：内容区任意文本都能拖选复制；链接点击走 on_link_tx。
                 Markdown::new(notes)
                     .selectable(true)
+                    .wrap_anywhere(true)
                     .on_link_tx(|_s: &mut State, url: &str, tx: &mut Tx| {
                         let _ = tx.open_url(url);
                     })
