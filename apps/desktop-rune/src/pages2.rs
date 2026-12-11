@@ -307,14 +307,17 @@ pub fn generator_page(s: &State, t: Theme, k: &Kit) -> El {
             );
         }
         body = body.child(classes).child(
-            Button::new(if s.gen.avoid_ambiguous {
-                "避免易混淆字符（Il1O0o）：开"
-            } else {
-                "避免易混淆字符（Il1O0o）：关"
-            })
-            .on_press(|s: &mut State| s.gen_toggle(4))
-            .build(k)
-            .key("gen-avoid"),
+            // 放在 row 里，按钮按内容宽度收缩，不会被拉成整行。
+            row().child(
+                Button::new(if s.gen.avoid_ambiguous {
+                    "避免易混淆字符（Il1O0o）：开"
+                } else {
+                    "避免易混淆字符（Il1O0o）：关"
+                })
+                .on_press(|s: &mut State| s.gen_toggle(4))
+                .build(k)
+                .key("gen-avoid"),
+            ),
         );
     }
 
