@@ -900,7 +900,7 @@ fn split_protected(text: &str) -> Vec<(bool, String)> {
 }
 
 /// `||保护内容||`：默认只显示圆点，点「显示」才展开；可复制明文。
-fn v2_protected_note(i: usize, content: &str, revealed: bool, t: Theme, k: &Kit) -> El {
+fn v2_protected_note(s: &State, i: usize, content: &str, revealed: bool, t: Theme, k: &Kit) -> El {
     let masked = "•".repeat(content.chars().count().clamp(6, 16));
     let shown = if revealed {
         content.to_string()
@@ -1208,6 +1208,7 @@ pub fn detail_pane(s: &State, t: Theme, k: &Kit) -> El {
                     );
                 } else {
                     notes_parts = notes_parts.child(v2_protected_note(
+                        s,
                         i,
                         &content,
                         s.note_revealed.contains(&i),
