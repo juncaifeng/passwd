@@ -269,6 +269,20 @@ jobs:
           PASSWD_SELECT_TITLE='OpenAI API' cargo run --locked --bin passwd-desktop-rune -- --snap page-detail-typed.png
           # 类型字段编辑器：字段类型/必填/显示控件。
           PASSWD_SNAP_PAGE=types PASSWD_TYPE_EDIT=api_token cargo run --locked --bin passwd-desktop-rune -- --snap page-type-edit.png
+          # 密码生成器（随机密码）与口令短语。
+          PASSWD_SNAP_PAGE=generator cargo run --locked --bin passwd-desktop-rune -- --snap page-generator.png --tree tree-generator.json
+          PASSWD_SNAP_PAGE=generator PASSWD_GEN_PHRASE=1 cargo run --locked --bin passwd-desktop-rune -- --snap page-generator-phrase.png
+          # 命令面板：覆盖在当前页面上。
+          PASSWD_OPEN_PALETTE=1 cargo run --locked --bin passwd-desktop-rune -- --snap page-palette.png --tree tree-palette.json
+
+      - name: Assert generator + palette element tree
+        shell: bash
+        run: |
+          grep -q 'gen-output' tree-generator.json
+          grep -q 'gen-strength' tree-generator.json
+          grep -q 'palette-overlay' tree-palette.json
+          grep -q 'palette-input' tree-palette.json
+          echo "generator / palette element tree ok"
 
       - name: Headless snapshot (locked)
         env:
@@ -339,6 +353,20 @@ jobs:
           PASSWD_SELECT_TITLE='OpenAI API' cargo run --locked --bin passwd-desktop-rune -- --snap page-detail-typed.png
           # 类型字段编辑器：字段类型/必填/显示控件。
           PASSWD_SNAP_PAGE=types PASSWD_TYPE_EDIT=api_token cargo run --locked --bin passwd-desktop-rune -- --snap page-type-edit.png
+          # 密码生成器（随机密码）与口令短语。
+          PASSWD_SNAP_PAGE=generator cargo run --locked --bin passwd-desktop-rune -- --snap page-generator.png --tree tree-generator.json
+          PASSWD_SNAP_PAGE=generator PASSWD_GEN_PHRASE=1 cargo run --locked --bin passwd-desktop-rune -- --snap page-generator-phrase.png
+          # 命令面板：覆盖在当前页面上。
+          PASSWD_OPEN_PALETTE=1 cargo run --locked --bin passwd-desktop-rune -- --snap page-palette.png --tree tree-palette.json
+
+      - name: Assert generator + palette element tree
+        shell: bash
+        run: |
+          grep -q 'gen-output' tree-generator.json
+          grep -q 'gen-strength' tree-generator.json
+          grep -q 'palette-overlay' tree-palette.json
+          grep -q 'palette-input' tree-palette.json
+          echo "generator / palette element tree ok"
 
       - name: Headless snapshot (locked)
         env:
