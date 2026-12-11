@@ -1441,8 +1441,9 @@ pub fn editor_pane(s: &State, t: Theme, k: &Kit) -> El {
 
     col()
         .key("editor-pane")
-        .w_full()
+        .grow(1.0)
         .h_full()
+        .min_h(0.0)
         .fill(t.card)
         .child(header)
         .child(el().w_full().h(1.0).fill(t.control_off))
@@ -1458,11 +1459,6 @@ pub fn window_bar(_s: &State, t: Theme, k: &Kit) -> El {
         .gap(6.0)
         .center_y()
         .fill(t.card)
-        .child(
-            text("Passwd")
-                .font(type_::LABEL)
-                .color(t.text_secondary),
-        )
         .child(el().grow(1.0))
         .child(
             Button::new("锁定")
