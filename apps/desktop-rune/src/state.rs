@@ -361,6 +361,8 @@ pub struct State {
     pub tag_edit: TextEdit,
     /// 详情页「快速追加备注」输入框。
     pub note_edit: TextEdit,
+    /// 备注里 `||保护内容||` 片段是否已点开（按分段序号）。
+    pub note_revealed: HashSet<usize>,
     pub editor: Option<EditorState>,
     // TOTP
     pub totp: Vec<TotpEntrySummary>,
@@ -440,6 +442,7 @@ impl State {
             detail_reveal: false,
             tag_edit: TextEdit::new(""),
             note_edit: TextEdit::new(""),
+            note_revealed: HashSet::new(),
             editor: None,
             totp: Vec::new(),
             totp_codes: Vec::new(),
@@ -828,6 +831,7 @@ impl State {
         self.selected = None;
         self.detail = None;
         self.detail_reveal = false;
+        self.note_revealed.clear();
         self.editor = None;
         self.page = Page::List;
         self.status = "已锁定，请输入主密码解锁".to_string();
@@ -838,6 +842,7 @@ impl State {
         self.selected = Some(id.clone());
         self.detail = None;
         self.detail_reveal = false;
+        self.note_revealed.clear();
         let vault = Arc::clone(&self.vault);
         self.spawn("passwd-detail", move || {
             let Ok(guard) = vault.lock() else { return Msg::Error("密码库忙".into()) };
@@ -1007,6 +1012,13 @@ impl State {
         }
         self.selected = Some(item.id.clone());
         self.update_item_async(item);
+    }
+
+    /// 备注 `||保护||` 片段：切换显示/隐藏。
+    pub fn toggle_note_reveal(&mut self, i: usize) {
+        if !self.note_revealed.remove(&i) {
+            self.note_revealed.insert(i);
+        }
     }
 
     /// 详情页备注工具栏：把 Markdown 标记插到光标/选区处。

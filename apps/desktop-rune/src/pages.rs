@@ -752,6 +752,72 @@ fn v2_header(s: &State, item: &Item, is_token: bool, type_name: &str, t: Theme, 
         )
 }
 
+/// 把备注拆成「Markdown 片段 / `||保护||` 片段」。
+fn split_protected(text: &str) -> Vec<(bool, String)> {
+    let mut out = Vec::new();
+    let mut rest = text;
+    loop {
+        if let Some(start) = rest.find("||") {
+            let after = &rest[start + 2..];
+            if let Some(end) = after.find("||") {
+                if start > 0 {
+                    out.push((true, rest[..start].to_string()));
+                }
+                out.push((false, after[..end].to_string()));
+                rest = &after[end + 2..];
+                continue;
+            }
+        }
+        if !rest.is_empty() {
+            out.push((true, rest.to_string()));
+        }
+        break;
+    }
+    out
+}
+
+/// `||保护内容||`：默认只显示圆点，点「显示」才展开；可复制明文。
+fn v2_protected_note(i: usize, content: &str, revealed: bool, t: Theme, k: &Kit) -> El {
+    let masked = "•".repeat(content.chars().count().clamp(6, 16));
+    let shown = if revealed {
+        content.to_string()
+    } else {
+        masked
+    };
+    let toggle = Button::new(if revealed { "隐藏" } else { "显示" })
+        .size(ButtonSize::Small)
+        .variant(ButtonVariant::Ghost)
+        .on_press(move |s: &mut State| s.toggle_note_reveal(i))
+        .build(k)
+        .key(format!("note-reveal-{i}"));
+    row()
+        .w_full()
+        .px(8.0)
+        .py(3.0)
+        .radius(6.0)
+        .gap(6.0)
+        .center_y()
+        .fill(t.control_off)
+        .child(
+            text("🛡")
+                .font(type_::LABEL)
+                .color(tok::accent(0, false)),
+        )
+        .child(
+            text(shown)
+                .font(type_::BODY)
+                .color(if revealed { t.text } else { t.text_secondary })
+                .wrap_anywhere()
+                .selectable(revealed)
+                .grow(1.0),
+        )
+        .child(toggle)
+        .child(v2_copy(
+            content.to_string(),
+            format!("detail-copy-protected-{i}"),
+            k,
+        ))
+}
 pub fn detail_pane(s: &State, t: Theme, k: &Kit) -> El {
     let body = match &s.detail {
         Some(item) => {
@@ -994,16 +1060,37 @@ pub fn detail_pane(s: &State, t: Theme, k: &Kit) -> El {
 
             // —— 备注 ——
             let notes = item.notes.clone().unwrap_or_default();
-            let notes_view = if notes.is_empty() {
-                v2_muted("无", t)
+            let mut notes_parts = col().w_full().gap(8.0);
+            let mut has_notes = false;
+            for (i, (is_md, content)) in split_protected(&notes).into_iter().enumerate() {
+                if content.trim().is_empty() {
+                    continue;
+                }
+                if is_md {
+                    notes_parts = notes_parts.child(
+                        Markdown::new(content)
+                            .selectable(true)
+                            .wrap_anywhere(true)
+                            .on_link_tx(|_s: &mut State, url: &str, tx: &mut Tx| {
+                                let _ = tx.open_url(url);
+                            })
+                            .build(k),
+                    );
+                } else {
+                    notes_parts = notes_parts.child(v2_protected_note(
+                        i,
+                        &content,
+                        s.note_revealed.contains(&i),
+                        t,
+                        k,
+                    ));
+                }
+                has_notes = true;
+            }
+            let notes_view = if has_notes {
+                notes_parts
             } else {
-                Markdown::new(notes)
-                    .selectable(true)
-                    .wrap_anywhere(true)
-                    .on_link_tx(|_s: &mut State, url: &str, tx: &mut Tx| {
-                        let _ = tx.open_url(url);
-                    })
-                    .build(k)
+                v2_muted("无", t)
             };
             let mut tools = row().gap(4.0);
             for (label, before, after) in [
@@ -1014,6 +1101,7 @@ pub fn detail_pane(s: &State, t: Theme, k: &Kit) -> El {
                 ("H2", "## ", ""),
                 ("•", "- ", ""),
                 ("❝", "> ", ""),
+                ("🛡", "||", "||"),
             ] {
                 tools = tools.child(
                     Button::new(label)
@@ -1033,7 +1121,7 @@ pub fn detail_pane(s: &State, t: Theme, k: &Kit) -> El {
                     TextArea::new(&s.note_edit)
                         .width(None)
                         .rows(3)
-                        .placeholder("快速追加备注 — 支持 Markdown")
+                        .placeholder("快速追加备注 — 支持 Markdown 与 ||保护||")
                         .on_edit(|s: &mut State| &mut s.note_edit)
                         .build(k),
                 )
@@ -1230,7 +1318,7 @@ pub fn editor_pane(s: &State, t: Theme, k: &Kit) -> El {
                     TextArea::new(&edit.notes)
                         .width(None)
                         .rows(8)
-                        .placeholder("支持 Markdown：**粗体**、- 列表、`代码`、[链接](https://example.com)")
+                        .placeholder("支持 Markdown：**粗体**、- 列表、`代码`、[链接](https://example.com)、||保护||")
                         .on_edit(|s: &mut State| &mut s.editor.as_mut().expect("editor").notes)
                         .build(k),
                 )
