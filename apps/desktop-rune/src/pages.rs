@@ -1648,6 +1648,8 @@ pub fn palette_overlay(s: &State, t: Theme, k: &Kit) -> El {
 
     col()
         .key("palette-overlay")
+        // 浮层必须绝对定位：root 的 overlay 层没有 flex 布局，普通子项会被排到窗口外。
+        .absolute(0.0, 0.0)
         .w_full()
         .h_full()
         .center()
