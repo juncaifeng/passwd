@@ -39,6 +39,14 @@
 - CI：run `48844074227`（11/11，含 passwd-core 85 个测试）；rune-ui 快照仓库 run `48837852270`（3/3）
 - 安装包：`Passwd_0.3.0_x64_setup.exe`，15,766,098 字节
 
+## v0.4.0 产品与发布说明（环境变量）
+
+- 设计：`docs/product/2026-12-28-v0.4.0-env-entities.md`（独立实体 `env_projects → env_sets → env_vars`）
+- 发布说明：`docs/product/2026-12-28-v0.4.0-release-notes.md`
+- CI：run `52246666517`（11/11；passwd-core 92 个测试；新增 `page-env.png` + `tree-env.json` 断言）
+- 安装包：`Passwd_0.4.0_x64_setup.exe`，15,841,265 字节
+- 真机：环境变量页 AX 树确认三栏 + 编辑/导入/导出控件；交互增删改由核心单测与 Windows headless 快照覆盖
+
 ## 可复刻参考仓库
 
 本目录的完整实现已快照到 <https://github.com/juncaifeng/rune-ui>：
