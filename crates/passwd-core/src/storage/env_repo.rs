@@ -630,14 +630,14 @@ fn parse_double_quoted(inner: &str) -> Option<(String, &str)> {
 pub fn render_dotenv(vars: &[EnvVar], include_secrets: bool) -> String {
     let mut out = String::new();
     for v in vars {
-        let val = if v.is_secret && !include_secrets {
-            "********".to_string()
-        } else {
-            v.value.clone()
-        };
         out.push_str(&v.key);
         out.push('=');
-        out.push_str(&quote_dotenv(&val));
+        if v.is_secret && !include_secrets {
+            // 掩码保持裸值，便于肉眼确认哪些是密钥。
+            out.push_str("********");
+        } else {
+            out.push_str(&quote_dotenv(&v.value));
+        }
         out.push('\n');
     }
     out

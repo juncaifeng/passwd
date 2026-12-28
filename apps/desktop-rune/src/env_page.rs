@@ -446,7 +446,7 @@ fn projects_pane(s: &State, t: Theme, k: &Kit) -> El {
 
     col()
         .key("env-projects")
-        .w(180.0)
+        .w(170.0)
         .h_full()
         .min_h(0.0)
         .padding(12.0)
@@ -460,7 +460,7 @@ fn projects_pane(s: &State, t: Theme, k: &Kit) -> El {
                 .center_y()
                 .child(
                     TextInput::new(&e.new_project)
-                        .width(Some(96.0))
+                        .width(Some(78.0))
                         .placeholder("新项目名")
                         .on_edit(|s: &mut State| &mut s.env.new_project)
                         .build(k)
@@ -560,7 +560,7 @@ fn vars_pane(s: &State, t: Theme, k: &Kit) -> El {
                 .on_press(move |s: &mut State| s.env_edit_var(edit_id.clone()))
                 .child(
                     col()
-                        .w(170.0)
+                        .w(140.0)
                         .gap(2.0)
                         .child(
                             text(v.key.as_str())
@@ -621,7 +621,7 @@ fn vars_pane(s: &State, t: Theme, k: &Kit) -> El {
 
     col()
         .key("env-sets")
-        .w(340.0)
+        .w(330.0)
         .h_full()
         .min_h(0.0)
         .padding(12.0)
@@ -818,39 +818,39 @@ fn detail_pane(s: &State, t: Theme, k: &Kit) -> El {
         )
         .child(el().w_full().h(1.0).fill(t.control_off));
 
-    // 导出 / 复制片段
-    let mut exports = row().gap(6.0).center_y();
-    for (label, kind, key) in [
-        ("复制 .env", 0u8, "env-export-masked"),
-        ("复制 .env 明文", 1u8, "env-export-plain"),
-        ("复制 PowerShell", 2u8, "env-export-ps"),
-        ("复制 Bash", 3u8, "env-export-bash"),
+    // 导出 / 复制片段：两行两列，避免在窄右栏里被裁切。
+    for group in [
+        [("复制 .env", 0u8, "env-export-masked"), ("复制 .env 明文", 1u8, "env-export-plain")],
+        [("复制 PowerShell", 2u8, "env-export-ps"), ("复制 Bash", 3u8, "env-export-bash")],
     ] {
-        let copied_key = format!("export-{kind}");
-        let copied = e.copied_env_key.as_deref() == Some(copied_key.as_str());
-        exports = exports.child(
-            Button::new(if copied { "已复制 ✓" } else { label })
-                .size(ButtonSize::Small)
-                .variant(if copied {
-                    ButtonVariant::Submit
-                } else {
-                    ButtonVariant::Ghost
-                })
-                .on_press_tx(move |s: &mut State, tx: &mut Tx| {
-                    let text = s.env_export_text(kind);
-                    if text.trim().is_empty() {
-                        s.status = "当前环境没有内容可复制".to_string();
-                        return;
-                    }
-                    tx.copy_secret(text, std::time::Duration::from_secs(30));
-                    s.env.copied_env_key = Some(copied_key.clone());
-                    s.status = "已复制，30 秒后自动清空剪贴板".to_string();
-                })
-                .build(k)
-                .key(key),
-        );
+        let mut exports = row().gap(6.0).center_y();
+        for (label, kind, key) in group {
+            let copied_key = format!("export-{kind}");
+            let copied = e.copied_env_key.as_deref() == Some(copied_key.as_str());
+            exports = exports.child(
+                Button::new(if copied { "已复制 ✓" } else { label })
+                    .size(ButtonSize::Small)
+                    .variant(if copied {
+                        ButtonVariant::Submit
+                    } else {
+                        ButtonVariant::Ghost
+                    })
+                    .on_press_tx(move |s: &mut State, tx: &mut Tx| {
+                        let text = s.env_export_text(kind);
+                        if text.trim().is_empty() {
+                            s.status = "当前环境没有内容可复制".to_string();
+                            return;
+                        }
+                        tx.copy_secret(text, std::time::Duration::from_secs(30));
+                        s.env.copied_env_key = Some(copied_key.clone());
+                        s.status = "已复制，30 秒后自动清空剪贴板".to_string();
+                    })
+                    .build(k)
+                    .key(key),
+            );
+        }
+        form = form.child(exports);
     }
-    form = form.child(exports);
     form = form.child(
         row()
             .gap(8.0)
