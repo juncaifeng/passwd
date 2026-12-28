@@ -1,6 +1,7 @@
 //! Passwd 桌面端 —— Rune 版完整产品（条目 / TOTP / 审计 / 设置 / 类型 / 恢复）。
 #![forbid(unsafe_code)]
 
+mod env_page;
 mod favicon;
 mod nm;
 mod pages;
@@ -112,6 +113,7 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
             Page::Types => pages2::types_page(s, t, &k),
             Page::Restore => pages2::restore_page(s, t, &k),
             Page::Generator => pages2::generator_page(s, t, &k),
+            Page::Env => env_page::env_page(s, t, &k),
         }
     };
     // 命令面板盖在当前页面之上，背景仍可见。

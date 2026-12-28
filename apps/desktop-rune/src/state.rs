@@ -9,6 +9,7 @@ use passwd_core::generator::{self, PasswordOptions};
 use passwd_core::security::{self, SecurityAuditReport};
 use passwd_core::storage::category_repo::Category;
 use passwd_core::storage::custom_type_repo::{CustomType, CustomTypeWithCount, FieldDef};
+use passwd_core::storage::env_repo::{EnvProject, EnvSet, EnvVar};
 use passwd_core::storage::item_repo::{Item, ItemSummary};
 use passwd_core::storage::totp_repo::{TotpEntry, TotpEntrySummary};
 use passwd_core::sync::cloud::gitee::GiteeConfig;
@@ -29,6 +30,7 @@ pub enum Page {
     Types,
     Restore,
     Generator,
+    Env,
 }
 
 /// 后台线程 → UI 的消息。
@@ -400,6 +402,49 @@ impl GenState {
     }
 }
 
+/// 环境变量页面的 UI 状态（数据实体在 passwd-core::storage::env_repo）。
+pub struct EnvUiState {
+    pub projects: Vec<EnvProject>,
+    pub sets: Vec<EnvSet>,
+    pub vars: Vec<EnvVar>,
+    pub selected_project: Option<String>,
+    pub selected_set: Option<String>,
+    pub new_project: TextEdit,
+    pub new_set: TextEdit,
+    pub key_edit: TextEdit,
+    pub value_edit: TextEdit,
+    pub note_edit: TextEdit,
+    pub is_secret: bool,
+    pub editing_id: Option<String>,
+    pub show_values: bool,
+    pub import_edit: TextEdit,
+    pub copied_env_key: Option<String>,
+    pub confirm_delete_project: Option<String>,
+}
+
+impl EnvUiState {
+    pub fn new() -> Self {
+        Self {
+            projects: Vec::new(),
+            sets: Vec::new(),
+            vars: Vec::new(),
+            selected_project: None,
+            selected_set: None,
+            new_project: TextEdit::new(""),
+            new_set: TextEdit::new(""),
+            key_edit: TextEdit::new(""),
+            value_edit: TextEdit::new(""),
+            note_edit: TextEdit::new(""),
+            is_secret: true,
+            editing_id: None,
+            show_values: false,
+            import_edit: TextEdit::new(""),
+            copied_env_key: None,
+            confirm_delete_project: None,
+        }
+    }
+}
+
 pub struct State {
     pub vault_path: PathBuf,
     pub status: String,
@@ -486,6 +531,8 @@ pub struct State {
     pub gen: GenState,
     // 失焦锁定
     pub lock_on_blur: bool,
+    // 环境变量管理
+    pub env: EnvUiState,
 }
 
 impl State {
@@ -558,6 +605,7 @@ impl State {
             palette_sel: 0,
             gen: GenState::new(),
             lock_on_blur: false,
+            env: EnvUiState::new(),
         };
 
         if std::env::var("PASSWD_SYNC_LOAD").is_ok() {
@@ -627,6 +675,7 @@ impl State {
                 "types" => Page::Types,
                 "restore" => Page::Restore,
                 "generator" => Page::Generator,
+                "env" => Page::Env,
                 _ => Page::List,
             };
             s.load_diagnostics();
@@ -661,6 +710,9 @@ impl State {
                 } else {
                     s.gen_regen();
                 }
+            }
+            if s.page == Page::Env {
+                s.env_refresh();
             }
             // CI：打开指定类型的字段编辑器（类型/必填/显示控件）。
             if let Ok(tid) = std::env::var("PASSWD_TYPE_EDIT") {
@@ -944,6 +996,8 @@ impl State {
         self.palette_open = false;
         self.gen.output.clear();
         self.gen.copied = false;
+        // 锁定后清掉已解密的环境变量明文
+        self.env = EnvUiState::new();
         self.page = Page::List;
         self.status = "已锁定，请输入主密码解锁".to_string();
     }
@@ -968,6 +1022,7 @@ impl State {
         let actions = [
             ("新建条目", "Ctrl+N", PaletteAction::NewItem),
             ("密码生成器", "生成强密码 / 口令短语", PaletteAction::Generate),
+            ("环境变量", "项目 / .env / Shell 片段", PaletteAction::GoPage(Page::Env)),
             ("TOTP 验证码", "6 位动态码", PaletteAction::GoPage(Page::Totp)),
             ("安全审计", "评分 / 弱密码 / 重复密码", PaletteAction::GoPage(Page::Audit)),
             ("设置", "主密码 / 同步 / 防护", PaletteAction::GoPage(Page::Settings)),
@@ -1081,6 +1136,7 @@ impl State {
                     Page::Totp => self.load_totp(),
                     Page::Audit => self.load_audit(),
                     Page::Types => self.load_types(),
+                    Page::Env => self.env_refresh(),
                     _ => {}
                 }
             }

@@ -120,4 +120,45 @@ CREATE TABLE IF NOT EXISTS custom_types (
 
 CREATE INDEX IF NOT EXISTS idx_custom_types_updated ON custom_types(updated_at) WHERE deleted_at IS NULL;
 CREATE INDEX IF NOT EXISTS idx_items_type ON items(type_id) WHERE deleted_at IS NULL;
+
+-- 环境变量管理（独立实体：项目 -> 环境 -> 变量）
+-- 值单独加密（ChaCha20-Poly1305），本版本为设备本地数据，不写 op_log / 不参与云同步。
+CREATE TABLE IF NOT EXISTS env_projects (
+    id          TEXT PRIMARY KEY,
+    name        TEXT NOT NULL,
+    description TEXT,
+    icon        TEXT,
+    sort_order  INTEGER DEFAULT 0,
+    created_at  INTEGER NOT NULL,
+    updated_at  INTEGER NOT NULL,
+    deleted_at  INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS env_sets (
+    id          TEXT PRIMARY KEY,
+    project_id  TEXT NOT NULL,
+    name        TEXT NOT NULL,
+    sort_order  INTEGER DEFAULT 0,
+    created_at  INTEGER NOT NULL,
+    updated_at  INTEGER NOT NULL,
+    deleted_at  INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS env_vars (
+    id          TEXT PRIMARY KEY,
+    set_id      TEXT NOT NULL,
+    key         TEXT NOT NULL,
+    value       BLOB NOT NULL,          -- 加密后的 UTF-8 值
+    is_secret   INTEGER DEFAULT 1,
+    note        TEXT,
+    sort_order  INTEGER DEFAULT 0,
+    created_at  INTEGER NOT NULL,
+    updated_at  INTEGER NOT NULL,
+    deleted_at  INTEGER
+);
+
+CREATE INDEX IF NOT EXISTS idx_env_projects_updated ON env_projects(updated_at) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_env_sets_project ON env_sets(project_id) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_env_vars_set ON env_vars(set_id) WHERE deleted_at IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_env_vars_key_unique ON env_vars(set_id, key COLLATE NOCASE) WHERE deleted_at IS NULL;
 "#;

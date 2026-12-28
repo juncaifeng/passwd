@@ -269,6 +269,8 @@ jobs:
           cargo run --locked --bin devtool -- add-typed smoke-pass "OpenAI API" api_token "provider=OpenAI;api_key=sk-demo-123456;base_url=https://api.openai.com/v1;default_model=gpt-4o"
           # 真实 favicon：把 32x32 测试图标放进缓存，截图应显示绿色 F 而不是首字母色块。
           cargo run --locked --bin devtool -- seed-favicon github.com assets/favicon-demo.png
+          # 环境变量实体：项目 Demo Project + dev（3 个变量）/ prod
+          cargo run --locked --bin devtool -- seed-env smoke-pass
 
       - name: Headless snapshot (unlocked + all pages)
         shell: bash
@@ -295,6 +297,8 @@ jobs:
           PASSWD_SNAP_PAGE=generator PASSWD_GEN_PHRASE=1 cargo run --locked --bin passwd-desktop-rune -- --snap page-generator-phrase.png
           # 命令面板：覆盖在当前页面上。
           PASSWD_OPEN_PALETTE=1 cargo run --locked --bin passwd-desktop-rune -- --snap page-palette.png --tree tree-palette.json
+          # 环境变量页（独立实体：项目 / 环境 / 变量）
+          PASSWD_SNAP_PAGE=env cargo run --locked --bin passwd-desktop-rune -- --snap page-env.png --tree tree-env.json
 
       - name: Assert generator + palette element tree
         shell: bash
@@ -303,6 +307,11 @@ jobs:
           grep -q 'gen-strength' tree-generator.json
           grep -q 'palette-overlay' tree-palette.json
           grep -q 'palette-input' tree-palette.json
+          grep -q 'env-page' tree-env.json
+          grep -q 'env-projects' tree-env.json
+          grep -q 'env-vars' tree-env.json
+          grep -q 'env-key' tree-env.json
+          grep -q 'env-save' tree-env.json
           echo "generator / palette element tree ok"
 
       - name: Headless snapshot (locked)
@@ -353,6 +362,8 @@ jobs:
           cargo run --locked --bin devtool -- add-typed smoke-pass "OpenAI API" api_token "provider=OpenAI;api_key=sk-demo-123456;base_url=https://api.openai.com/v1;default_model=gpt-4o"
           # 真实 favicon：把 32x32 测试图标放进缓存，截图应显示绿色 F 而不是首字母色块。
           cargo run --locked --bin devtool -- seed-favicon github.com assets/favicon-demo.png
+          # 环境变量实体：项目 Demo Project + dev（3 个变量）/ prod
+          cargo run --locked --bin devtool -- seed-env smoke-pass
 
       - name: Headless snapshot (unlocked + all pages)
         shell: bash
@@ -379,6 +390,8 @@ jobs:
           PASSWD_SNAP_PAGE=generator PASSWD_GEN_PHRASE=1 cargo run --locked --bin passwd-desktop-rune -- --snap page-generator-phrase.png
           # 命令面板：覆盖在当前页面上。
           PASSWD_OPEN_PALETTE=1 cargo run --locked --bin passwd-desktop-rune -- --snap page-palette.png --tree tree-palette.json
+          # 环境变量页（独立实体：项目 / 环境 / 变量）
+          PASSWD_SNAP_PAGE=env cargo run --locked --bin passwd-desktop-rune -- --snap page-env.png --tree tree-env.json
 
       - name: Assert generator + palette element tree
         shell: bash
@@ -387,6 +400,11 @@ jobs:
           grep -q 'gen-strength' tree-generator.json
           grep -q 'palette-overlay' tree-palette.json
           grep -q 'palette-input' tree-palette.json
+          grep -q 'env-page' tree-env.json
+          grep -q 'env-projects' tree-env.json
+          grep -q 'env-vars' tree-env.json
+          grep -q 'env-key' tree-env.json
+          grep -q 'env-save' tree-env.json
           echo "generator / palette element tree ok"
 
       - name: Headless snapshot (locked)

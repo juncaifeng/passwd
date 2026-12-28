@@ -23,6 +23,7 @@ pub fn sidebar(s: &State, t: Theme, k: &Kit) -> El {
     for (label, page) in [
         ("全部条目", Page::List),
         ("生成器", Page::Generator),
+        ("环境变量", Page::Env),
         ("TOTP", Page::Totp),
         ("安全审计", Page::Audit),
         ("设置", Page::Settings),
@@ -136,6 +137,9 @@ fn nav_row(label: &str, active: bool, page: Page, t: Theme) -> El {
             // TOTP 页进入即加载列表并生成验证码，不用先点「刷新」。
             if page == Page::Totp {
                 s.load_totp();
+            }
+            if page == Page::Env {
+                s.env_refresh();
             }
         })
         .child(text(label).font(type_::LABEL).color(t.text))

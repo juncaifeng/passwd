@@ -335,6 +335,42 @@ fn main() {
                 Err(e) => fail("新增失败", e),
             }
         }
+        Some("seed-env") => {
+            let Some(password) = args.get(2) else {
+                eprintln!("用法: devtool seed-env <主密码>");
+                std::process::exit(2);
+            };
+            let vault = match LockedVault::open(&path).and_then(|l| l.unlock_with_password(password)) {
+                Ok(v) => v,
+                Err(e) => fail("解锁失败", e),
+            };
+            let existing = vault.list_env_projects().unwrap_or_default();
+            if existing.iter().any(|p| p.name == "Demo Project") {
+                println!("env seed: already present");
+                return;
+            }
+            let project = match vault.create_env_project("Demo Project", Some("Rune CI demo")) {
+                Ok(p) => p,
+                Err(e) => fail("创建项目失败", e),
+            };
+            let set = match vault.create_env_set(&project.id, "dev") {
+                Ok(s) => s,
+                Err(e) => fail("创建环境失败", e),
+            };
+            for (k, v, secret) in [
+                ("API_BASE", "https://api.example.com/v1", false),
+                ("DATABASE_URL", "postgres://demo:pass@localhost:5432/app", false),
+                ("API_TOKEN", "sk-demo-secret-123", true),
+            ] {
+                if let Err(e) = vault.set_env_var(&set.id, k, v, secret, None) {
+                    fail("写入变量失败", e);
+                }
+            }
+            if let Err(e) = vault.create_env_set(&project.id, "prod") {
+                fail("创建环境失败", e);
+            }
+            println!("env seeded: {} / {}", project.name, set.name);
+        }
         _ => {
             eprintln!("用法: devtool init <主密码> | devtool add <主密码> <标题> [用户名] | devtool add-typed <主密码> <标题> <类型ID> [k=v;k=v]");
             std::process::exit(2);

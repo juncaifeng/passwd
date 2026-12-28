@@ -1,7 +1,7 @@
 use crate::crypto::keyslot::{KeySlotCollection, Error as KeySlotError};
 use crate::crypto::totp::{self, TotpConfig};
 use crate::security;
-use crate::storage::{db::Database, item_repo, category_repo, custom_type_repo, keyslot_repo, totp_repo};
+use crate::storage::{db::Database, item_repo, category_repo, custom_type_repo, env_repo, keyslot_repo, totp_repo};
 use crate::sync::{self, cloud, cloud::CloudStorage, SyncEngine, SyncStats};
 use lru::LruCache;
 use std::num::NonZeroUsize;
@@ -622,6 +622,124 @@ impl Vault {
     }
 
     /// 修改主密码
+    // ===== 环境变量（项目 -> 环境 -> 变量）=====
+    // 说明：本版本环境变量为设备本地数据（不写 op_log / 不参与云同步）。
+
+    pub fn list_env_projects(&self) -> Result<Vec<env_repo::EnvProject>, VaultError> {
+        Ok(env_repo::list_projects(self.db.conn())?)
+    }
+
+    pub fn create_env_project(
+        &self,
+        name: &str,
+        description: Option<&str>,
+    ) -> Result<env_repo::EnvProject, VaultError> {
+        Ok(env_repo::create_project(self.db.conn(), name, description)?)
+    }
+
+    pub fn delete_env_project(&self, id: &str) -> Result<(), VaultError> {
+        env_repo::delete_project(self.db.conn(), id, now_ms())?;
+        Ok(())
+    }
+
+    pub fn list_env_sets(&self, project_id: &str) -> Result<Vec<env_repo::EnvSet>, VaultError> {
+        Ok(env_repo::list_sets(self.db.conn(), project_id)?)
+    }
+
+    pub fn create_env_set(
+        &self,
+        project_id: &str,
+        name: &str,
+    ) -> Result<env_repo::EnvSet, VaultError> {
+        Ok(env_repo::create_set(self.db.conn(), project_id, name)?)
+    }
+
+    pub fn delete_env_set(&self, id: &str) -> Result<(), VaultError> {
+        env_repo::delete_set(self.db.conn(), id, now_ms())?;
+        Ok(())
+    }
+
+    pub fn list_env_vars(&self, set_id: &str) -> Result<Vec<env_repo::EnvVar>, VaultError> {
+        Ok(env_repo::list_vars(self.db.conn(), &self.master_key, set_id)?)
+    }
+
+    pub fn set_env_var(
+        &self,
+        set_id: &str,
+        key: &str,
+        value: &str,
+        is_secret: bool,
+        note: Option<&str>,
+    ) -> Result<env_repo::EnvVar, VaultError> {
+        let (var, _) = env_repo::upsert_var(
+            self.db.conn(),
+            &self.master_key,
+            set_id,
+            key,
+            value,
+            is_secret,
+            note,
+        )?;
+        Ok(var)
+    }
+
+    pub fn update_env_var(
+        &self,
+        id: &str,
+        key: &str,
+        value: &str,
+        is_secret: bool,
+        note: Option<&str>,
+    ) -> Result<env_repo::EnvVar, VaultError> {
+        Ok(env_repo::update_var(
+            self.db.conn(),
+            &self.master_key,
+            id,
+            key,
+            value,
+            is_secret,
+            note,
+        )?)
+    }
+
+    pub fn delete_env_var(&self, id: &str) -> Result<(), VaultError> {
+        env_repo::delete_var(self.db.conn(), id)?;
+        Ok(())
+    }
+
+    pub fn import_env_vars(
+        &self,
+        set_id: &str,
+        text: &str,
+        secret_default: bool,
+    ) -> Result<env_repo::ImportSummary, VaultError> {
+        Ok(env_repo::import_dotenv(
+            self.db.conn(),
+            &self.master_key,
+            set_id,
+            text,
+            secret_default,
+        )?)
+    }
+
+    pub fn export_env_vars(
+        &self,
+        set_id: &str,
+        include_secrets: bool,
+    ) -> Result<String, VaultError> {
+        let vars = env_repo::list_vars(self.db.conn(), &self.master_key, set_id)?;
+        Ok(env_repo::render_dotenv(&vars, include_secrets))
+    }
+
+    pub fn env_shell_snippet(
+        &self,
+        set_id: &str,
+        shell: env_repo::ShellKind,
+    ) -> Result<String, VaultError> {
+        let vars = env_repo::list_vars(self.db.conn(), &self.master_key, set_id)?;
+        Ok(env_repo::render_shell_snippet(&vars, shell))
+    }
+
     pub fn change_master_password(&mut self, old_password: &str, new_password: &str) -> Result<(), VaultError> {
         let mut collection = keyslot_repo::load_keyslots(self.db.conn())?;
         collection.change_master_password(old_password.as_bytes(), new_password.as_bytes())?;
@@ -1038,6 +1156,8 @@ pub enum VaultError {
     Security(#[from] security::Error),
     #[error("TOTP repository error: {0}")]
     TotpRepo(#[from] totp_repo::Error),
+    #[error("environment variable repository error: {0}")]
+    Env(#[from] env_repo::Error),
     #[error("TOTP entry not found")]
     TotpNotFound,
     #[error("TOTP generation failed: {0}")]
@@ -1171,5 +1291,57 @@ mod tests {
         let unlocked = locked.unlock_with_password("new-password").unwrap();
         let item = unlocked.get_item(&id).unwrap().unwrap();
         assert_eq!(item.password, Some("secret".into()));
+    }
+
+    #[test]
+    fn test_env_projects_sets_vars_roundtrip() {
+        let tmp = NamedTempFile::new().unwrap();
+        let created = create_vault(tmp.path(), "password").unwrap();
+        let vault = created.vault;
+
+        let p = vault.create_env_project("passwd", Some("demo project")).unwrap();
+        let s = vault.create_env_set(&p.id, "dev").unwrap();
+        vault
+            .set_env_var(&s.id, "DATABASE_URL", "postgres://u:p@host/db", false, Some("local"))
+            .unwrap();
+        let _token = vault
+            .set_env_var(&s.id, "API_TOKEN", "sk-secret-123", true, None)
+            .unwrap();
+
+        let vars = vault.list_env_vars(&s.id).unwrap();
+        assert_eq!(vars.len(), 2);
+
+        // 掩码导出不泄露密钥明文；明文导出包含完整值。
+        let masked = vault.export_env_vars(&s.id, false).unwrap();
+        assert!(masked.contains("API_TOKEN=********"));
+        assert!(!masked.contains("sk-secret-123"));
+        assert!(vault.export_env_vars(&s.id, true).unwrap().contains("API_TOKEN=sk-secret-123"));
+
+        // 导入：同名更新 + 新增。
+        let summary = vault
+            .import_env_vars(&s.id, "DATABASE_URL=postgres://new\nNEW_KEY=hello\n", true)
+            .unwrap();
+        assert_eq!(summary.added, 1);
+        assert_eq!(summary.updated, 1);
+        assert_eq!(summary.skipped.len(), 0);
+        assert_eq!(vault.list_env_vars(&s.id).unwrap().len(), 3);
+
+        let ps = vault.env_shell_snippet(&s.id, env_repo::ShellKind::PowerShell).unwrap();
+        assert!(ps.contains("$env:API_TOKEN = 'sk-secret-123'"));
+
+        // 落库持久化：锁定后重新打开仍可读取。
+        drop(vault);
+        let vault = LockedVault::open(tmp.path())
+            .unwrap()
+            .unlock_with_password("password")
+            .unwrap();
+        assert_eq!(vault.list_env_projects().unwrap().len(), 1);
+        assert_eq!(vault.list_env_vars(&s.id).unwrap().len(), 3);
+
+        // 删除项目级联清空。
+        vault.delete_env_project(&p.id).unwrap();
+        assert!(vault.list_env_projects().unwrap().is_empty());
+        assert!(vault.list_env_sets(&p.id).unwrap().is_empty());
+        assert!(vault.list_env_vars(&s.id).unwrap().is_empty());
     }
 }

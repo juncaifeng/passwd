@@ -25,6 +25,7 @@
 | 分类树 | 增删、层级缩进、过滤、自定义分类拖拽排序（同级换位，写回 `sort_order`）；侧栏整体可滚动，标签再多也不会顶出窗口 |
 | 笔记 | 编辑用多行 TextArea（8 行、整宽）；详情按 Markdown 渲染并可拖选复制；`||文字||` 为保护块（默认圆点，点开显示，可复制明文）；详情页内嵌快速追加框（3 行）+ Markdown 工具栏（含 🛡），追加自动带「刚刚」时间戳 |
 | 列表图标 | 站点真实 favicon：解析首页 `<link rel="icon">` → `/favicon.ico`，支持 PNG/ICO（含内嵌 PNG、24/32 位 BMP），缓存到 `<vault>/favicons/<host>.bin`；失败回落首字母色块 |
+| 环境变量 | 独立实体：项目 → 环境（dev/prod）→ 变量；值逐条加密，默认打码；复制走 30 秒清空剪贴板；`.env` 批量导入/导出（掩码与明文）、PowerShell/Bash 片段、「用此环境打开 PowerShell」（仅子进程注入） |
 | 命令面板 | `Ctrl/Cmd+K` 打开：搜索条目（标题/用户名/网址/标签）+ 常用动作（新建/生成器/TOTP/审计/设置/锁定）；`↑↓` 选择、`Enter` 执行、`Esc` 关闭；顶栏「⌘K 搜索」入口 |
 | 密码生成器 | 随机密码（8–64 位，大小写/数字/符号，可排除 `Il1O0o`）与 BIP39 口令短语（3–10 词）；实时熵/强度、30 秒自动清空复制、一键用于新条目；编辑器密码字段旁可生成 |
 | 自动锁定 | 设置页「失焦锁定」：离开窗口立即清空内存密钥（默认关闭，持久化到 `lock_on_blur.txt`） |
@@ -89,6 +90,7 @@ gh run watch
 | `PASSWD_SNAP_PAGE=<page>` | 逐页截图：`totp`/`audit`/`settings`/`types`/`restore`/`editor`/`generator` |
 | `PASSWD_OPEN_PALETTE=1` | 启动后直接打开命令面板（截图/自动化） |
 | `PASSWD_GEN_PHRASE=1` | 生成器页截图用口令短语模式 |
+| `PASSWD_SNAP_PAGE=env` | 环境变量页截图（先用 `devtool seed-env` 造数据） |
 | `PASSWD_HEADLESS=1` | 走 `rune::run`，不建托盘 |
 
 `src/bin/devtool.rs` 是 CI 工具：`init`、`add`（用户名/备注/网址）、`add-typed`（写 `type_id` + `custom_fields`）、
